@@ -23,6 +23,19 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+// テスト専用: この Cookie があると、配信する sw.js の CACHE_NAME を差し替える
+// （Service Worker の更新を再現するため。ブラウザの更新チェックは Playwright のルーティングを通らない）。
+const SW_OVERRIDE_COOKIE = 'kozo-test-sw-cache';
+const OWN_CACHE = /^kozo-tools-app-[0-9a-f]{12}$/;
+
+function swCacheOverride(req) {
+  const cookie = (req.headers.cookie ?? '')
+    .split(';')
+    .map((part) => part.trim().split('='))
+    .find(([name]) => name === SW_OVERRIDE_COOKIE);
+  return cookie && OWN_CACHE.test(cookie[1]) ? cookie[1] : null;
+}
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', ...headers });
   res.end(body);
@@ -52,7 +65,11 @@ const server = createServer(async (req, res) => {
   if (!pathname.startsWith(PREFIX)) return send(res, 404, 'Not Found');
   const file = await resolveFile(pathname);
   if (!file) return send(res, 404, 'Not Found');
-  const body = await readFile(file);
+  let body = await readFile(file);
+  const override = file === join(ROOT, 'sw.js') ? swCacheOverride(req) : null;
+  if (override) {
+    body = body.toString('utf8').replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = '${override}';`);
+  }
   res.writeHead(200, {
     'content-type': MIME[extname(file)] ?? 'application/octet-stream',
     'cache-control': 'no-cache',

@@ -7,7 +7,8 @@
  */
 export async function openApp(page) {
   const requests = [];
-  page.on('request', (request) => requests.push(request));
+  // Service Worker が出すリクエストも含めるため、コンテキスト単位で記録する。
+  page.context().on('request', (request) => requests.push(request));
   await page.addInitScript(() => {
     window.__violations = [];
     document.addEventListener('securitypolicyviolation', (event) => {

@@ -5,6 +5,7 @@
   "description": "開発時のテスト専用。サイト自体はビルド不要の静的ファイルで、このファイルの依存は配信しない。",
   "scripts": {
     "start": "node tests/static-server.mjs",
+    "update-sw": "node scripts/sw-version.mjs --write",
     "test": "playwright test"
   },
   "devDependencies": {
