@@ -1,6 +1,7 @@
 // QR KOZO: フォームでの QR 生成（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { generate } from './vendor/lean-qr.js';
+import './sw-register.js';
 
 const MESSAGES = {
     success: 'QR コードを生成しました。',
