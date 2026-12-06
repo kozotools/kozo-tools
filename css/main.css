@@ -1,204 +1,218 @@
 @charset "UTF-8";
 
-a {
-    text-decoration: none;
-    color: #3d92c9;
-}
+@layer reset, base, components;
 
-a:hover,
-a:focus {
-    text-decoration: underline;
-}
-
-html {
-    font-size: 62.5%;
-}
-
-body {
-    color: #1a1a1a;
-    font-family: 'Lato', Verdana, Arial, "ヒラギノ角ゴ ProN", "Hiragino Kaku Gothic ProN", "メイリオ", Meiryo, "ＭＳ Ｐゴシック", sans-serif;
-}
-
-.pure-g [class*="pure-u"] {
-    font-family: 'Lato', Verdana, Arial, "ヒラギノ角ゴ ProN", "Hiragino Kaku Gothic ProN", "メイリオ", Meiryo, "ＭＳ Ｐゴシック", sans-serif;
-}
-
-#loader {
-    width: 30px;
-    height: 30px;
-    display: none;
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    margin-top: -15px;
-    margin-left: -15px;
-    z-index: 100;
-}
-
-#fade {
-    width: 100%;
-    min-height: 100%;
-    display: none;
-    background-color: #fff;
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    z-index: 90;
-}
-
-.csspinner {
-    position: relative
-}
-
-.csspinner:before {
-    content: "";
-    z-index: 1;
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: block;
-    height: 100%;
-    width: 100%;
-    background-color: #999;
-    opacity: .6;
-}
-
-.csspinner:after {
-    z-index: 2;
-    content: "";
-    height: 30px;
-    width: 30px;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    margin: -15px 0 0 -15px;
-    -webkit-transition: all .75s ease 0s;
-            transition: all .75s ease 0s;
-    border-radius: 100%;
-    border-top: 4px solid #555555;
-    -webkit-animation: standard .75s infinite linear;
-            animation: standard .75s infinite linear;
-}
-
-.csspinner.no-overlay:before {
-    content: none;
-    display: none;
-}
-
-@-webkit-keyframes standard {
-    from {
-        -webkit-transform: rotate(0deg);
+/* ---------- reset ---------- */
+@layer reset {
+    :where(body, h1, h2, p, form) {
+        margin: 0;
     }
-    to {
-        -webkit-transform: rotate(360deg);
+
+    :where(input, button) {
+        font: inherit;
+        color: inherit;
     }
 }
 
-@keyframes standard {
-    from {
-        transform: rotate(0deg);
+/* ---------- base ---------- */
+@layer base {
+    :root {
+        /* 色のトークン（ライト / ダーク） */
+        --color-text-light: #1a1a1a;
+        --color-text-dark: #ececec;
+        --color-muted-light: #595959;
+        --color-muted-dark: #b3b3b3;
+        --color-bg-light: #ffffff;
+        --color-bg-dark: #161a1d;
+        --color-field-light: #ffffff;
+        --color-field-dark: #22282c;
+        --color-border-light: #8c8c8c;
+        --color-border-dark: #7a8388;
+        --color-brand-light: #04758f;
+        --color-brand-dark: #5cc8e0;
+        --color-brand-text-light: #ffffff;
+        --color-brand-text-dark: #0b1f24;
+        --color-error-light: #b3261e;
+        --color-error-dark: #ffb4ab;
+        --color-accent-line: #049dbf;
+
+        /* light-dark() 未対応のブラウザ向けの代替 */
+        --color-text: var(--color-text-light);
+        --color-muted: var(--color-muted-light);
+        --color-bg: var(--color-bg-light);
+        --color-field: var(--color-field-light);
+        --color-border: var(--color-border-light);
+        --color-brand: var(--color-brand-light);
+        --color-brand-text: var(--color-brand-text-light);
+        --color-error: var(--color-error-light);
+
+        @media (prefers-color-scheme: dark) {
+            --color-text: var(--color-text-dark);
+            --color-muted: var(--color-muted-dark);
+            --color-bg: var(--color-bg-dark);
+            --color-field: var(--color-field-dark);
+            --color-border: var(--color-border-dark);
+            --color-brand: var(--color-brand-dark);
+            --color-brand-text: var(--color-brand-text-dark);
+            --color-error: var(--color-error-dark);
+        }
+
+        @supports (color: light-dark(white, black)) {
+            --color-text: light-dark(var(--color-text-light), var(--color-text-dark));
+            --color-muted: light-dark(var(--color-muted-light), var(--color-muted-dark));
+            --color-bg: light-dark(var(--color-bg-light), var(--color-bg-dark));
+            --color-field: light-dark(var(--color-field-light), var(--color-field-dark));
+            --color-border: light-dark(var(--color-border-light), var(--color-border-dark));
+            --color-brand: light-dark(var(--color-brand-light), var(--color-brand-dark));
+            --color-brand-text: light-dark(var(--color-brand-text-light), var(--color-brand-text-dark));
+            --color-error: light-dark(var(--color-error-light), var(--color-error-dark));
+        }
+
+        --space-s: 0.5rem;
+        --space-m: 1rem;
+        --space-l: 2rem;
+        --radius: 0.375rem;
+
+        color-scheme: light dark;
+        accent-color: var(--color-brand);
+        background-color: var(--color-bg);
+        color: var(--color-text);
+        font-family: system-ui, sans-serif;
+        line-height: 1.6;
     }
-    to {
-        transform: rotate(360deg);
+
+    body {
+        min-block-size: 100dvb;
+        display: flex;
+        flex-direction: column;
+        border-block-start: 5px solid var(--color-accent-line);
+        padding: var(--space-m);
+    }
+
+    main {
+        flex: 1;
+    }
+
+    h1,
+    h2 {
+        font-weight: 300;
+        text-align: center;
+        text-wrap: balance;
+        line-height: 1.2;
+    }
+
+    h1 {
+        font-size: 2.5rem;
+
+        & span {
+            margin-inline-start: 0.3em;
+            font-size: 0.75rem;
+        }
+    }
+
+    h2 {
+        margin-block: var(--space-l) var(--space-s);
+        font-size: 1.875rem;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-brand);
+        outline-offset: 2px;
     }
 }
 
-.csspinner.traditional:after {
-    border-right: 4px solid #777;
-    border-top: 4px solid #777;
-    border-left: 4px solid #999;
-    border-bottom: 4px solid #bbb;
-}
+/* ---------- components ---------- */
+@layer components {
+    .lead,
+    .notice {
+        text-align: center;
+        color: var(--color-muted);
+    }
 
-#layout {
-    position: relative;
-    border-top: 5px solid #049DBF;
-    padding: 1em;
-}
+    .qr-form {
+        max-inline-size: 30rem;
+        margin: var(--space-m) auto 0;
 
-h1 {
-    font-family: 'Lato', sans-serif;
-    margin-bottom: 0;
-    text-align: center;
-    font-weight: 300;
-    font-size: 4rem;
-}
+        & label {
+            display: block;
+            margin-block-end: var(--space-s);
+            font-weight: 600;
+        }
+    }
 
-h1 span {
-    display: inline-block;
-    margin-left: 5px;
-    font-size: 1.2rem;
-}
+    .qr-form__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s);
 
-h2 {
-    font-family: 'Lato', sans-serif;
-    text-align: center;
-    font-weight: 300;
-    font-size: 3rem;
-}
+        & input {
+            flex: 1 1 12rem;
+            min-inline-size: 0;
+            min-block-size: 48px;
+            padding-inline: 0.75rem;
+            font-size: max(1rem, 1em);
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
 
-.contents {
-    font-size: 1.6rem;
-}
+        & input:user-invalid {
+            border: 2px solid var(--color-error);
+        }
 
-form {
-    max-width: 330px;
-    margin: 0 auto;
-}
+        & button {
+            min-block-size: 48px;
+            min-inline-size: 6rem;
+            padding-inline: 1.25rem;
+            border: 0;
+            border-radius: var(--radius);
+            background-color: var(--color-brand);
+            color: var(--color-brand-text);
+            font-weight: 600;
+            cursor: pointer;
+        }
+    }
 
-input {
-    font-family: 'Lato', sans-serif;
-    font-weight: 300;
-}
+    .error-msg {
+        display: none;
+        flex-basis: 100%;
+        color: var(--color-error);
+        font-size: 0.875rem;
+    }
 
-#url {
-    width: 250px;
-}
+    #qr-text:user-invalid ~ .error-msg {
+        display: block;
+    }
 
-p {
-    text-align: center;
-    font-weight: 300;
-}
+    .qr-output {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-s);
+        margin-block-start: var(--space-l);
+    }
 
-footer {
-    margin-top: 30px;
-    text-align: center;
-}
+    /* 読み取りやすさのため、QR はダークモードでも白地に黒で描く（色は canvas 側で固定） */
+    #qr-canvas {
+        inline-size: 250px;
+        block-size: auto;
+        image-rendering: pixelated;
+    }
 
-.copyright {
-    display: block;
-    padding: 30px 0;
-    text-align: center;
-    font-family: 'Lato', sans-serif;
-    color: #888;
-    font-size: 1.4rem;
-}
+    .qr-status {
+        min-block-size: 1.6em;
+        text-align: center;
+    }
 
-#mask {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 9000;
-    display: none;
-}
+    .qr-status[data-state="error"] {
+        color: var(--color-error);
+    }
 
-#dialog {
-    position: absolute;
-    left: 0;
-    top: 0;
-    display: none;
-    z-index: 9999;
-    box-sizing: border-box;
-    background: #fff;
-    box-shadow: 0 0 10px #888;
-    color: #ccc;
-    border-radius: 5px;
-}
-
-#qrcode {
-    display: flex;
-    justify-content: center;
-    margin-block: 1em;
+    .site-footer {
+        margin-block-start: var(--space-l);
+        padding-block: var(--space-l);
+        text-align: center;
+        color: var(--color-muted);
+        font-size: 0.875rem;
+    }
 }
