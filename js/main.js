@@ -9,17 +9,41 @@ const MESSAGES = {
 };
 
 // 読み取りアプリとの相性のため、ダークモードでも白地に黒で描く。
-const QR_COLORS = { on: [0, 0, 0, 255], off: [255, 255, 255, 255] };
+const QR_COLORS = { on: '#000', off: '#fff' };
 const QUIET_ZONE = 4;
+// 表示サイズの下限（CSS px）。密な QR ほど大きく表示する。
+const MIN_DISPLAY_SIZE = 250;
 
 /**
- * text の QR コードを canvas に描く（1 モジュール = 1px。拡大は CSS で行う）。
- * 容量を超えるなどで生成できないときは、lean-qr の例外をそのまま投げる。
+ * text の QR コードを canvas に描く。
+ * 1 モジュールを端末の整数ピクセルで描き、表示時の拡大縮小でモジュールの幅がばらつかないようにする
+ * （ばらつくと、密な QR が画面越しに読み取れなくなる）。
+ * 容量を超えるなどで生成できないときは、lean-qr の例外をそのまま投げる（canvas は変更しない）。
  * @param {HTMLCanvasElement} canvas
  * @param {string} text
  */
 export function renderQR(canvas, text) {
-    generate(text).toCanvas(canvas, { ...QR_COLORS, pad: QUIET_ZONE });
+    const code = generate(text);
+    const modules = code.size + QUIET_ZONE * 2;
+    const ratio = window.devicePixelRatio || 1;
+    const scale = Math.max(1, Math.ceil((MIN_DISPLAY_SIZE * ratio) / modules));
+    const size = modules * scale;
+
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+    context.fillStyle = QR_COLORS.off;
+    context.fillRect(0, 0, size, size);
+    context.fillStyle = QR_COLORS.on;
+    for (let y = 0; y < code.size; y += 1) {
+        for (let x = 0; x < code.size; x += 1) {
+            if (code.get(x, y)) {
+                context.fillRect((x + QUIET_ZONE) * scale, (y + QUIET_ZONE) * scale, scale, scale);
+            }
+        }
+    }
+    // 端末ピクセルと 1 対 1 になる CSS サイズで表示する（CSSOM での指定は CSP の対象外）。
+    canvas.style.inlineSize = `${size / ratio}px`;
 }
 
 const form = document.getElementById('qr-form');

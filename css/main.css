@@ -192,9 +192,12 @@
         margin-block-start: var(--space-l);
     }
 
-    /* 読み取りやすさのため、QR はダークモードでも白地に黒で描く（色は canvas 側で固定） */
+    /*
+      読み取りやすさのため、QR はダークモードでも白地に黒で描く（色は canvas 側で固定）。
+      表示幅は js/main.js が端末ピクセルに合わせて指定する。画面より大きい場合だけ縮める。
+    */
     #qr-canvas {
-        inline-size: 250px;
+        max-inline-size: 100%;
         block-size: auto;
         image-rendering: pixelated;
     }

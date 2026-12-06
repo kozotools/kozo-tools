@@ -41,3 +41,32 @@ export async function generateVia(page, text, how) {
     await page.getByRole('button', { name: '生成' }).click();
   }
 }
+
+/**
+ * 画面に表示されている #qr-canvas をスクリーンショットし、その画像を jsQR でデコードする
+ * （canvas の内部の画素ではなく、実際に表示されている見た目で読み取れるかを確かめる）。
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string | null>} デコードできなければ null
+ */
+export async function decodeDisplayedQR(page) {
+  const png = await page.locator('#qr-canvas').screenshot();
+  // CSP のない空のページで PNG を画素に戻す。
+  const helper = await page.context().newPage();
+  try {
+    const image = await helper.evaluate(async (base64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${base64}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(img, 0, 0);
+      return { width: img.width, height: img.height, data: Array.from(context.getImageData(0, 0, img.width, img.height).data) };
+    }, png.toString('base64'));
+    const result = jsQR(Uint8ClampedArray.from(image.data), image.width, image.height);
+    return result ? result.data : null;
+  } finally {
+    await helper.close();
+  }
+}

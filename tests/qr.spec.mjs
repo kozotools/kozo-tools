@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { decodeQR, generateVia } from './helpers/qr.mjs';
+import { decodeQR, decodeDisplayedQR, generateVia } from './helpers/qr.mjs';
 
 const SUCCESS = 'QR コードを生成しました。';
 const TOO_LONG = 'エラー: テキストが長すぎるため、QR コードを生成できません。';
@@ -125,3 +125,24 @@ test('no CSP violations while generating', async ({ page }) => {
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect(await getViolations(page)).toEqual([]);
 });
+
+const DENSE_INPUTS = {
+  '500 kana': 'あ'.repeat(500),
+  '800-char URL': `https://example.com/?q=${'a'.repeat(800)}`,
+};
+for (const deviceScaleFactor of [1, 2]) {
+  for (const [label, text] of Object.entries(DENSE_INPUTS)) {
+    test(`dense QR (${label}) is scannable as displayed at DPR ${deviceScaleFactor}`, async ({ browser }) => {
+      const context = await browser.newContext({ deviceScaleFactor, viewport: { width: 1280, height: 900 } });
+      const page = await context.newPage();
+      try {
+        await openApp(page);
+        await generateVia(page, text, 'enter');
+        await expect(page.locator('#qr-canvas')).toBeVisible();
+        expect(await decodeDisplayedQR(page)).toBe(text);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
