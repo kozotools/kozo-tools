@@ -45,3 +45,10 @@ test('shows the form with fixed copy', async ({ page }) => {
     page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。'),
   ).toBeVisible();
 });
+
+test('a native form submission would carry no input', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#qr-text').fill('kozo-secret-form');
+  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#qr-form')).entries()]);
+  expect(entries).toEqual([]);
+});
