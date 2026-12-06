@@ -19,7 +19,7 @@
 - Baseline の目標は Widely available。より新しい機能は、未対応でも壊れない使い方に限る。
 - インラインの `<script>`、`<style>`、`style=` 属性、`on*=` 属性は書かない。
 - 次の API は使わない: `innerHTML`、`outerHTML`、`insertAdjacentHTML`、`document.write`、`eval`、文字列を渡す `setTimeout`。DOM の操作は `textContent` と `createElement` で行う。
-- `js/vendor/lean-qr.mjs` は npm `lean-qr@2.7.4` の `index.mjs` を無改変で置く。同じ場所に `js/vendor/lean-qr.LICENSE` も置く。
+- `js/vendor/lean-qr.js` は npm `lean-qr@2.7.4` の `index.mjs` を無改変で置く。同じ場所に `js/vendor/lean-qr.LICENSE` も置く。
 - CSP（`<head>` の最初の子要素。1 行に書く）:
   `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw`
 - `connect-src 'none'` で Service Worker の登録や更新に CSP 違反が出た場合だけ、`'self'` に緩めてよい。その場合は理由をコミットメッセージに書く。
@@ -52,7 +52,7 @@
 旧ツール、jQuery、Pure.css、Google Fonts、qrcodejs、`img/` を削除する。CSP 付きの新しい `index.html` と、自前の CSS に置き換える。
 
 **Files:**
-- Create: `package.json`, `playwright.config.mjs`, `tests/static-server.mjs`, `tests/helpers/page.mjs`, `tests/privacy.spec.mjs`, `.gitignore`
+- Create: `package.json`, `playwright.config.mjs`, `tests/static-server.mjs`, `tests/helpers/page.mjs`, `tests/privacy.spec.mjs`, `.gitignore`, `.nojekyll`（空ファイル）
 - Rewrite: `index.html`, `css/main.css`, `js/main.js`（この時点では空のモジュール。コメント 1 行だけ）
 - Delete: `img/img_tutorial_01.gif`, `img/img_tutorial_02.gif`
 
@@ -166,7 +166,7 @@ test('shows the form with fixed copy', async ({ page }) => {
 ### Task 2: フォームでの QR 生成（lean-qr 同梱）
 
 **Files:**
-- Create: `js/vendor/lean-qr.mjs`, `js/vendor/lean-qr.LICENSE`, `tests/helpers/qr.mjs`, `tests/qr.spec.mjs`
+- Create: `js/vendor/lean-qr.js`, `js/vendor/lean-qr.LICENSE`, `tests/helpers/qr.mjs`, `tests/qr.spec.mjs`
 - Modify: `js/main.js`, `css/main.css`（必要な場合）
 
 **Interfaces:**
@@ -185,7 +185,7 @@ test('shows the form with fixed copy', async ({ page }) => {
 
 - [ ] **Step 1: lean-qr を同梱する**
 
-  - `npm pack lean-qr@2.7.4` で取得し、`package/index.mjs` → `js/vendor/lean-qr.mjs`、`package/LICENSE` → `js/vendor/lean-qr.LICENSE` にコピーする。
+  - `npm pack lean-qr@2.7.4` で取得し、`package/index.mjs` → `js/vendor/lean-qr.js`（`.mjs` ではなく `.js` にする。GitHub Pages の MIME タイプ対策）、`package/LICENSE` → `js/vendor/lean-qr.LICENSE` にコピーする。
   - `sha512` をメモする。
   - 取得したファイルはスクラッチ領域に展開する。リポジトリ内には展開しない。
 
@@ -262,7 +262,7 @@ test('no CSP violations while generating', async ({ page }) => {
 
 - [ ] **Step 4: `js/main.js` を実装する**
 
-  - `import { generate } from './vendor/lean-qr.mjs';`
+  - `import { generate } from './vendor/lean-qr.js';`
   - Enter 用の `keydown` ハンドラーは書かない。Enter はブラウザ標準の暗黙送信に任せる（`ime-safe-enter-submit`）。
   - 空の入力と空白だけの入力は、`required` と `pattern=".*\S.*"` でブラウザ標準の検証に任せる。無効なときは `submit` が発火せず、`:user-invalid` が成立する。
   - `invalid` イベントでの処理: QR を隠し、状態欄を空にする。
@@ -298,7 +298,7 @@ test('no CSP violations while generating', async ({ page }) => {
 - Produces:
   - `sw.js`（クラシックスクリプト）
     - `const CACHE_NAME = 'kozo-tools-v1';`
-    - `const PRECACHE_URLS = ['./', './index.html', './css/main.css', './js/main.js', './js/sw-register.js', './js/vendor/lean-qr.mjs'];`
+    - `const PRECACHE_URLS = ['./', './index.html', './css/main.css', './js/main.js', './js/sw-register.js', './js/vendor/lean-qr.js'];`
   - `js/sw-register.js`
     - `export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | undefined>`
     - モジュールの読み込み時に、1 回だけ呼ぶ。
@@ -326,6 +326,12 @@ test('offline navigation with query string serves the app', async ({ page, conte
   await openControlled(page); await context.setOffline(true);
   await page.goto('./?utm_source=x');
   await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
+});
+test('does not hijack navigation to other paths in scope', async ({ page }) => {
+  await openControlled(page);
+  const res = await page.goto('./CLAUDE.md');
+  expect(res.status()).toBe(200);
+  await expect(page.getByRole('button', { name: '生成' })).toHaveCount(0);
 });
 test('keeps only the current cache', async ({ page }) => {
   await openControlled(page);
@@ -363,7 +369,8 @@ test('removes caches of older versions on activate', async ({ page }) => {
   - `install`: `PRECACHE_URLS` を `CACHE_NAME` にプリキャッシュする。
   - `activate`: `CACHE_NAME` 以外のキャッシュを削除し、`clients.claim()` を呼ぶ。
   - `fetch`: 同一オリジンの GET だけを扱う。
-    - ナビゲーション: キャッシュの `./` を返し、裏で `./` を更新する。オフラインでキャッシュもない場合は、ネットワークの結果（エラー）を返す。
+    - ナビゲーション: パス名がスコープの `./` または `./index.html` のときだけ、キャッシュの `./` を返し、裏で `./` を更新する。オフラインでキャッシュもない場合は、ネットワークの結果（エラー）を返す。
+      - スコープ内の他のパスへのナビゲーションには `respondWith` しない。
     - それ以外: クエリを除いた URL でキャッシュを探す。あれば返し、裏で再取得して更新する（stale-while-revalidate）。なければネットワークから取得し、成功（`ok`）したらキャッシュする。
     - 裏の再取得は `event.waitUntil` に渡す。
   - `skipWaiting` は使わない。新しい版は次回の訪問時に有効にし、古い版と新しい版が混在しないようにする。

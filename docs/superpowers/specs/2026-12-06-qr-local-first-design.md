@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-06
 - 対象: Kozo Tools（https://kozotools.github.io/kozo-tools/）
-- 状態: レビュー待ち
+- 状態: 承認済み（依頼者が、計画と実装の判断をすべて設計者の推奨に一任した）
 
 ## 1. 目的と背景
 
@@ -94,9 +94,13 @@ sw.js                      Service Worker（サイトのルート直下。スコ
 css/main.css               自前の CSS（Pure.css は使わない）
 js/main.js                 ES モジュール。フォーム処理と QR 描画
 js/sw-register.js          ES モジュール。Trusted Types ポリシーと Service Worker 登録
-js/vendor/lean-qr.mjs      lean-qr 2.7.4 の index.mjs をそのまま同梱（改変しない）
+js/vendor/lean-qr.js       lean-qr 2.7.4 の index.mjs をそのまま同梱（改変しない）
 js/vendor/lean-qr.LICENSE  lean-qr の MIT ライセンス
+.nojekyll                  GitHub Pages で Jekyll の変換を止め、リポジトリのファイルをそのまま配信する
 ```
+
+- lean-qr の拡張子を `.js` にするのは、GitHub Pages が `.mjs` を JavaScript の MIME タイプで返す保証がないため。モジュールスクリプトは、MIME タイプが JavaScript でないと読み込まれない。中身は `index.mjs` のままで、ES モジュールとして読み込む。
+- 開発用ファイル（`package.json`、`tests/`、`docs/`）も GitHub Pages で公開される。リポジトリ自体が公開されているので問題はない。ただし、Service Worker がキャッシュするのは実行時に使うファイルだけとする。
 
 削除するもの:
 - `img/`（取説 GIF）
@@ -190,7 +194,8 @@ js/vendor/lean-qr.LICENSE  lean-qr の MIT ライセンス
 - キャッシュ戦略: **インストール時にプリキャッシュ ＋ stale-while-revalidate**。
   - `install` で、サイトのファイル一式（`./`、`index.html`、CSS、JS、vendor）をバージョン付きのキャッシュ（例: `kozo-tools-v1`）に保存する。初回アクセス直後から、オフラインで動く。
   - `fetch` では、同一オリジンの GET だけを扱う。キャッシュがあれば即座に返し、裏でネットワークから取り直してキャッシュを更新する。更新内容は次回の読み込みで反映される。
-  - ナビゲーション（ページ遷移）のリクエストは、キャッシュの `./` で応答する。
+  - ナビゲーション（ページ遷移）のリクエストは、**アプリの URL（スコープの `./` と `./index.html`。クエリは無視する）に限って**キャッシュの `./` で応答する。
+    - スコープ内の他のパス（`docs/` など。将来のツールのページも含む）は横取りせず、ネットワークに任せる。
     - クエリやフラグメントは付かない想定だが、付いた場合も `./` を返す。
     - キャッシュのキーに入力内容が入ることはない（入力は URL に載らないため）。
   - `activate` で、古いバージョンのキャッシュを削除する。
@@ -229,7 +234,7 @@ js/vendor/lean-qr.LICENSE  lean-qr の MIT ライセンス
   5. Enter とボタンのどちらでも生成でき、ページ遷移が起きない。
   6. 未入力での送信と、容量超過の入力でエラーが表示され、QR が表示されない。
   7. オフライン: 一度読み込んだ後、オフラインにして再読み込みし、QR を生成できる。
-  8. プリキャッシュの一覧と、実際に公開しているファイル一式が一致している。
+  8. プリキャッシュの一覧と、実行時に使うファイル一式（`index.html`、`css/`、`js/` のうち LICENSE 以外、および `./`）が一致している。
 - ストレージに何も残らないこと（localStorage などが空であること）も確認するのが望ましい。
 
 ### 7.9 ブラウザ対応（Baseline）
@@ -264,7 +269,7 @@ js/vendor/lean-qr.LICENSE  lean-qr の MIT ライセンス
 
 ## 9. 決定の出どころ（設計者の判断として置いたもの）
 
-以下は依頼者が明示していない点で、設計者が判断した。依頼者の確認対象とする。
+以下は依頼者が明示していない点で、設計者が判断した。依頼者は判断を設計者に一任しているため、確定とする。
 
 - 入力欄を `type="text"` と `inputmode="url"` にし、URL 以外も受け付ける。
 - ボタン名を「Send」から「生成」に変える。
@@ -274,3 +279,5 @@ js/vendor/lean-qr.LICENSE  lean-qr の MIT ライセンス
 - Service Worker を stale-while-revalidate にする。
 - 開発専用の `package.json`（Playwright と jsQR）を追加する。
 - Baseline の目標を Widely available にする。
+- `.nojekyll` を置き、lean-qr を `.js` の拡張子で同梱する。
+- 以前のブックマークレットを保存済みの利用者への告知は、ページには載せない。ページにはフォームだけを残す方針のため。代わりに、PR の説明に記載する。
