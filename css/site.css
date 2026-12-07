@@ -124,6 +124,19 @@
         outline: 3px solid var(--color-brand);
         outline-offset: 2px;
     }
+
+    /* 画面には出さず、支援技術には読ませる。 */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
 }
 
 /* ---------- components ---------- */
@@ -436,5 +449,234 @@
         text-align: center;
         color: var(--color-muted);
         font-size: 0.875rem;
+    }
+}
+
+/* ---------- DIFF KOZO ---------- */
+@layer components {
+    .diff-form,
+    .diff-output {
+        max-inline-size: 80rem;
+        margin-inline: auto;
+    }
+
+    .diff-form {
+        display: grid;
+        gap: var(--space-m);
+        margin-block-start: var(--space-m);
+    }
+
+    /* 広い画面では 2 つの欄を左右に、狭い画面では上下に並べる。 */
+    .diff-fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: var(--space-m);
+    }
+
+    .diff-field {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: var(--space-s);
+
+        & > label {
+            font-weight: 600;
+        }
+
+        & textarea {
+            inline-size: 100%;
+            box-sizing: border-box;
+            min-block-size: 8lh;
+            max-block-size: 60dvb;
+            padding: 0.75rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: max(1rem, 1em);
+            line-height: 1.5;
+            tab-size: 4;
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            resize: vertical;
+        }
+    }
+
+    .diff-options {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s) var(--space-l);
+
+        & select {
+            min-block-size: 44px;
+            margin-inline-start: var(--space-s);
+            padding-inline: 0.5rem;
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        & input[type="checkbox"] {
+            inline-size: 1.25rem;
+            block-size: 1.25rem;
+            margin: 0 var(--space-s) 0 0;
+            vertical-align: middle;
+        }
+    }
+
+    .diff-option {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 44px;
+    }
+
+    .diff-actions button {
+        min-block-size: 48px;
+        min-inline-size: 6rem;
+        padding-inline: 1.25rem;
+        border: 0;
+        border-radius: var(--radius);
+        background-color: var(--color-brand);
+        color: var(--color-brand-text);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .diff-output {
+        display: grid;
+        gap: var(--space-s);
+        margin-block-start: var(--space-l);
+    }
+
+    .diff-status {
+        min-block-size: 1.6em;
+    }
+
+    .diff-status[data-state="error"] {
+        color: var(--color-error);
+    }
+
+    .diff-status[data-state="warning"] {
+        color: var(--color-warning);
+    }
+
+    .diff-result[hidden] {
+        display: none;
+    }
+
+    /* 差分の表。行は折り返し、横にはスクロールさせない。 */
+    .diff-table {
+        --diff-del-bg-light: #ffebe9;
+        --diff-del-bg-dark: #3f1d21;
+        --diff-del-mark-light: #ffb8b0;
+        --diff-del-mark-dark: #82303a;
+        --diff-ins-bg-light: #e3f8e8;
+        --diff-ins-bg-dark: #15321f;
+        --diff-ins-mark-light: #a5e6b4;
+        --diff-ins-mark-dark: #24683a;
+        --diff-empty-bg-light: #f3f4f5;
+        --diff-empty-bg-dark: #1d2226;
+
+        --diff-del-bg: var(--diff-del-bg-light);
+        --diff-del-mark: var(--diff-del-mark-light);
+        --diff-ins-bg: var(--diff-ins-bg-light);
+        --diff-ins-mark: var(--diff-ins-mark-light);
+        --diff-empty-bg: var(--diff-empty-bg-light);
+
+        @media (prefers-color-scheme: dark) {
+            --diff-del-bg: var(--diff-del-bg-dark);
+            --diff-del-mark: var(--diff-del-mark-dark);
+            --diff-ins-bg: var(--diff-ins-bg-dark);
+            --diff-ins-mark: var(--diff-ins-mark-dark);
+            --diff-empty-bg: var(--diff-empty-bg-dark);
+        }
+
+        @supports (color: light-dark(white, black)) {
+            --diff-del-bg: light-dark(var(--diff-del-bg-light), var(--diff-del-bg-dark));
+            --diff-del-mark: light-dark(var(--diff-del-mark-light), var(--diff-del-mark-dark));
+            --diff-ins-bg: light-dark(var(--diff-ins-bg-light), var(--diff-ins-bg-dark));
+            --diff-ins-mark: light-dark(var(--diff-ins-mark-light), var(--diff-ins-mark-dark));
+            --diff-empty-bg: light-dark(var(--diff-empty-bg-light), var(--diff-empty-bg-dark));
+        }
+
+        inline-size: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        border: 1px solid var(--color-border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        tab-size: 4;
+
+        & td {
+            padding: 0 0.5rem;
+            vertical-align: top;
+        }
+    }
+
+    .diff-col-num {
+        inline-size: calc(var(--diff-digits, 3) * 1ch + 1rem);
+    }
+
+    .diff-col-sign {
+        inline-size: 2ch;
+    }
+
+    /* 行番号と記号は、内容をコピーするときに選択されないようにする。 */
+    .diff-num,
+    .diff-sign {
+        color: var(--color-muted);
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .diff-num {
+        text-align: end;
+    }
+
+    .diff-table .diff-sign {
+        padding-inline: 0;
+        text-align: center;
+    }
+
+    .diff-text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .diff-table--split .diff-num:nth-child(4) {
+        border-inline-start: 1px solid var(--color-border);
+    }
+
+    .diff-table .is-del {
+        background-color: var(--diff-del-bg);
+    }
+
+    .diff-table .is-ins {
+        background-color: var(--diff-ins-bg);
+    }
+
+    .diff-table .is-empty {
+        background-color: var(--diff-empty-bg);
+    }
+
+    /* 行の中で変わった部分。色だけに頼らないよう、取り消し線と下線も付ける。 */
+    .diff-text :is(del, ins) {
+        color: inherit;
+        text-decoration-thickness: from-font;
+    }
+
+    .diff-text del {
+        background-color: var(--diff-del-mark);
+    }
+
+    .diff-text ins {
+        background-color: var(--diff-ins-mark);
+    }
+
+    .diff-table .diff-fold {
+        padding-block: 0.25rem;
+        text-align: center;
+        color: var(--color-muted);
+        font-family: system-ui, sans-serif;
+        background-color: var(--diff-empty-bg);
     }
 }

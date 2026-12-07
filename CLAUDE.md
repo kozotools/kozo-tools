@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site hosted on GitHub Pages (`https://kozotools.github.io/kozo-tools/`). Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. The site has no build step and no backend.
 
-Currently it provides two tools, one page each: the QR code generator (QR KOZO, `index.html`) and the JSON formatter/key sorter (JSON KOZO, `json.html`). More tools (a color contrast checker, ...) are planned.
+Currently it provides three tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`) and the text diff checker (DIFF KOZO, `diff.html`). More tools (a color contrast checker, a password generator, ...) are planned.
+
+Design: follow the original site's look; keep pages simple and minimal, with as little explanatory text as possible.
 
 This project's Baseline target is Baseline Widely available.
 
@@ -26,15 +28,16 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 ## Architecture
 
-- One HTML file per tool at the repository root (`index.html`, `json.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
+- One HTML file per tool at the repository root (`index.html`, `json.html`, `diff.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
 - `index.html`: QR KOZO. Loads `css/site.css` and the `js/main.js` module.
 - `json.html`: JSON KOZO. Loads `css/site.css` and the `js/json.js` module.
+- `diff.html`: DIFF KOZO. Loads `css/site.css` and the `js/diff.js` module.
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
   - Each module is a whole number of device pixels and the CSS size follows from that (at least 250px), so dense codes stay scannable on screen.
   - Enter is left to native implicit form submission, which is IME-safe. Do not add Enter `keydown` handlers.
   - Empty input is handled by `required` + `pattern`. `aria-invalid`/`aria-describedby` are synced with `:user-invalid` (`js/field-feedback.js`).
-- `js/field-feedback.js`: Shared by both tools. Syncs `aria-invalid`/`aria-describedby` with `:user-invalid`, plus an optional custom error (JSON syntax errors).
+- `js/field-feedback.js`: Shared by the QR and JSON tools. Syncs `aria-invalid`/`aria-describedby` with `:user-invalid`, plus an optional custom error (JSON syntax errors).
 - `js/json-format.js`: DOM-free JSON parser and serializer (unit-tested in Node by `tests/json-format.spec.mjs`). Not `JSON.parse`, because that would change the data:
   - number literals are kept exactly as written (`12345678901234567890`, `1.50`, `1E5`);
   - duplicate keys are all kept, and reported;
@@ -45,11 +48,18 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Nesting is capped at `MAX_DEPTH` (1000) and reported as a `JSONSyntaxError`, so no browser hits its own stack limit (whose error type differs: `RangeError` in Chromium, `InternalError` in Firefox).
   - Write invisible characters as escapes (`'\uFEFF'`, `'\u00A0'`), never literally.
 - `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline; ignored while an IME is composing). Changing an option re-renders the shown result from its kept parse tree (it never re-parses the input or moves focus). Any error is shown as an input error (`aria-invalid` + `aria-describedby` to the status) and cleared when the input changes. The copy button uses Invoker Commands (`command="--copy"`) with a click fallback, and the Async Clipboard API.
+- `js/text-diff.js`: DOM-free text diff (unit-tested in Node by `tests/text-diff.spec.mjs`).
+  - Lines split on `\n` only (textarea values are already normalized). A final newline does not add a line; a difference only there is reported separately (`finalNewlineDiffers`).
+  - Line diff: Myers O(ND), linear-space middle snake, iterative (no recursion). Lines are interned to integers first.
+  - Work is capped (`LINE_BUDGET`); past it, the remaining ranges become "delete all, insert all" (valid but not minimal, `exact: false`), so huge, very different inputs never hang the page.
+  - Within each change, the k-th deleted and k-th inserted lines are paired and diffed by word (`Intl.Segmenter`, which also splits Japanese; regex fallback). Pairs sharing under 30% are shown as whole-line changes.
+  - "Ignore whitespace" removes all whitespace from the comparison keys (like `diff -w`).
+- `js/diff.js`: DIFF KOZO UI. The submit button or Ctrl/⌘+Enter compares (IME-safe, as in JSON KOZO). Changing an option re-renders from the compared snapshot, not the edited inputs, and never moves focus. The result is a `<table>` (side by side or one column) built with `createElement`; changed rows carry a visible `+`/`-` with visually hidden "追加"/"削除", and changed words use `<ins>`/`<del>` with underline/line-through, so nothing relies on color alone. Unchanged lines more than 3 lines from a change are folded by default.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./diff.html`, `./diff`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
   - Answers subresource requests from the cache only when the requesting client is one of its `PAGES`. A page it does not know (e.g. a tool added by a later deploy, before the new SW takes over) gets every file from the network, so it never mixes new HTML with old CSS/JS.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
@@ -102,7 +112,9 @@ npm test
   - dense codes decode from a screenshot of what is actually displayed, at DPR 1 and 2.
 - `tests/json-format.spec.mjs`: Unit tests of the JSON parser/serializer (runs in Node, no browser).
 - `tests/json.spec.mjs`: JSON KOZO UI: formatting, options (re-render without re-parse), number preservation, duplicate-key warning, syntax error position and scrolling, clearing errors on edit, IME composition, required input, deep nesting, copy (native and fallback, accessible name), `autocomplete="off"` on every control, and that input never reaches any request, URL or storage.
-- `tests/offline.spec.mjs`: Service Worker registration (from both pages), offline use of both tools, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
+- `tests/text-diff.spec.mjs`: Unit tests of the diff (runs in Node, no browser): minimality against an LCS on random inputs, the budget fallback, line splitting, final newline, ignoring whitespace, speed on large inputs, word-level changes (English and Japanese).
+- `tests/diff.spec.mjs`: DIFF KOZO UI: navigation, side-by-side and one-column output, changed words, options (re-render from the snapshot without moving focus), ignoring whitespace, folding, identical texts and final newline, empty input, IME composition, large inputs, `autocomplete="off"`, and that input never reaches any request, URL or storage.
+- `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
 
 ## Modern Web Guidance
 
