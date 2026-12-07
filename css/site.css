@@ -430,6 +430,170 @@
         color: var(--color-error);
     }
 
+    /* ---------- PASSWORD KOZO ---------- */
+    .pw-form,
+    .pw-output {
+        max-inline-size: 36rem;
+        margin-inline: auto;
+    }
+
+    .pw-form {
+        display: grid;
+        gap: var(--space-m);
+        margin-block-start: var(--space-m);
+    }
+
+    .pw-field {
+        display: grid;
+        gap: var(--space-s);
+
+        & > label {
+            font-weight: 600;
+        }
+
+        & input {
+            min-block-size: 48px;
+            padding-inline: 0.75rem;
+            font-size: max(1rem, 1em);
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        & input[type="number"] {
+            inline-size: 8rem;
+        }
+
+        & input[type="text"] {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        & input:disabled {
+            opacity: 0.6;
+        }
+
+        & input:user-invalid {
+            border: 2px solid var(--color-error);
+        }
+    }
+
+    .pw-sets,
+    .pw-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-l);
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        & > legend {
+            margin-block-end: var(--space-s);
+            padding: 0;
+            font-weight: 600;
+        }
+    }
+
+    .pw-symbol-field {
+        flex-basis: 100%;
+    }
+
+    .pw-check {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-block-size: 44px;
+
+        & input {
+            inline-size: 1.25rem;
+            block-size: 1.25rem;
+            margin: 0;
+        }
+    }
+
+    .pw-sets-error {
+        flex-basis: 100%;
+        margin-block-start: var(--space-s);
+        color: var(--color-error);
+        font-size: 0.875rem;
+    }
+
+    .pw-actions button {
+        min-block-size: 48px;
+        min-inline-size: 6rem;
+        padding-inline: 1.25rem;
+        border: 0;
+        border-radius: var(--radius);
+        background-color: var(--color-brand);
+        color: var(--color-brand-text);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .pw-output {
+        margin-block-start: var(--space-l);
+    }
+
+    .pw-result {
+        display: grid;
+        gap: var(--space-s);
+
+        &[hidden] {
+            display: none;
+        }
+
+        & textarea {
+            inline-size: 100%;
+            box-sizing: border-box;
+            padding: 0.75rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 1.25rem;
+            line-height: 1.5;
+            word-break: break-all;
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            resize: none;
+            field-sizing: content;
+        }
+    }
+
+    .pw-result__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m);
+
+        & label {
+            font-weight: 600;
+        }
+    }
+
+    .pw-strength {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+        color: var(--color-muted);
+        font-size: 0.875rem;
+
+        & meter {
+            inline-size: 8rem;
+        }
+    }
+
+    /* 画面には出さず、読み上げだけに使う。 */
+    .visually-hidden {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
     .site-footer {
         margin-block-start: var(--space-l);
         padding-block: var(--space-l);

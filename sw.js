@@ -11,18 +11,22 @@
 //
 // 入力内容は URL に載らないため、キャッシュのキーに入ることはない。
 
-const CACHE_NAME = 'kozo-tools-app-a55077151349';
+const CACHE_NAME = 'kozo-tools-app-7b14aef8f6d5';
 // このサイトの版ごとのキャッシュ名。同じオリジン（kozotools.github.io）の他サイトのキャッシュと区別する。
 const OWN_CACHE = /^kozo-tools-app-[0-9a-f]{12}$/;
 const PRECACHE_URLS = [
     './',
     './index.html',
     './json.html',
+    './password.html',
     './css/site.css',
+    './js/copy-button.js',
     './js/field-feedback.js',
     './js/json-format.js',
     './js/json.js',
     './js/main.js',
+    './js/password-gen.js',
+    './js/password.js',
     './js/sw-register.js',
     './js/vendor/lean-qr.js',
 ];
@@ -34,6 +38,8 @@ const PAGES = [
     ['./index', './'],
     ['./json.html', './json.html'],
     ['./json', './json.html'],
+    ['./password.html', './password.html'],
+    ['./password', './password.html'],
 ];
 
 // パス名 → キャッシュのキー（絶対 URL）。

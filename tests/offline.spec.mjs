@@ -60,6 +60,27 @@ test('the JSON tool works offline after visiting any page', async ({ page, conte
   await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
 });
 
+test('the password tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./password.html', './password.html?x=1', './password']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('PASSWORD KOZO - Kozo Tools');
+    await expect(page.locator('#pw-result')).toHaveValue(/^.{20}$/);
+  }
+  await page.getByRole('button', { name: '生成', exact: true }).click();
+  await expect(page.locator('#pw-status')).toContainText('パスワードを生成しました');
+});
+
+test('the password page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './password.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('the JSON page registers the same service worker', async ({ page, baseURL }) => {
   await openApp(page, './json.html');
   const registration = await page.evaluate(async () => {
