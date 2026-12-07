@@ -203,7 +203,9 @@
         font-size: 0.875rem;
     }
 
-    :is(input, textarea):user-invalid ~ .error-msg {
+    /* data-show-error: スクリプトが値を入れた欄（:user-invalid にならない）でも、無効ならエラーを示す。 */
+    :is(input, textarea):user-invalid ~ .error-msg,
+    :is(input, textarea)[data-show-error]:invalid ~ .error-msg {
         display: block;
     }
 
@@ -499,7 +501,7 @@
             border-radius: var(--radius);
         }
 
-        & input[type="text"]:user-invalid {
+        & input[type="text"]:is(:user-invalid, [data-show-error]:invalid) {
             border: 2px solid var(--color-error);
         }
 

@@ -22,7 +22,8 @@ export const CRITERIA = [
 // それを不適合にしないための許容幅（8 ビットの色どうしで生じる比の差より十分小さい）。
 const EPSILON = 1e-9;
 
-const NUMBER = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
+// 欠けた成分（none）は、CSS が変換や描画のときにするのと同じく 0 として扱う。
+const NUMBER = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|none`;
 const SRGB_FUNCTION = new RegExp(
     String.raw`^color\(\s*srgb\s+(${NUMBER})\s+(${NUMBER})\s+(${NUMBER})\s*(?:/\s*(${NUMBER})\s*)?\)$`,
     'i',
@@ -39,17 +40,18 @@ const RGB_FUNCTION = new RegExp(
  */
 export function parseSRGB(text) {
     const value = text.trim();
-    let match = SRGB_FUNCTION.exec(value);
-    if (match) {
-        const [r, g, b] = match.slice(1, 4).map(Number);
-        return { r, g, b, alpha: match[4] === undefined ? 1 : clamp(Number(match[4])) };
-    }
-    match = RGB_FUNCTION.exec(value);
-    if (match) {
-        const [r, g, b] = match.slice(1, 4).map((n) => Number(n) / 255);
-        return { r, g, b, alpha: match[4] === undefined ? 1 : clamp(Number(match[4])) };
-    }
-    return null;
+    const srgb = SRGB_FUNCTION.exec(value);
+    const legacy = srgb ? null : RGB_FUNCTION.exec(value);
+    const match = srgb ?? legacy;
+    if (!match) return null;
+    const scale = srgb ? 1 : 255;
+    const [r, g, b] = match.slice(1, 4).map((n) => toNumber(n) / scale);
+    return { r, g, b, alpha: match[4] === undefined ? 1 : clamp(toNumber(match[4])) };
+}
+
+/** @param {string} text 数値または none */
+function toNumber(text) {
+    return text.toLowerCase() === 'none' ? 0 : Number(text);
 }
 
 /** @param {number} value */
@@ -81,8 +83,9 @@ export function isOpaque(color) {
  * @returns {RGB8}
  */
 export function toRGB8(foreground, background) {
-    const alpha = background ? foreground.alpha : 1;
-    // 画面に描かれるのと同じく、8 ビットにそろえた色どうしを重ねる。
+    // 画面に描かれるのと同じく、8 ビットにそろえた色とアルファで重ねる
+    // （アルファを丸めないと、50% を 0.5 と書き出すか 128/255 と書き出すかで結果が 1 段階ずれる）。
+    const alpha = background ? Math.round(clamp(foreground.alpha) * 255) / 255 : 1;
     const to8 = (value) => Math.round(clamp(value) * 255);
     const channel = (key) => {
         const front = to8(foreground[key]);
@@ -148,8 +151,8 @@ export function evaluate(ratio) {
  */
 export function summarize(ratio) {
     const passes = evaluate(ratio);
-    if (passes['text-aaa']) return '通常の文字でも AAA に適合します。';
-    if (passes['text-aa']) return '通常の文字は AA に適合します（AAA は不適合）。';
+    if (passes['text-aaa']) return 'すべての基準に適合します。';
+    if (passes['text-aa']) return '通常の文字は AA に適合します。AAA に適合するのは大きな文字だけです。';
     if (passes['large-aa']) return '大きな文字と UI 部品・図形だけが AA に適合します。通常の文字は不適合です。';
     return 'どの基準にも適合しません。';
 }

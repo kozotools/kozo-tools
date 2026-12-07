@@ -72,8 +72,8 @@ test('judges every criterion at its threshold', () => {
 });
 
 test('summarizes the result', () => {
-  expect(summarize(21)).toBe('通常の文字でも AAA に適合します。');
-  expect(summarize(4.54)).toBe('通常の文字は AA に適合します（AAA は不適合）。');
+  expect(summarize(21)).toBe('すべての基準に適合します。');
+  expect(summarize(4.54)).toBe('通常の文字は AA に適合します。AAA に適合するのは大きな文字だけです。');
   expect(summarize(3.99)).toBe('大きな文字と UI 部品・図形だけが AA に適合します。通常の文字は不適合です。');
   expect(summarize(2.5)).toBe('どの基準にも適合しません。');
 });
@@ -85,7 +85,11 @@ test('parses the sRGB colors that browsers serialize', () => {
   expect(parseSRGB('color(srgb 1e-05 .5 1)')).toEqual({ r: 1e-5, g: 0.5, b: 1, alpha: 1 });
   expect(parseSRGB('rgb(118, 118, 118)')).toEqual({ r: 118 / 255, g: 118 / 255, b: 118 / 255, alpha: 1 });
   expect(parseSRGB('rgba(0, 0, 0, 0.5)')).toEqual({ r: 0, g: 0, b: 0, alpha: 0.5 });
-  for (const text of ['', 'red', '#ffffff', 'color(display-p3 1 0 0)', 'oklch(0.7 0.1 200)', 'rgb(1, 2)', 'color(srgb 1 2)']) {
+  // 欠けた成分（none）は 0 として扱う。
+  expect(parseSRGB('color(srgb none 0.5 1)')).toEqual({ r: 0, g: 0.5, b: 1, alpha: 1 });
+  expect(parseSRGB('color(srgb -0.153058 0.45306 0.476905 / none)')).toEqual({ r: -0.153058, g: 0.45306, b: 0.476905, alpha: 0 });
+  expect(parseSRGB('COLOR(SRGB NONE 0 0)')).toEqual({ r: 0, g: 0, b: 0, alpha: 1 });
+  for (const text of ['', 'red', '#ffffff', 'color(display-p3 1 0 0)', 'oklch(0.7 0.1 200)', 'rgb(1, 2)', 'color(srgb 1 2)', 'color(srgb nonenone 0 0)']) {
     expect(parseSRGB(text), text).toBeNull();
   }
 });
@@ -105,6 +109,9 @@ test('composites a translucent foreground over the background', () => {
   const white = parseSRGB('color(srgb 1 1 1)');
   const halfBlack = parseSRGB('color(srgb 0 0 0 / 0.501961)');
   expect(toHex(toRGB8(halfBlack, white))).toBe('#7f7f7f');
+  // 50% を 0.5 と書き出すブラウザでも、アルファを 8 ビットにそろえて同じ結果になる。
+  expect(toHex(toRGB8(parseSRGB('color(srgb 0 0 0 / 0.5)'), white))).toBe('#7f7f7f');
+  expect(toHex(toRGB8(parseSRGB('rgba(0, 0, 0, 0.5)'), white))).toBe('#7f7f7f');
   // 背景を渡さなければアルファは見ない。
   expect(toHex(toRGB8(halfBlack))).toBe('#000000');
   expect(toHex(toRGB8(parseSRGB('color(srgb 1 0 0 / 0)'), white))).toBe('#ffffff');
