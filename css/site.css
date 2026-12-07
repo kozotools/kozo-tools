@@ -255,15 +255,15 @@
         display: grid;
         gap: var(--space-m);
         margin-block-start: var(--space-m);
-
-        & label {
-            font-weight: 600;
-        }
     }
 
     .json-field {
         display: grid;
         gap: var(--space-s);
+
+        & > label {
+            font-weight: 600;
+        }
     }
 
     /* 入力・結果の欄（等幅、横スクロール）。内容に合わせて高さが伸びるのは対応ブラウザのみ。 */
@@ -410,8 +410,10 @@
         cursor: pointer;
     }
 
+    /* ✓ は装飾（ボタンの名前は「コピー」のまま）。代替テキストの構文が使えないブラウザでは 1 つ目が使われる。 */
     .copy-button[data-copied]::before {
         content: "✓ ";
+        content: "✓ " / "";
     }
 
     .copy-tip {

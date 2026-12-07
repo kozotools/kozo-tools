@@ -28,7 +28,12 @@ export class JSONSyntaxError extends Error {
  *   raw は数値と true / false / null（書かれたとおりに出力する）。
  */
 
-const STRING = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+// 文字列中の、エスケープも制御文字も含まない部分（1 つの文字クラスの繰り返しなので、長くてもスタックを使わない）。
+const PLAIN_CHARS = /[^"\\\u0000-\u001f]+/y;
+const HEX4 = /^[0-9a-fA-F]{4}$/;
+const ESCAPES = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+/** 入れ子の上限。どのブラウザでも再帰の上限に届かず、実用上の JSON には十分な深さ。 */
+export const MAX_DEPTH = 1000;
 const NUMBER = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
 const WHITESPACE = /[ \t\n\r]*/y;
 const LITERALS = ['true', 'false', 'null'];
@@ -48,6 +53,7 @@ class Parser {
     constructor(text) {
         this.text = text;
         this.pos = 0;
+        this.depth = 0;
         /** @type {Set<string>} */
         this.duplicateKeys = new Set();
     }
@@ -74,7 +80,7 @@ class Parser {
     /** @returns {Node} */
     parseDocument() {
         // 先頭の BOM は JSON の範囲外だが、ファイルからの貼り付けで混ざりやすいため読み飛ばす。
-        if (this.text.startsWith('﻿')) this.pos = 1;
+        if (this.text.startsWith('\uFEFF')) this.pos = 1;
         this.skipWhitespace();
         if (this.pos >= this.text.length) this.fail('JSON が空です。');
         const value = this.parseValue();
@@ -88,8 +94,13 @@ class Parser {
     /** @returns {Node} */
     parseValue() {
         const char = this.peek();
-        if (char === '{') return this.parseObject();
-        if (char === '[') return this.parseArray();
+        if (char === '{' || char === '[') {
+            if (this.depth >= MAX_DEPTH) this.fail(`入れ子が深すぎます（${MAX_DEPTH} 段まで）。`);
+            this.depth += 1;
+            const node = char === '{' ? this.parseObject() : this.parseArray();
+            this.depth -= 1;
+            return node;
+        }
         if (char === '"') return { type: 'string', value: this.parseString() };
         if (char === "'") this.fail('文字列はダブルクォート（"）で囲んでください。');
         if (char === '-' || (char >= '0' && char <= '9')) return this.parseNumber();
@@ -181,40 +192,44 @@ class Parser {
     }
 
     parseString() {
-        STRING.lastIndex = this.pos;
-        const match = STRING.exec(this.text);
-        if (match) {
-            this.pos = STRING.lastIndex;
-            return JSON.parse(match[0]);
-        }
-        // 正規表現に合わない理由を探して、その位置を示す。
         const start = this.pos;
+        const text = this.text;
+        /** @type {string[]} */
+        const parts = [];
         let i = start + 1;
-        while (i < this.text.length) {
-            const char = this.text[i];
-            if (char === '"') break;
+        for (;;) {
+            PLAIN_CHARS.lastIndex = i;
+            if (PLAIN_CHARS.test(text)) {
+                parts.push(text.slice(i, PLAIN_CHARS.lastIndex));
+                i = PLAIN_CHARS.lastIndex;
+            }
+            if (i >= text.length) this.fail('文字列が閉じられていません（" がありません）。', start);
+            const char = text[i];
+            if (char === '"') {
+                this.pos = i + 1;
+                return parts.join('');
+            }
             if (char === '\\') {
-                const escape = this.text[i + 1];
+                const escape = text[i + 1];
                 if (escape === 'u') {
-                    if (!/^[0-9a-fA-F]{4}$/.test(this.text.slice(i + 2, i + 6))) {
-                        this.fail('\\u の後ろには 16 進数 4 桁が必要です。', i);
-                    }
+                    const hex = text.slice(i + 2, i + 6);
+                    if (!HEX4.test(hex)) this.fail('\\u の後ろには 16 進数 4 桁が必要です。', i);
+                    // サロゲートペアは隣り合う 2 つの \\u で書かれ、連結すると 1 文字になる（片方だけでもそのまま残す）。
+                    parts.push(String.fromCharCode(Number.parseInt(hex, 16)));
                     i += 6;
-                    continue;
+                } else if (escape !== undefined && Object.hasOwn(ESCAPES, escape)) {
+                    parts.push(ESCAPES[escape]);
+                    i += 2;
+                } else if (escape === undefined) {
+                    this.fail('文字列が閉じられていません（" がありません）。', start);
+                } else {
+                    this.fail(`使えないエスケープ（\\${String.fromCodePoint(text.codePointAt(i + 1))}）があります。`, i);
                 }
-                if (escape === undefined) break;
-                if (!'"\\/bfnrt'.includes(escape)) {
-                    this.fail(`使えないエスケープ（\\${String.fromCodePoint(this.text.codePointAt(i + 1))}）があります。`, i);
-                }
-                i += 2;
                 continue;
             }
-            if (char < ' ') {
-                this.fail(`文字列の中に${describeChar(this.text, i)}があります（\\n や \\t のようにエスケープしてください）。`, i);
-            }
-            i += 1;
+            // 残るのは制御文字（U+0000〜U+001F）だけ。
+            this.fail(`文字列の中に${describeChar(text, i)}があります（\\n や \\t のようにエスケープしてください）。`, i);
         }
-        return this.fail('文字列が閉じられていません（" がありません）。', start);
     }
 
     parseNumber() {
@@ -321,14 +336,27 @@ export function formatJSON(text, options) {
 
 /**
  * 入力中の位置を行と列（どちらも 1 始まり。列はコードポイント単位）にする。
+ * 巨大な 1 行の入力でも、コピーや配列を作らずに数える。
  * @param {string} text
  * @param {number} index
  * @returns {{ line: number, column: number }}
  */
 export function lineColumn(text, index) {
-    const before = text.slice(0, index);
-    const lineStart = before.lastIndexOf('\n') + 1;
     let line = 1;
-    for (let i = before.indexOf('\n'); i !== -1; i = before.indexOf('\n', i + 1)) line += 1;
-    return { line, column: [...before.slice(lineStart)].length + 1 };
+    let lineStart = 0;
+    for (let i = text.indexOf('\n'); i !== -1 && i < index; i = text.indexOf('\n', i + 1)) {
+        line += 1;
+        lineStart = i + 1;
+    }
+    let column = 1;
+    for (let i = lineStart; i < index; i += 1) {
+        const code = text.charCodeAt(i);
+        // サロゲートペアは 1 文字として数える（後半を飛ばす）。
+        if (code >= 0xd800 && code <= 0xdbff && i + 1 < index) {
+            const next = text.charCodeAt(i + 1);
+            if (next >= 0xdc00 && next <= 0xdfff) i += 1;
+        }
+        column += 1;
+    }
+    return { line, column };
 }

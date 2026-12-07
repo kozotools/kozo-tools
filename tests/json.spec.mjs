@@ -92,15 +92,78 @@ test('empty input shows the required message', async ({ page }) => {
   await expect(page.locator('#json-result')).toHaveValue('[]');
 });
 
-test('very deep nesting fails gracefully', async ({ page }) => {
+test('very deep nesting is reported as an input error', async ({ page }) => {
   await openApp(page, PAGE);
   await page.locator('#json-input').evaluate((el) => {
     el.value = '['.repeat(200000) + ']'.repeat(200000);
   });
   await page.getByRole('button', { name: '整形', exact: true }).click();
-  await expect(page.locator('#json-status')).toHaveText('エラー: 入れ子が深すぎるため、整形できません。');
+  await expect(page.locator('#json-status')).toHaveText('エラー: 1 行 1001 列目: 入れ子が深すぎます（1000 段まで）。');
+  await expect(page.locator('#json-input')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#json-input')).toHaveAttribute('aria-describedby', /json-status/);
   await format(page, '[1]');
   await expect(page.locator('#json-result')).toBeVisible();
+  await expect(page.locator('#json-input')).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('editing the input clears a shown syntax error', async ({ page }) => {
+  await openApp(page, PAGE);
+  await format(page, '{"a":1,}');
+  await expect(page.locator('#json-status')).toHaveText(/^エラー: 1 行 7 列目/);
+  await page.locator('#json-input').press('End');
+  await page.locator('#json-input').pressSequentially(' ');
+  await expect(page.locator('#json-status')).toHaveText('');
+  await expect(page.locator('#json-status')).not.toHaveAttribute('data-state');
+});
+
+test('scrolls a long input to the error', async ({ page }) => {
+  await openApp(page, PAGE);
+  const lines = Array.from({ length: 600 }, (_, i) => `  "k${i}": ${i},`);
+  await format(page, `{\n${lines.join('\n')}\n}`);
+  await expect(page.locator('#json-status')).toHaveText(/^エラー: 601 行 14 列目/);
+  const visible = await page.locator('#json-input').evaluate((el) => {
+    const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+    const top = 600 * lineHeight;
+    return el.scrollTop > 0 && top >= el.scrollTop && top + lineHeight <= el.scrollTop + el.clientHeight;
+  });
+  expect(visible).toBe(true);
+});
+
+test('Ctrl/Cmd+Enter does nothing while an IME is composing', async ({ page }) => {
+  await openApp(page, PAGE);
+  await page.locator('#json-input').fill('[1]');
+  const prevented = await page.locator('#json-input').evaluate((el) => {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, metaKey: true, isComposing: true, bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(false);
+  await page.waitForTimeout(200);
+  await expect(page.locator('#json-result')).toBeHidden();
+});
+
+test('changing options re-renders the shown result without re-parsing the input', async ({ page }) => {
+  await openApp(page, PAGE);
+  await format(page, '{"b":1,"a":2}');
+  await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
+  await page.locator('#json-input').fill('{"b":1,"a":2');
+  await page.getByLabel('インデント').focus();
+  await page.getByLabel('インデント').selectOption('none');
+  await expect(page.locator('#json-result')).toHaveValue('{"a":2,"b":1}');
+  await expect(page.getByLabel('インデント')).toBeFocused();
+  await expect(page.locator('#json-status')).toHaveText('整形し、キーを並べ替えました。');
+});
+
+test('option labels are not bold and controls do not autofill', async ({ page }) => {
+  await openApp(page, PAGE);
+  for (const name of ['インデント', 'キーを並べ替える']) {
+    const label = page.locator('.json-option', { hasText: name });
+    expect(await label.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('400');
+  }
+  const missing = await page.evaluate(() =>
+    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
+  );
+  expect(missing).toEqual([]);
 });
 
 test('copies the result to the clipboard', async ({ page, context }) => {
@@ -109,6 +172,8 @@ test('copies the result to the clipboard', async ({ page, context }) => {
   await format(page, '{"b":1,"a":2}');
   await page.getByRole('button', { name: 'コピー' }).click();
   await expect(page.locator('.copy-tip')).toHaveText('コピーしました');
+  // ✓ は装飾で、ボタンの名前は変わらない。
+  await expect(page.getByRole('button', { name: 'コピー', exact: true })).toHaveAttribute('data-copied', '');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('{\n  "a": 2,\n  "b": 1\n}');
 });
 

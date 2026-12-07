@@ -1,6 +1,6 @@
 // JSON KOZO: JSON の整形とキーの並べ替え（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
-import { JSONSyntaxError, formatJSON, lineColumn } from './json-format.js';
+import { JSONSyntaxError, lineColumn, parseJSON, stringifyNode } from './json-format.js';
 import { bindFieldFeedback } from './field-feedback.js';
 import './sw-register.js';
 
@@ -11,7 +11,7 @@ const MESSAGES = {
     successSorted: '整形し、キーを並べ替えました。',
     duplicate: (keys) => `注意: 同じオブジェクトの中に重複したキーがあります（${keys}）。すべてそのまま残しています。`,
     syntax: (line, column, message) => `エラー: ${line} 行 ${column} 列目: ${message}`,
-    tooDeep: 'エラー: 入れ子が深すぎるため、整形できません。',
+    failed: 'エラー: 整形できませんでした。入力が大きすぎる可能性があります。',
     copied: 'コピーしました',
     copyFailed: 'コピーできませんでした',
 };
@@ -24,8 +24,10 @@ const status = document.getElementById('json-status');
 const result = document.getElementById('json-result');
 const resultBox = result.closest('.json-result');
 
-/** 構文エラーを表示している間は true（入力を変えると解除する）。 */
-let hasSyntaxError = false;
+/** 入力のエラー（構文エラーなど）を表示している間は true。入力を変えると解除する。 */
+let hasInputError = false;
+/** @type {ReturnType<typeof parseJSON> | null} 表示中の結果の解析結果（オプションの変更で書き出し直す）。 */
+let shown = null;
 
 function showStatus(message, state) {
     status.textContent = message;
@@ -37,6 +39,7 @@ function showStatus(message, state) {
 }
 
 function clearOutput() {
+    shown = null;
     resultBox.hidden = true;
     result.value = '';
     showStatus('');
@@ -44,53 +47,72 @@ function clearOutput() {
 
 const syncAria = bindFieldFeedback(input, {
     onInvalid: clearOutput,
-    customError: () => (hasSyntaxError ? status.id : null),
+    customError: () => (hasInputError ? status.id : null),
 });
 
-/** 構文エラーの位置を選択して、入力欄に戻る。 */
-function showSyntaxError(error) {
-    const text = input.value;
-    const { line, column } = lineColumn(text, error.index);
-    showStatus(MESSAGES.syntax(line, column, error.message), 'error');
-    hasSyntaxError = true;
+/**
+ * 入力のエラーを表示し、入力欄に戻る。index があれば、その位置を選択して見える位置までスクロールする。
+ * @param {string} message
+ * @param {number} [index]
+ */
+function showInputError(message, index) {
+    clearOutput();
+    showStatus(message, 'error');
+    hasInputError = true;
     syncAria();
     input.focus();
-    const end = error.index < text.length ? error.index + (text.codePointAt(error.index) > 0xffff ? 2 : 1) : error.index;
-    input.setSelectionRange(error.index, end);
+    if (index === undefined) return;
+    const text = input.value;
+    const end = index < text.length ? index + (text.codePointAt(index) > 0xffff ? 2 : 1) : index;
+    input.setSelectionRange(index, end);
+    scrollToLine(lineColumn(text, index).line);
 }
 
-function run() {
-    hasSyntaxError = false;
-    let formatted;
-    try {
-        formatted = formatJSON(input.value, {
-            indent: INDENTS[indentSelect.value] ?? INDENTS[2],
-            sortKeys: sortCheckbox.checked,
-        });
-    } catch (error) {
-        resultBox.hidden = true;
-        result.value = '';
-        if (error instanceof JSONSyntaxError) {
-            showSyntaxError(error);
-        } else if (error instanceof RangeError) {
-            // 再帰が深すぎる（コールスタックの上限）。
-            showStatus(MESSAGES.tooDeep, 'error');
-            syncAria();
-        } else {
-            throw error;
-        }
-        return;
-    }
-    syncAria();
-    result.value = formatted.output;
+/**
+ * 入力欄の中を、指定した行が中央に来るようにスクロールする（wrap="off" なので 1 行 = 1 論理行）。
+ * 選択範囲を設定しただけでは、高さを抑えたテキストエリアがスクロールしないブラウザがある。
+ * @param {number} line 1 始まり
+ */
+function scrollToLine(line) {
+    const style = getComputedStyle(input);
+    const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.5;
+    const top = (line - 1) * lineHeight + Number.parseFloat(style.paddingBlockStart || '0');
+    input.scrollTop = Math.max(0, top - (input.clientHeight - lineHeight) / 2);
+}
+
+/** 表示中の解析結果を、いまのオプションで書き出す。 */
+function render() {
+    const output = stringifyNode(shown.root, {
+        indent: INDENTS[indentSelect.value] ?? INDENTS[2],
+        sortKeys: sortCheckbox.checked,
+    });
+    result.value = output;
     resultBox.hidden = false;
     const done = sortCheckbox.checked ? MESSAGES.successSorted : MESSAGES.success;
-    if (formatted.duplicateKeys.length) {
-        const keys = formatted.duplicateKeys.map((key) => JSON.stringify(key)).join('、');
+    if (shown.duplicateKeys.length) {
+        const keys = shown.duplicateKeys.map((key) => JSON.stringify(key)).join('、');
         showStatus(`${done}${MESSAGES.duplicate(keys)}`, 'warning');
     } else {
         showStatus(done);
     }
+}
+
+function run() {
+    hasInputError = false;
+    try {
+        shown = parseJSON(input.value);
+        render();
+    } catch (error) {
+        if (error instanceof JSONSyntaxError) {
+            const { line, column } = lineColumn(input.value, error.index);
+            showInputError(MESSAGES.syntax(line, column, error.message), error.index);
+        } else {
+            // メモリ不足などの想定外のエラー。ブラウザによって型が違うため、まとめて扱う。
+            showInputError(MESSAGES.failed);
+        }
+        return;
+    }
+    syncAria();
 }
 
 form.addEventListener('submit', (event) => {
@@ -99,25 +121,34 @@ form.addEventListener('submit', (event) => {
     run();
 });
 
-// Ctrl / ⌘ + Enter でも整形する（IME の確定に使う Enter 単体とは衝突しない。
-// Modern Web Guidance: ime-safe-enter-submit）。Enter 単体は改行のまま。
+// Ctrl / ⌘ + Enter でも整形する。Enter 単体は改行のまま。
+// IME の変換中は何もしない（Modern Web Guidance: ime-safe-enter-submit。Safari 向けに keyCode 229 も見る）。
 input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        form.requestSubmit();
-    }
+    if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+    if (event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    form.requestSubmit();
 });
 
+// 入力を変えたら、前の入力に対するエラー（行・列）は消す。
 input.addEventListener('input', () => {
-    if (!hasSyntaxError) return;
-    hasSyntaxError = false;
+    if (!hasInputError) return;
+    hasInputError = false;
+    showStatus('');
     syncAria();
 });
 
-// 結果を表示している間は、オプションを変えるとすぐに整形し直す。
+// 結果を表示している間は、オプションを変えるとすぐに書き出し直す。
+// 解析し直さないので、編集途中の入力の影響を受けず、フォーカスも動かない。
 for (const control of [indentSelect, sortCheckbox]) {
     control.addEventListener('change', () => {
-        if (!resultBox.hidden) run();
+        if (!shown) return;
+        try {
+            render();
+        } catch {
+            clearOutput();
+            showStatus(MESSAGES.failed, 'error');
+        }
     });
 }
 
@@ -134,7 +165,7 @@ function reportCopy(button, ok) {
     tip.textContent = '';
     let message = ok ? MESSAGES.copied : MESSAGES.copyFailed;
     // VoiceOver は直前と同じメッセージを読み上げないため、ノーブレークスペースで変える。
-    if (message === lastCopyMessage) message += ' ';
+    if (message === lastCopyMessage) message += '\u00A0';
     lastCopyMessage = message;
     button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
     requestAnimationFrame(() => {

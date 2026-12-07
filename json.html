@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light dark">
     <meta name="referrer" content="no-referrer">
     <title>JSON KOZO - Kozo Tools</title>
-    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/site.css">
     <script type="module" src="js/json.js"></script>
 </head>
 <body>
@@ -33,7 +33,7 @@
                 <div class="json-options">
                     <label class="json-option">
                         インデント
-                        <select id="json-indent">
+                        <select id="json-indent" autocomplete="off">
                             <option value="2" selected>スペース 2 つ</option>
                             <option value="4">スペース 4 つ</option>
                             <option value="tab">タブ</option>
@@ -41,7 +41,7 @@
                         </select>
                     </label>
                     <label class="json-option">
-                        <input id="json-sort" type="checkbox" checked>
+                        <input id="json-sort" type="checkbox" checked autocomplete="off">
                         キーを並べ替える
                     </label>
                 </div>

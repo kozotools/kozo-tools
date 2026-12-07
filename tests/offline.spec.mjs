@@ -69,6 +69,34 @@ test('the JSON page registers the same service worker', async ({ page, baseURL }
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
+test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  await page.goto('./index');
+  await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
+});
+
+test('pages it does not know get their files from the network', async ({ page, context }) => {
+  // 後の版で増えたページを、この版の Service Worker が制御している状況を再現する。
+  // 新しい HTML に、キャッシュにある古い CSS を混ぜてはならない。
+  await openControlled(page);
+  await context.route('**/kozo-tools/future-tool.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: '<!DOCTYPE html><link rel="stylesheet" href="css/site.css"><p>future</p>',
+    }),
+  );
+  await context.route('**/kozo-tools/css/site.css', (route) =>
+    route.fulfill({ contentType: 'text/css', body: 'p { color: rgb(1, 2, 3); }' }),
+  );
+  await page.goto('./future-tool.html');
+  await expect(page.locator('p')).toHaveCSS('color', 'rgb(1, 2, 3)');
+  // この版のページは引き続きキャッシュから読み込む。
+  await page.goto('./');
+  await expect(page.locator('h1')).not.toHaveCSS('color', 'rgb(1, 2, 3)');
+  await expect(page.locator('.site-nav')).toHaveCSS('display', 'block');
+});
+
 test('does not hijack navigation to other paths in scope', async ({ page }) => {
   await openControlled(page);
   const response = await page.goto('./CLAUDE.md');

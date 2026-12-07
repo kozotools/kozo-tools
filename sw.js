@@ -5,18 +5,20 @@
 // - 更新は Service Worker の版ごとに一式で行う。CACHE_NAME は実行時のファイルの内容のハッシュで、
 //   ファイルを変えたら `npm run update-sw` で書き換える（テストが不一致を検出する）。
 //   sw.js が変わるとブラウザが新しい版をインストールし、待たずに入れ替わる。
-// - ファイルを増減させたときは、PRECACHE_URLS も更新する。
+// - ファイルを増減させたときは、PRECACHE_URLS も更新する。ツールのページを増やしたときは PAGES も更新する。
+// - キャッシュで答えるのは、この版のページ（PAGES）とその読み込むファイルだけ。この版が知らないページには
+//   ネットワークから返し、新しいページに古いファイルが混ざらないようにする。
 //
 // 入力内容は URL に載らないため、キャッシュのキーに入ることはない。
 
-const CACHE_NAME = 'kozo-tools-app-2dbbf3d30919';
+const CACHE_NAME = 'kozo-tools-app-a55077151349';
 // このサイトの版ごとのキャッシュ名。同じオリジン（kozotools.github.io）の他サイトのキャッシュと区別する。
 const OWN_CACHE = /^kozo-tools-app-[0-9a-f]{12}$/;
 const PRECACHE_URLS = [
     './',
     './index.html',
     './json.html',
-    './css/main.css',
+    './css/site.css',
     './js/field-feedback.js',
     './js/json-format.js',
     './js/json.js',
@@ -29,6 +31,7 @@ const PRECACHE_URLS = [
 const PAGES = [
     ['./', './'],
     ['./index.html', './'],
+    ['./index', './'],
     ['./json.html', './json.html'],
     ['./json', './json.html'],
 ];
@@ -86,9 +89,25 @@ self.addEventListener('fetch', (event) => {
 
     const key = PRECACHED.get(url.pathname);
     if (key) {
-        event.respondWith(cacheFirst(key));
+        event.respondWith(fromCacheForOwnPages(event.clientId, key, request));
     }
 });
+
+/**
+ * この版のページ（PAGES）からの読み込みだけをキャッシュで答え、それ以外のページにはネットワークから返す。
+ * この版が知らないページ（後の版で増えたツールなど）が、新しい HTML に古い CSS / JS を混ぜて表示しないようにする。
+ * @param {string} clientId
+ * @param {string} key キャッシュのキー（絶対 URL）
+ * @param {Request} request
+ * @returns {Promise<Response>}
+ */
+async function fromCacheForOwnPages(clientId, key, request) {
+    const client = clientId ? await self.clients.get(clientId) : undefined;
+    if (client && PAGE_KEYS.has(new URL(client.url).pathname)) {
+        return cacheFirst(key);
+    }
+    return fetch(request);
+}
 
 /**
  * この版のキャッシュから返す。万一キャッシュにない場合だけネットワークから取得する。

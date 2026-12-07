@@ -27,8 +27,8 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 ## Architecture
 
 - One HTML file per tool at the repository root (`index.html`, `json.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
-- `index.html`: QR KOZO. Loads `css/main.css` and the `js/main.js` module.
-- `json.html`: JSON KOZO. Loads `css/main.css` and the `js/json.js` module.
+- `index.html`: QR KOZO. Loads `css/site.css` and the `js/main.js` module.
+- `json.html`: JSON KOZO. Loads `css/site.css` and the `js/json.js` module.
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
   - Each module is a whole number of device pixels and the CSS size follows from that (at least 250px), so dense codes stay scannable on screen.
@@ -40,24 +40,29 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - duplicate keys are all kept, and reported;
   - objects are arrays of entries, so `__proto__` is plain data.
   - Key sorting is recursive, stable, and by UTF-16 code unit (locale-independent). Arrays keep their order.
-  - Syntax errors are `JSONSyntaxError` with an index; the UI shows line/column (in code points) and selects the spot.
-- `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline). Changing an option re-formats a shown result. The copy button uses Invoker Commands (`command="--copy"`) with a click fallback, and the Async Clipboard API.
+  - Syntax errors are `JSONSyntaxError` with an index; the UI shows line/column (in code points), selects the spot and scrolls to it.
+  - Strings are read with a loop plus a single-character-class regex (`PLAIN_CHARS`), never one big alternation regex: that overflows V8's regex stack on strings of ~10M characters.
+  - Nesting is capped at `MAX_DEPTH` (1000) and reported as a `JSONSyntaxError`, so no browser hits its own stack limit (whose error type differs: `RangeError` in Chromium, `InternalError` in Firefox).
+  - Write invisible characters as escapes (`'\uFEFF'`, `'\u00A0'`), never literally.
+- `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline; ignored while an IME is composing). Changing an option re-renders the shown result from its kept parse tree (it never re-parses the input or moves focus). Any error is shown as an input error (`aria-invalid` + `aria-describedby` to the status) and cleared when the input changes. The copy button uses Invoker Commands (`command="--copy"`) with a click fallback, and the Async Clipboard API.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./json.html`, `./json`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers subresource requests from the cache only when the requesting client is one of its `PAGES`. A page it does not know (e.g. a tool added by a later deploy, before the new SW takes over) gets every file from the network, so it never mixes new HTML with old CSS/JS.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
 - `js/vendor/lean-qr.js`: lean-qr 2.7.4 (`index.mjs` from npm, unmodified; `.js` extension so GitHub Pages serves a JavaScript MIME type). License in `js/vendor/lean-qr.LICENSE`.
-- `css/main.css`: Own stylesheet using `@layer`, custom properties, `color-scheme`/`light-dark()` (with a `prefers-color-scheme` fallback) and the system font stack.
+- `css/site.css`: Own stylesheet (named `main.css` until the JSON tool was added; renamed so the previous Service Worker, which serves `main.css` from its cache to any page, could not pair the new `json.html` with the old stylesheet) using `@layer`, custom properties, `color-scheme`/`light-dark()` (with a `prefers-color-scheme` fallback) and the system font stack.
 - `.nojekyll`: Makes GitHub Pages serve the repository files as-is.
 
 ### Updating the Service Worker (required on every change to the site)
 
 - After changing **any** runtime file (`index.html`, anything under `css/` or `js/`), run `npm run update-sw`. It rewrites `CACHE_NAME` in `sw.js` from the files' contents. Without it, returning users keep the old version.
   - The test `cache name matches the content hash of the runtime files` fails until you run it.
-- When adding, removing or renaming a runtime file, also update `PRECACHE_URLS` in `sw.js`. The test `precache list matches the shipped runtime files` checks this.
+- When adding, removing or renaming a runtime file, also update `PRECACHE_URLS` in `sw.js`.
+- SWs deployed before the JSON tool (cache `kozo-tools-app-f15082e1d596`) serve their precached files to **any** page by path. A change that a new page depends on must not live only in a file those SWs cached (`index.html`, `css/main.css`, `js/main.js`, `js/sw-register.js`, `js/vendor/lean-qr.js`). The test `precache list matches the shipped runtime files` checks this.
 - Runtime files are the root `*.html` pages and everything under `css/` and `js/` (except `*.LICENSE`). When adding a tool page, also add it to `PAGES` in `sw.js` and to every page's `.site-nav`.
 - How the update reaches users: on the first visit after a deploy, the page still comes from the old cache while the browser installs the new Service Worker, which takes over immediately. The new version appears on the next load.
 - Kill switch, if the site ever moves (custom domain, new path) or the SW must be retired: deploy a `sw.js` that calls `skipWaiting()` on install and, on activate:
@@ -96,8 +101,8 @@ npm test
   - input never reaches any request or storage;
   - dense codes decode from a screenshot of what is actually displayed, at DPR 1 and 2.
 - `tests/json-format.spec.mjs`: Unit tests of the JSON parser/serializer (runs in Node, no browser).
-- `tests/json.spec.mjs`: JSON KOZO UI: formatting, options, number preservation, duplicate-key warning, syntax error position, required input, deep nesting, copy (native and fallback), and that input never reaches any request, URL or storage.
-- `tests/offline.spec.mjs`: Service Worker registration (from both pages), offline use of both tools, navigation scope, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
+- `tests/json.spec.mjs`: JSON KOZO UI: formatting, options (re-render without re-parse), number preservation, duplicate-key warning, syntax error position and scrolling, clearing errors on edit, IME composition, required input, deep nesting, copy (native and fallback, accessible name), `autocomplete="off"` on every control, and that input never reaches any request, URL or storage.
+- `tests/offline.spec.mjs`: Service Worker registration (from both pages), offline use of both tools, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
 
 ## Modern Web Guidance
 

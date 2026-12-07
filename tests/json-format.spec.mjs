@@ -1,6 +1,6 @@
 // js/json-format.js の単体テスト（ブラウザを使わず Node で実行する）。
 import { test, expect } from '@playwright/test';
-import { JSONSyntaxError, formatJSON, lineColumn } from '../js/json-format.js';
+import { JSONSyntaxError, MAX_DEPTH, formatJSON, lineColumn } from '../js/json-format.js';
 
 test('formats with two-space indent like JSON.stringify', () => {
   const value = { b: [1, { d: null, c: true }], a: 'あ', e: {}, f: [] };
@@ -34,7 +34,7 @@ test('handles __proto__ and unicode strings as data', () => {
 });
 
 test('skips a leading BOM and surrounding whitespace', () => {
-  expect(formatJSON('﻿ \n {"a":1} \n').output).toBe('{\n  "a": 1\n}');
+  expect(formatJSON('\uFEFF \n {"a":1} \n').output).toBe('{\n  "a": 1\n}');
 });
 
 const ERRORS = [
@@ -80,4 +80,45 @@ test('accepts everything JSON.parse accepts (round-trip)', () => {
 test('reports line and column in code points', () => {
   expect(lineColumn('ab\n𠮷x', 5)).toEqual({ line: 2, column: 2 });
   expect(lineColumn('abc', 0)).toEqual({ line: 1, column: 1 });
+});
+
+test('reads very long strings without overflowing the stack', () => {
+  const long = 'A'.repeat(10_000_000);
+  expect(formatJSON(`{"img":"${long}"}`, { indent: '' }).output).toBe(`{"img":"${long}"}`);
+  const escaped = '\\n'.repeat(1_000_000);
+  expect(formatJSON(`"${escaped}"`).output).toBe(`"${escaped}"`);
+});
+
+test('decodes escapes exactly like JSON.parse', () => {
+  const pieces = ['a', '\\"', '\\\\', '\\/', '\\b\\f\\n\\r\\t', '\\u00e9', '\\ud83c\\udf63', '\\ud800', '\\uDC00x', '𠮷', 'é'];
+  for (const a of pieces) {
+    for (const b of pieces) {
+      const text = `"${a}${b}"`;
+      expect(formatJSON(text).output).toBe(JSON.stringify(JSON.parse(text)));
+    }
+  }
+});
+
+test(`limits nesting to ${MAX_DEPTH} levels with a syntax error`, () => {
+  const ok = '['.repeat(MAX_DEPTH) + ']'.repeat(MAX_DEPTH);
+  expect(formatJSON(ok, { indent: '' }).output).toBe(ok);
+  let error;
+  try {
+    formatJSON(`{"a":${ok}}`);
+  } catch (caught) {
+    error = caught;
+  }
+  expect(error).toBeInstanceOf(JSONSyntaxError);
+  expect(error.index).toBe(5 + MAX_DEPTH - 1);
+  expect(error.message).toBe(`入れ子が深すぎます（${MAX_DEPTH} 段まで）。`);
+});
+
+test('a missing leading BOM does not skip the first character', () => {
+  expect(formatJSON('{"a":1}', { indent: '' }).output).toBe('{"a":1}');
+});
+
+test('counts columns without splitting surrogate pairs', () => {
+  expect(lineColumn('𠮷𠮷x', 4)).toEqual({ line: 1, column: 3 });
+  expect(lineColumn('a\nb\nc', 4)).toEqual({ line: 3, column: 1 });
+  expect(lineColumn('ab\n', 3)).toEqual({ line: 2, column: 1 });
 });
