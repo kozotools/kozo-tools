@@ -47,6 +47,56 @@ test('offline navigation with query string serves the app', async ({ page, conte
   await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
 });
 
+test('the JSON tool works offline after visiting any page', async ({ page, context }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの JSON ツールがオフラインで動くこと。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./json.html', './json.html?x=1', './json']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('JSON KOZO - Kozo Tools');
+  }
+  await page.locator('#json-input').fill('{"b":1,"a":2}');
+  await page.getByRole('button', { name: '整形', exact: true }).click();
+  await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
+});
+
+test('the JSON page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './json.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
+test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  await page.goto('./index');
+  await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
+});
+
+test('pages it does not know get their files from the network', async ({ page, context }) => {
+  // 後の版で増えたページを、この版の Service Worker が制御している状況を再現する。
+  // 新しい HTML に、キャッシュにある古い CSS を混ぜてはならない。
+  await openControlled(page);
+  await context.route('**/kozo-tools/future-tool.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: '<!DOCTYPE html><link rel="stylesheet" href="css/site.css"><p>future</p>',
+    }),
+  );
+  await context.route('**/kozo-tools/css/site.css', (route) =>
+    route.fulfill({ contentType: 'text/css', body: 'p { color: rgb(1, 2, 3); }' }),
+  );
+  await page.goto('./future-tool.html');
+  await expect(page.locator('p')).toHaveCSS('color', 'rgb(1, 2, 3)');
+  // この版のページは引き続きキャッシュから読み込む。
+  await page.goto('./');
+  await expect(page.locator('h1')).not.toHaveCSS('color', 'rgb(1, 2, 3)');
+  await expect(page.locator('.site-nav')).toHaveCSS('display', 'block');
+});
+
 test('does not hijack navigation to other paths in scope', async ({ page }) => {
   await openControlled(page);
   const response = await page.goto('./CLAUDE.md');

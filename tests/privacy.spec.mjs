@@ -4,29 +4,34 @@ import { openApp, getViolations } from './helpers/page.mjs';
 const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw";
 
-test('loads without any cross-origin request', async ({ page, baseURL }) => {
-  const { requests } = await openApp(page);
-  await page.waitForLoadState('networkidle');
-  const origin = new URL(baseURL).origin;
-  const foreign = requests.map((r) => r.url()).filter((u) => new URL(u).origin !== origin);
-  expect(foreign).toEqual([]);
-});
+// 各ツールのページ。
+const PAGES = ['./', './json.html'];
 
-test('has no CSP violations on load', async ({ page }) => {
-  await openApp(page);
-  await page.waitForLoadState('networkidle');
-  expect(await getViolations(page)).toEqual([]);
-});
-
-test('declares the CSP as the first child of head', async ({ page }) => {
-  await openApp(page);
-  const meta = await page.evaluate(() => {
-    const el = document.head.firstElementChild;
-    return { equiv: el.getAttribute('http-equiv'), content: el.getAttribute('content') };
+for (const path of PAGES) {
+  test(`${path} loads without any cross-origin request`, async ({ page, baseURL }) => {
+    const { requests } = await openApp(page, path);
+    await page.waitForLoadState('networkidle');
+    const origin = new URL(baseURL).origin;
+    const foreign = requests.map((r) => r.url()).filter((u) => new URL(u).origin !== origin);
+    expect(foreign).toEqual([]);
   });
-  expect(meta.equiv).toBe('Content-Security-Policy');
-  expect(meta.content).toBe(CSP);
-});
+
+  test(`${path} has no CSP violations on load`, async ({ page }) => {
+    await openApp(page, path);
+    await page.waitForLoadState('networkidle');
+    expect(await getViolations(page)).toEqual([]);
+  });
+
+  test(`${path} declares the CSP as the first child of head`, async ({ page }) => {
+    await openApp(page, path);
+    const meta = await page.evaluate(() => {
+      const el = document.head.firstElementChild;
+      return { equiv: el.getAttribute('http-equiv'), content: el.getAttribute('content') };
+    });
+    expect(meta.equiv).toBe('Content-Security-Policy');
+    expect(meta.content).toBe(CSP);
+  });
+}
 
 test('legacy tools and loader are gone', async ({ page }) => {
   await openApp(page);

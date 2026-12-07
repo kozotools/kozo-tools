@@ -1,6 +1,7 @@
 // QR KOZO: フォームでの QR 生成（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { generate } from './vendor/lean-qr.js';
+import { bindFieldFeedback } from './field-feedback.js';
 import './sw-register.js';
 
 const MESSAGES = {
@@ -65,27 +66,7 @@ function clearOutput() {
     showStatus('');
 }
 
-// エラーメッセージは、入力欄が無効な間だけ aria-describedby に含める
-// （Modern Web Guidance: required-field-feedback）。
-function linkError(shown) {
-    const errorId = input.dataset.error;
-    const ids = (input.getAttribute('aria-describedby') ?? '')
-        .split(/\s+/)
-        .filter((id) => id && id !== errorId);
-    if (shown) ids.push(errorId);
-    if (ids.length) {
-        input.setAttribute('aria-describedby', ids.join(' '));
-    } else {
-        input.removeAttribute('aria-describedby');
-    }
-}
-
-// 見た目の :user-invalid と aria-invalid をそろえる。
-function syncAria() {
-    const invalid = input.matches(':user-invalid');
-    input.setAttribute('aria-invalid', String(invalid));
-    linkError(invalid);
-}
+const syncAria = bindFieldFeedback(input, { onInvalid: clearOutput });
 
 form.addEventListener('submit', (event) => {
     // 送信はせず、この端末の中で生成する。Enter はブラウザ標準の暗黙送信に任せる
@@ -101,12 +82,3 @@ form.addEventListener('submit', (event) => {
         showStatus(MESSAGES.tooLong, 'error');
     }
 });
-
-input.addEventListener('invalid', () => {
-    clearOutput();
-    syncAria();
-    // 送信を試みた直後は :user-invalid の判定が次のタスクまで遅れることがある。
-    setTimeout(syncAria, 0);
-});
-input.addEventListener('input', syncAria);
-input.addEventListener('focusout', syncAria);

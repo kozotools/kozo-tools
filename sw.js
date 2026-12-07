@@ -5,23 +5,37 @@
 // - 更新は Service Worker の版ごとに一式で行う。CACHE_NAME は実行時のファイルの内容のハッシュで、
 //   ファイルを変えたら `npm run update-sw` で書き換える（テストが不一致を検出する）。
 //   sw.js が変わるとブラウザが新しい版をインストールし、待たずに入れ替わる。
-// - ファイルを増減させたときは、PRECACHE_URLS も更新する。
+// - ファイルを増減させたときは、PRECACHE_URLS も更新する。ツールのページを増やしたときは PAGES も更新する。
+// - キャッシュで答えるのは、この版のページ（PAGES）とその読み込むファイルだけ。この版が知らないページには
+//   ネットワークから返し、新しいページに古いファイルが混ざらないようにする。
 //
 // 入力内容は URL に載らないため、キャッシュのキーに入ることはない。
 
-const CACHE_NAME = 'kozo-tools-app-f15082e1d596';
+const CACHE_NAME = 'kozo-tools-app-a55077151349';
 // このサイトの版ごとのキャッシュ名。同じオリジン（kozotools.github.io）の他サイトのキャッシュと区別する。
 const OWN_CACHE = /^kozo-tools-app-[0-9a-f]{12}$/;
 const PRECACHE_URLS = [
     './',
     './index.html',
-    './css/main.css',
+    './json.html',
+    './css/site.css',
+    './js/field-feedback.js',
+    './js/json-format.js',
+    './js/json.js',
     './js/main.js',
     './js/sw-register.js',
     './js/vendor/lean-qr.js',
 ];
+// キャッシュしたページで応答するナビゲーション: パス → キャッシュのキー（相対 URL）。
+// GitHub Pages は拡張子なしの URL（json）でも json.html を返すため、それも含める。
+const PAGES = [
+    ['./', './'],
+    ['./index.html', './'],
+    ['./index', './'],
+    ['./json.html', './json.html'],
+    ['./json', './json.html'],
+];
 
-const APP_URL = new URL('./', self.location).href;
 // パス名 → キャッシュのキー（絶対 URL）。
 const PRECACHED = new Map(
     PRECACHE_URLS.map((path) => {
@@ -29,8 +43,10 @@ const PRECACHED = new Map(
         return [url.pathname, url.href];
     }),
 );
-// キャッシュしたアプリで応答するナビゲーション（クエリは無視する）。
-const APP_PATHS = new Set([new URL('./', self.location).pathname, new URL('./index.html', self.location).pathname]);
+// ナビゲーションのパス名 → キャッシュのキー（絶対 URL）。クエリは無視する。
+const PAGE_KEYS = new Map(
+    PAGES.map(([path, key]) => [new URL(path, self.location).pathname, new URL(key, self.location).href]),
+);
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -63,18 +79,35 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
 
     if (request.mode === 'navigate') {
-        // スコープ内の他のページ（docs/ や将来のツール）は横取りしない。
-        if (APP_PATHS.has(url.pathname)) {
-            event.respondWith(cacheFirst(APP_URL));
+        // スコープ内の他のページ（docs/ など）は横取りしない。
+        const page = PAGE_KEYS.get(url.pathname);
+        if (page) {
+            event.respondWith(cacheFirst(page));
         }
         return;
     }
 
     const key = PRECACHED.get(url.pathname);
     if (key) {
-        event.respondWith(cacheFirst(key));
+        event.respondWith(fromCacheForOwnPages(event.clientId, key, request));
     }
 });
+
+/**
+ * この版のページ（PAGES）からの読み込みだけをキャッシュで答え、それ以外のページにはネットワークから返す。
+ * この版が知らないページ（後の版で増えたツールなど）が、新しい HTML に古い CSS / JS を混ぜて表示しないようにする。
+ * @param {string} clientId
+ * @param {string} key キャッシュのキー（絶対 URL）
+ * @param {Request} request
+ * @returns {Promise<Response>}
+ */
+async function fromCacheForOwnPages(clientId, key, request) {
+    const client = clientId ? await self.clients.get(clientId) : undefined;
+    if (client && PAGE_KEYS.has(new URL(client.url).pathname)) {
+        return cacheFirst(key);
+    }
+    return fetch(request);
+}
 
 /**
  * この版のキャッシュから返す。万一キャッシュにない場合だけネットワークから取得する。
