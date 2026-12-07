@@ -47,6 +47,28 @@ test('offline navigation with query string serves the app', async ({ page, conte
   await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
 });
 
+test('the JSON tool works offline after visiting any page', async ({ page, context }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの JSON ツールがオフラインで動くこと。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./json.html', './json.html?x=1', './json']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('JSON KOZO - Kozo Tools');
+  }
+  await page.locator('#json-input').fill('{"b":1,"a":2}');
+  await page.getByRole('button', { name: '整形', exact: true }).click();
+  await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
+});
+
+test('the JSON page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './json.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('does not hijack navigation to other paths in scope', async ({ page }) => {
   await openControlled(page);
   const response = await page.goto('./CLAUDE.md');

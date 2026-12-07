@@ -3,7 +3,7 @@
 //   node scripts/sw-version.mjs          現在の値と、あるべき値を表示する（ずれていれば終了コード 1）
 //   node scripts/sw-version.mjs --write  sw.js の CACHE_NAME を、あるべき値に書き換える
 //
-// 実行時のファイル = index.html と css/、js/ 配下のファイル（*.LICENSE を除く）。
+// 実行時のファイル = ルートの *.html（各ツールのページ）と css/、js/ 配下のファイル（*.LICENSE を除く）。
 // どれか 1 つでも中身が変われば CACHE_NAME が変わり、新しい Service Worker が一式をまとめて入れ替える。
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
@@ -22,7 +22,10 @@ async function listFiles(dir) {
 
 /** 実行時に使うファイル（リポジトリのルートからの相対パス、ソート済み）。 */
 export async function runtimeFiles() {
-    const files = ['index.html', ...(await listFiles('css')), ...(await listFiles('js'))];
+    const pages = (await readdir(ROOT, { withFileTypes: true }))
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
+        .map((entry) => entry.name);
+    const files = [...pages, ...(await listFiles('css')), ...(await listFiles('js'))];
     return files.filter((file) => !file.endsWith('.LICENSE')).sort();
 }
 

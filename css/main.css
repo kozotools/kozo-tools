@@ -4,11 +4,11 @@
 
 /* ---------- reset ---------- */
 @layer reset {
-    :where(body, h1, h2, p, form) {
+    :where(body, h1, h2, p, form, ul) {
         margin: 0;
     }
 
-    :where(input, button) {
+    :where(input, button, select, textarea) {
         font: inherit;
         color: inherit;
     }
@@ -34,6 +34,8 @@
         --color-brand-text-dark: #0b1f24;
         --color-error-light: #b3261e;
         --color-error-dark: #ffb4ab;
+        --color-warning-light: #7a4b00;
+        --color-warning-dark: #ffd28a;
         --color-accent-line: #049dbf;
 
         /* light-dark() 未対応のブラウザ向けの代替 */
@@ -45,6 +47,7 @@
         --color-brand: var(--color-brand-light);
         --color-brand-text: var(--color-brand-text-light);
         --color-error: var(--color-error-light);
+        --color-warning: var(--color-warning-light);
 
         @media (prefers-color-scheme: dark) {
             --color-text: var(--color-text-dark);
@@ -55,6 +58,7 @@
             --color-brand: var(--color-brand-dark);
             --color-brand-text: var(--color-brand-text-dark);
             --color-error: var(--color-error-dark);
+            --color-warning: var(--color-warning-dark);
         }
 
         @supports (color: light-dark(white, black)) {
@@ -66,6 +70,7 @@
             --color-brand: light-dark(var(--color-brand-light), var(--color-brand-dark));
             --color-brand-text: light-dark(var(--color-brand-text-light), var(--color-brand-text-dark));
             --color-error: light-dark(var(--color-error-light), var(--color-error-dark));
+            --color-warning: light-dark(var(--color-warning-light), var(--color-warning-dark));
         }
 
         --space-s: 0.5rem;
@@ -180,7 +185,7 @@
         font-size: 0.875rem;
     }
 
-    #qr-text:user-invalid ~ .error-msg {
+    :is(input, textarea):user-invalid ~ .error-msg {
         display: block;
     }
 
@@ -208,6 +213,218 @@
     }
 
     .qr-status[data-state="error"] {
+        color: var(--color-error);
+    }
+
+    /* ---------- サイト内のナビゲーション ---------- */
+    .site-nav ul {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--space-s);
+        margin-block-start: var(--space-m);
+        padding: 0;
+        list-style: none;
+    }
+
+    .site-nav a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 44px;
+        padding-inline: var(--space-m);
+        border-radius: var(--radius);
+        color: var(--color-brand);
+        text-underline-offset: 0.2em;
+    }
+
+    .site-nav a[aria-current="page"] {
+        color: var(--color-text);
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: inset 0 -3px 0 var(--color-accent-line);
+    }
+
+    /* ---------- JSON KOZO ---------- */
+    .json-form,
+    .json-output {
+        max-inline-size: 60rem;
+        margin-inline: auto;
+    }
+
+    .json-form {
+        display: grid;
+        gap: var(--space-m);
+        margin-block-start: var(--space-m);
+
+        & label {
+            font-weight: 600;
+        }
+    }
+
+    .json-field {
+        display: grid;
+        gap: var(--space-s);
+    }
+
+    /* 入力・結果の欄（等幅、横スクロール）。内容に合わせて高さが伸びるのは対応ブラウザのみ。 */
+    .json-field textarea,
+    .json-result textarea {
+        inline-size: 100%;
+        box-sizing: border-box;
+        min-block-size: 8lh;
+        max-block-size: 70dvb;
+        padding: 0.75rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: max(1rem, 1em);
+        line-height: 1.5;
+        tab-size: 4;
+        background-color: var(--color-field);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        resize: vertical;
+        field-sizing: content;
+    }
+
+    .json-field textarea[aria-invalid="true"] {
+        border: 2px solid var(--color-error);
+    }
+
+    .json-options {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s) var(--space-l);
+
+        & select {
+            min-block-size: 44px;
+            margin-inline-start: var(--space-s);
+            padding-inline: 0.5rem;
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        & input[type="checkbox"] {
+            inline-size: 1.25rem;
+            block-size: 1.25rem;
+            margin: 0 var(--space-s) 0 0;
+            vertical-align: middle;
+        }
+    }
+
+    .json-option {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 44px;
+        font-weight: 400;
+    }
+
+    .json-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s) var(--space-m);
+
+        & button {
+            min-block-size: 48px;
+            min-inline-size: 6rem;
+            padding-inline: 1.25rem;
+            border: 0;
+            border-radius: var(--radius);
+            background-color: var(--color-brand);
+            color: var(--color-brand-text);
+            font-weight: 600;
+            cursor: pointer;
+        }
+    }
+
+    .hint {
+        color: var(--color-muted);
+        font-size: 0.875rem;
+    }
+
+    kbd {
+        padding: 0 0.3em;
+        border: 1px solid var(--color-border);
+        border-radius: 0.25rem;
+        font-family: inherit;
+        font-size: 0.9em;
+    }
+
+    .json-output {
+        display: grid;
+        gap: var(--space-s);
+        margin-block-start: var(--space-l);
+    }
+
+    .json-status {
+        min-block-size: 1.6em;
+        overflow-wrap: anywhere;
+    }
+
+    .json-status[data-state="error"] {
+        color: var(--color-error);
+    }
+
+    .json-status[data-state="warning"] {
+        color: var(--color-warning);
+    }
+
+    .json-result {
+        display: grid;
+        gap: var(--space-s);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .json-result__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m);
+
+        & label {
+            font-weight: 600;
+        }
+    }
+
+    /* コピーボタン。確認の吹き出しは読み上げのため、opacity だけで表示を切り替える。 */
+    .copy {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .copy-button {
+        order: 1;
+        min-block-size: 44px;
+        min-inline-size: 5rem;
+        padding-inline: var(--space-m);
+        border: 1px solid var(--color-brand);
+        border-radius: var(--radius);
+        background-color: transparent;
+        color: var(--color-brand);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .copy-button[data-copied]::before {
+        content: "✓ ";
+    }
+
+    .copy-tip {
+        font-size: 0.875rem;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+
+    .copy-button:is([data-copied], [data-failed]) + .copy-tip {
+        opacity: 1;
+    }
+
+    .copy-button[data-failed] + .copy-tip {
         color: var(--color-error);
     }
 

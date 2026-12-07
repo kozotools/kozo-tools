@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>JSON KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script type="module" src="js/json.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html" aria-current="page">JSON KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="json-heading">
+            <h2 id="json-heading">JSON KOZO</h2>
+            <p class="lead">JSON を整形し、キーを並べ替えます。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="json-form" class="json-form">
+                <div class="json-field">
+                    <label for="json-input">JSON</label>
+                    <textarea id="json-input" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="json-input-error" aria-invalid="false" aria-describedby="json-shortcut"></textarea>
+                    <div id="json-input-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> JSON を入力してください。</div>
+                </div>
+                <div class="json-options">
+                    <label class="json-option">
+                        インデント
+                        <select id="json-indent">
+                            <option value="2" selected>スペース 2 つ</option>
+                            <option value="4">スペース 4 つ</option>
+                            <option value="tab">タブ</option>
+                            <option value="none">なし（1 行に圧縮）</option>
+                        </select>
+                    </label>
+                    <label class="json-option">
+                        <input id="json-sort" type="checkbox" checked>
+                        キーを並べ替える
+                    </label>
+                </div>
+                <div class="json-actions">
+                    <button type="submit">整形</button>
+                    <p id="json-shortcut" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）でも整形できます。</p>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <div class="json-output">
+                <p id="json-status" class="json-status" role="status"></p>
+                <div class="json-result" hidden>
+                    <div class="json-result__header">
+                        <label for="json-result">結果</label>
+                        <span class="copy">
+                            <button type="button" class="copy-button" command="--copy" commandfor="json-result">コピー</button>
+                            <span class="copy-tip" role="status"></span>
+                        </span>
+                    </div>
+                    <textarea id="json-result" rows="12" wrap="off" readonly autocomplete="off" spellcheck="false"></textarea>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>

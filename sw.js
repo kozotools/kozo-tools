@@ -9,19 +9,30 @@
 //
 // 入力内容は URL に載らないため、キャッシュのキーに入ることはない。
 
-const CACHE_NAME = 'kozo-tools-app-f15082e1d596';
+const CACHE_NAME = 'kozo-tools-app-2dbbf3d30919';
 // このサイトの版ごとのキャッシュ名。同じオリジン（kozotools.github.io）の他サイトのキャッシュと区別する。
 const OWN_CACHE = /^kozo-tools-app-[0-9a-f]{12}$/;
 const PRECACHE_URLS = [
     './',
     './index.html',
+    './json.html',
     './css/main.css',
+    './js/field-feedback.js',
+    './js/json-format.js',
+    './js/json.js',
     './js/main.js',
     './js/sw-register.js',
     './js/vendor/lean-qr.js',
 ];
+// キャッシュしたページで応答するナビゲーション: パス → キャッシュのキー（相対 URL）。
+// GitHub Pages は拡張子なしの URL（json）でも json.html を返すため、それも含める。
+const PAGES = [
+    ['./', './'],
+    ['./index.html', './'],
+    ['./json.html', './json.html'],
+    ['./json', './json.html'],
+];
 
-const APP_URL = new URL('./', self.location).href;
 // パス名 → キャッシュのキー（絶対 URL）。
 const PRECACHED = new Map(
     PRECACHE_URLS.map((path) => {
@@ -29,8 +40,10 @@ const PRECACHED = new Map(
         return [url.pathname, url.href];
     }),
 );
-// キャッシュしたアプリで応答するナビゲーション（クエリは無視する）。
-const APP_PATHS = new Set([new URL('./', self.location).pathname, new URL('./index.html', self.location).pathname]);
+// ナビゲーションのパス名 → キャッシュのキー（絶対 URL）。クエリは無視する。
+const PAGE_KEYS = new Map(
+    PAGES.map(([path, key]) => [new URL(path, self.location).pathname, new URL(key, self.location).href]),
+);
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -63,9 +76,10 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
 
     if (request.mode === 'navigate') {
-        // スコープ内の他のページ（docs/ や将来のツール）は横取りしない。
-        if (APP_PATHS.has(url.pathname)) {
-            event.respondWith(cacheFirst(APP_URL));
+        // スコープ内の他のページ（docs/ など）は横取りしない。
+        const page = PAGE_KEYS.get(url.pathname);
+        if (page) {
+            event.respondWith(cacheFirst(page));
         }
         return;
     }

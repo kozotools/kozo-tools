@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site hosted on GitHub Pages (`https://kozotools.github.io/kozo-tools/`). Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. The site has no build step and no backend.
 
-Currently it provides one tool: the QR code generator (QR KOZO). More tools (JSON formatting/sorting, a color contrast checker, ...) are planned.
+Currently it provides two tools, one page each: the QR code generator (QR KOZO, `index.html`) and the JSON formatter/key sorter (JSON KOZO, `json.html`). More tools (a color contrast checker, ...) are planned.
 
 This project's Baseline target is Baseline Widely available.
 
@@ -26,17 +26,27 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 ## Architecture
 
-- `index.html`: Page markup and the CSP. Loads `css/main.css` and the `js/main.js` module.
+- One HTML file per tool at the repository root (`index.html`, `json.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
+- `index.html`: QR KOZO. Loads `css/main.css` and the `js/main.js` module.
+- `json.html`: JSON KOZO. Loads `css/main.css` and the `js/json.js` module.
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
   - Each module is a whole number of device pixels and the CSS size follows from that (at least 250px), so dense codes stay scannable on screen.
   - Enter is left to native implicit form submission, which is IME-safe. Do not add Enter `keydown` handlers.
-  - Empty input is handled by `required` + `pattern`. `aria-invalid`/`aria-describedby` are synced with `:user-invalid`.
+  - Empty input is handled by `required` + `pattern`. `aria-invalid`/`aria-describedby` are synced with `:user-invalid` (`js/field-feedback.js`).
+- `js/field-feedback.js`: Shared by both tools. Syncs `aria-invalid`/`aria-describedby` with `:user-invalid`, plus an optional custom error (JSON syntax errors).
+- `js/json-format.js`: DOM-free JSON parser and serializer (unit-tested in Node by `tests/json-format.spec.mjs`). Not `JSON.parse`, because that would change the data:
+  - number literals are kept exactly as written (`12345678901234567890`, `1.50`, `1E5`);
+  - duplicate keys are all kept, and reported;
+  - objects are arrays of entries, so `__proto__` is plain data.
+  - Key sorting is recursive, stable, and by UTF-16 code unit (locale-independent). Arrays keep their order.
+  - Syntax errors are `JSONSyntaxError` with an index; the UI shows line/column (in code points) and selects the spot.
+- `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline). Changing an option re-formats a shown result. The copy button uses Invoker Commands (`command="--copy"`) with a click fallback, and the Async Clipboard API.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the app URL (`./`, `./index.html`); other paths in scope go to the network.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./json.html`, `./json`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
 - `js/vendor/lean-qr.js`: lean-qr 2.7.4 (`index.mjs` from npm, unmodified; `.js` extension so GitHub Pages serves a JavaScript MIME type). License in `js/vendor/lean-qr.LICENSE`.
@@ -48,6 +58,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 - After changing **any** runtime file (`index.html`, anything under `css/` or `js/`), run `npm run update-sw`. It rewrites `CACHE_NAME` in `sw.js` from the files' contents. Without it, returning users keep the old version.
   - The test `cache name matches the content hash of the runtime files` fails until you run it.
 - When adding, removing or renaming a runtime file, also update `PRECACHE_URLS` in `sw.js`. The test `precache list matches the shipped runtime files` checks this.
+- Runtime files are the root `*.html` pages and everything under `css/` and `js/` (except `*.LICENSE`). When adding a tool page, also add it to `PAGES` in `sw.js` and to every page's `.site-nav`.
 - How the update reaches users: on the first visit after a deploy, the page still comes from the old cache while the browser installs the new Service Worker, which takes over immediately. The new version appears on the next load.
 - Kill switch, if the site ever moves (custom domain, new path) or the SW must be retired: deploy a `sw.js` that calls `skipWaiting()` on install and, on activate:
   - deletes its own caches,
@@ -80,11 +91,13 @@ npx playwright install chromium
 npm test
 ```
 
-- `tests/privacy.spec.mjs`: No cross-origin requests, no CSP violations, the exact CSP, and that legacy tools are gone.
+- `tests/privacy.spec.mjs`: For every page: no cross-origin requests, no CSP violations and the exact CSP. Also that legacy tools are gone.
 - `tests/qr.spec.mjs`: QR round-trips decoded with jsQR (ASCII, Japanese, emoji and rare kanji), validation, overflow and dark mode. Also checks that:
   - input never reaches any request or storage;
   - dense codes decode from a screenshot of what is actually displayed, at DPR 1 and 2.
-- `tests/offline.spec.mjs`: Service Worker registration, offline use, navigation scope, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
+- `tests/json-format.spec.mjs`: Unit tests of the JSON parser/serializer (runs in Node, no browser).
+- `tests/json.spec.mjs`: JSON KOZO UI: formatting, options, number preservation, duplicate-key warning, syntax error position, required input, deep nesting, copy (native and fallback), and that input never reaches any request, URL or storage.
+- `tests/offline.spec.mjs`: Service Worker registration (from both pages), offline use of both tools, navigation scope, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
 
 ## Modern Web Guidance
 
