@@ -1,0 +1,15 @@
+{
+  "name": "kozo-tools",
+  "private": true,
+  "type": "module",
+  "description": "開発時のテスト専用。サイト自体はビルド不要の静的ファイルで、このファイルの依存は配信しない。",
+  "scripts": {
+    "start": "node tests/static-server.mjs",
+    "update-sw": "node scripts/sw-version.mjs --write",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "jsqr": "1.4.0"
+  }
+}

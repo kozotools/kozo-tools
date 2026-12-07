@@ -1,60 +1,40 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
     <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>小僧Tools</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/purecss@3.0.0/build/pure-min.css" integrity="sha384-X38yfunGUhNzHpBaEBsWLO+A0HDYOQi8ufWDkZ0k9e0eXz/tH3II7uKZ9msv++Ls" crossorigin="anonymous">
-    <link href="https://fonts.googleapis.com/css?family=Lato:300" rel="stylesheet"> 
-    <link rel="stylesheet" href="./css/main.css">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>QR KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script type="module" src="js/main.js"></script>
 </head>
 <body>
-    <div id="loader">
-        <div class="csspinner traditional"></div>
-    </div>
-    <div id="fade"></div>
-    <div id="wrapper">
-        <div id="layout" class="pure-g">
-            <header class="pure-u-1">
-                <h1>Kozo Tools<span>(仮)</span></h1>
-            </header>
-            <main class="contents pure-u-1" role="main">
-                <section>
-                    <h2>QR KOZO</h2>
-                    <form class="pure-form">
-                        <fieldset>
-                            <legend>QRコードを生成します。</legend>
-                            <input id="url" type="url" placeholder="url" autofocus>
-                            <button id="button" type="button" class="pure-button pure-button-primary">Send</button>
-                        </fieldset>
-                    </form>
-                    <div id="qrcode"></div>
-                </section>
-
-                <section>
-                    <h2>Dokodemo QR KOZO</h2>
-                    <p>ブックマークバーからどこでもQR小僧が使用できます。</p>
-                    <p><a href="javascript:(function(){var w=window,d=document,g='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=',t=d.all?d.selection.createRange().text:w.getSelection().toString(),f,q,qd,x,y;if(!t.length)t=location.href;f=g+encodeURIComponent(t);if(q=w.open('','','width=320,height=400,personalbar=0,toolbar=0,scrollbars=1')){qd=q.document;qd.write('&lt;img id=&quot;i&quot;&gt;QR小僧:&lt;br&gt;&lt;textarea id=&quot;t&quot; style=&quot;width:100%;&quot;&gt;'+t+'&lt;/textarea&gt;');(function(){try{y=qd.getElementById(&quot;t&quot;).value;if(x!=y){x=y;qd.getElementById(&quot;i&quot;).src=g+encodeURIComponent(y)}setTimeout(arguments.callee,300)}catch(e){}})()}})();">QR小僧</a></p>
-                    <p><a href="#" class="dialogBtn" data-imgurl="./img/img_tutorial_01.gif">取説</a></p>
-                </section>
-                
-                <section>
-                    <h2>Cookie KOZO</h2>
-                    <p>ブックマークバーから閲覧サイトのクッキーを一括削除できます。</p>
-                    <p><a href="javascript:(function(){var d=document,c=d.cookie.split(';'),l=location,p=l.pathname+l.search,i,j;if(!c[0])c=[];for(i in c)for(j=1;j&lt;=p.length;j++)d.cookie=c[i]+';expires=Thu, 01-Jan-1970 00:00:00;path='+p.substr(0,j);alert(c.length+'個削除したでござる！')})();">クッキー小僧</a></p>
-                    <p><a href="#" class="dialogBtn" data-imgurl="./img/img_tutorial_02.gif">取説</a></p>
-                </section>
-            </main>
-            <footer class="pure-u-1" role="contentinfo"><small class="copyright">©2014 Kozo Tools / hiz.</small></footer>
-        </div>
-    </div>
-    <div id="dialog">
-        <p><a href="#" class="dialog_close">Close</a></p>
-        <div class="dialog_container"></div>
-    </div>
-    <script src="https://code.jquery.com/jquery-3.2.1.min.js" integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4=" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="./js/main.js"></script>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="qr-heading">
+            <h2 id="qr-heading">QR KOZO</h2>
+            <p class="lead">入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="qr-form" class="qr-form">
+                <label for="qr-text">URL またはテキスト</label>
+                <div class="qr-form__row">
+                    <input id="qr-text" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" autocomplete="off" required pattern=".*\S.*" data-error="qr-text-error" aria-invalid="false">
+                    <button type="submit">生成</button>
+                    <div id="qr-text-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> URL またはテキストを入力してください。</div>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <div class="qr-output">
+                <canvas id="qr-canvas" role="img" aria-label="入力したテキストの QR コード" hidden></canvas>
+                <p id="qr-status" class="qr-status" role="status"></p>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
 </body>
 </html>
