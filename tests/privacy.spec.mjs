@@ -5,7 +5,7 @@ const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw";
 
 // 各ツールのページ。
-const PAGES = ['./', './json.html', './contrast.html', './password.html'];
+const PAGES = ['./', './json.html', './contrast.html', './password.html', './diff.html'];
 
 for (const path of PAGES) {
   test(`${path} loads without any cross-origin request`, async ({ page, baseURL }) => {
