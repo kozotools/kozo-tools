@@ -110,6 +110,28 @@ test('the JSON page registers the same service worker', async ({ page, baseURL }
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
+test('the diff tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./diff.html', './diff.html?x=1', './diff']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('DIFF KOZO - Kozo Tools');
+  }
+  await page.locator('#diff-before').fill('a\nb');
+  await page.locator('#diff-after').fill('a\nc');
+  await page.getByRole('button', { name: '比較', exact: true }).click();
+  await expect(page.locator('#diff-status')).toHaveText('追加 1 行、削除 1 行。');
+});
+
+test('the diff page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './diff.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);
