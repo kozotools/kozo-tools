@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { openApp, getViolations } from './helpers/page.mjs';
 import { decodeQR, generateVia } from './helpers/qr.mjs';
-import { ROOT, currentCacheName, expectedCacheName, runtimeFiles } from '../scripts/sw-version.mjs';
+import { expectedCacheName } from '../scripts/sw-version.mjs';
 
 /** アプリを開き、Service Worker の制御下で読み込み直す。 */
 async function openControlled(page) {
@@ -150,11 +148,6 @@ test('keeps only the current cache', async ({ page }) => {
   expect(await page.evaluate(() => caches.keys())).toEqual([await expectedCacheName()]);
 });
 
-test('cache name matches the content hash of the runtime files', async () => {
-  // ずれている場合は `npm run update-sw` で sw.js を更新する。
-  expect(await currentCacheName()).toBe(await expectedCacheName());
-});
-
 test('serves the precached version until a new service worker is installed', async ({ page, context }) => {
   // sw.js を変えずにファイルだけ変わっても、読み込むたびに版が混ざらないこと（キャッシュ優先）。
   await openControlled(page);
@@ -180,15 +173,6 @@ test('a new service worker takes over without waiting', async ({ page, context, 
   await context.addCookies([{ name: 'kozo-test-sw-cache', value: next, url: baseURL }]);
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await expect.poll(() => swState(page)).toEqual({ installing: false, waiting: false, caches: [next] });
-});
-
-test('precache list matches the shipped runtime files', async () => {
-  const source = await readFile(join(ROOT, 'sw.js'), 'utf8');
-  const list = source.match(/PRECACHE_URLS\s*=\s*\[([^\]]*)\]/);
-  expect(list, 'sw.js に PRECACHE_URLS がありません').not.toBeNull();
-  const precached = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
-  const runtime = (await runtimeFiles()).map((file) => `./${file}`);
-  expect(precached).toEqual(['./', ...runtime].sort());
 });
 
 test('removes only its own older caches on activate', async ({ page, context }) => {

@@ -6,10 +6,13 @@
   "scripts": {
     "start": "node tests/static-server.mjs",
     "update-sw": "node scripts/sw-version.mjs --write",
-    "test": "playwright test"
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "vitest run --config vitest.unit.config.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "jsqr": "1.4.0"
+    "jsqr": "1.4.0",
+    "vitest": "4.1.12"
   }
 }
