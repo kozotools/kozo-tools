@@ -5,6 +5,10 @@ import './sw-register.js';
 
 /** 省略するときに、変更の前後に残す変更のない行の数。 */
 const CONTEXT = 3;
+/** 描画する行の上限。これより多い行は表に入れない（大きな表でページが固まらないように）。 */
+const MAX_ROWS = 5000;
+/** 1 回の比較で、行の中の差分を求める文字数（UTF-16 単位）の合計の上限。 */
+const INLINE_TOTAL = 1_000_000;
 
 const MESSAGES = {
     same: '違いはありません。',
@@ -12,8 +16,10 @@ const MESSAGES = {
     counts: (added, removed) => `追加 ${added} 行、削除 ${removed} 行。`,
     finalNewline: '末尾の改行の有無も違います。',
     inexact: '変更が多いため、最小の差分になっていない箇所があります。',
-    failed: 'エラー: 比較できませんでした。入力が大きすぎる可能性があります。',
+    truncated: (count) => `先頭の ${count.toLocaleString('ja-JP')} 行だけを表示しています。`,
+    failed: 'エラー: 比較できませんでした。',
     folded: (count) => `${count} 行省略`,
+    rest: (count) => `以降の ${count.toLocaleString('ja-JP')} 行は表示していません`,
 };
 
 const LABELS = {
@@ -40,6 +46,8 @@ const resultBox = document.getElementById('diff-result');
 let snapshot = null;
 /** @type {ReturnType<typeof diffLines> | null} */
 let result = null;
+/** 行の中の差分の覚え書き（比較し直すたびに空にする）。parts は変更前の行 → 結果。 */
+let inline = { parts: new Map(), chars: 0 };
 
 function showStatus(message, state) {
     status.textContent = message;
@@ -62,19 +70,19 @@ function clearOutput() {
 
 /**
  * @typedef {{ changed: false, before: number, after: number }
- *   | { changed: true, before: number | null, after: number | null,
- *       partsBefore: import('./text-diff.js').Part[] | null, partsAfter: import('./text-diff.js').Part[] | null }} Row
- *   1 列表示では、変更の行は before か after の一方だけを持つ。
+ *   | { changed: true, before: number | null, after: number | null, partner?: number | null }} Row
+ *   左右に並べる表示では、変更の行の before と after が両方あれば、それが対応する変更行の組。
+ *   1 列表示では、変更の行は before か after の一方だけを持ち、partner が対応する相手の行（なければ null）。
  */
 
 /**
- * 差分を表示する行に並べる。変更のまとまりの中で、同じ順番の削除行と追加行を対応させ、行の中の差分を求める。
+ * 差分を表示する行に並べる。変更のまとまりの中で、同じ順番の削除行と追加行を対応させる。
+ * 行の中の差分は、描画する行についてだけ後で求める（inlineFor）。
  * @param {'split' | 'unified'} view
  * @returns {Row[]}
  */
 function buildRows(view) {
     const { entries } = result;
-    const options = { ignoreWhitespace: ignoreSpace.checked };
     /** @type {Row[]} */
     const rows = [];
     let index = 0;
@@ -89,29 +97,37 @@ function buildRows(view) {
         const inserted = [];
         while (index < entries.length && entries[index].type === 'delete') deleted.push(entries[index++].before);
         while (index < entries.length && entries[index].type === 'insert') inserted.push(entries[index++].after);
-        const inline = deleted.map((line, k) =>
-            k < inserted.length ? diffInline(result.before[line], result.after[inserted[k]], options) : null,
-        );
         if (view === 'split') {
             for (let k = 0; k < Math.max(deleted.length, inserted.length); k += 1) {
-                rows.push({
-                    changed: true,
-                    before: deleted[k] ?? null,
-                    after: inserted[k] ?? null,
-                    partsBefore: inline[k]?.before ?? null,
-                    partsAfter: inline[k]?.after ?? null,
-                });
+                rows.push({ changed: true, before: deleted[k] ?? null, after: inserted[k] ?? null });
             }
         } else {
-            deleted.forEach((line, k) =>
-                rows.push({ changed: true, before: line, after: null, partsBefore: inline[k]?.before ?? null, partsAfter: null }),
-            );
-            inserted.forEach((line, k) =>
-                rows.push({ changed: true, before: null, after: line, partsBefore: null, partsAfter: inline[k]?.after ?? null }),
-            );
+            deleted.forEach((line, k) => rows.push({ changed: true, before: line, after: null, partner: inserted[k] ?? null }));
+            inserted.forEach((line, k) => rows.push({ changed: true, before: null, after: line, partner: deleted[k] ?? null }));
         }
     }
     return rows;
+}
+
+/**
+ * 対応する変更行の組の、行の中の差分（比較ごとに覚えておき、表示を切り替えても計算し直さない）。
+ * 差分が最小でない（上限を超えた）とき、また 1 回の比較で調べた文字数が上限を超えたら求めない。
+ * @param {number} before 変更前の行
+ * @param {number} after 変更後の行
+ * @returns {{ before: import('./text-diff.js').Part[], after: import('./text-diff.js').Part[] } | null}
+ */
+function inlineFor(before, after) {
+    if (!result.exact) return null;
+    if (inline.parts.has(before)) return inline.parts.get(before);
+    const a = result.before[before];
+    const b = result.after[after];
+    let parts = null;
+    if (inline.chars + a.length + b.length <= INLINE_TOTAL) {
+        inline.chars += a.length + b.length;
+        parts = diffInline(a, b, { ignoreWhitespace: ignoreSpace.checked });
+    }
+    inline.parts.set(before, parts);
+    return parts;
 }
 
 /**
@@ -204,17 +220,22 @@ function side(row, which) {
     if (!row.changed) {
         return [lineNumber(line, ''), sign(null, ''), content(lines[line], null, 'del', '')];
     }
+    const pair = row.before !== null && row.after !== null ? inlineFor(row.before, row.after) : null;
     const [type, tag, state, parts] =
-        which === 'before' ? ['delete', 'del', 'is-del', row.partsBefore] : ['insert', 'ins', 'is-ins', row.partsAfter];
+        which === 'before' ? ['delete', 'del', 'is-del', pair?.before] : ['insert', 'ins', 'is-ins', pair?.after];
     return [lineNumber(line, state), sign(type, state), content(lines[line], parts, tag, state)];
 }
 
 function headerRow(labels) {
     const tr = document.createElement('tr');
     for (const label of labels) {
+        // 見出しは画面には出さない。th は表に残し、中の文字だけを隠す（表の構造を支援技術に保つ）。
         const th = document.createElement('th');
         th.scope = 'col';
-        th.textContent = label;
+        const text = document.createElement('span');
+        text.className = 'visually-hidden';
+        text.textContent = label;
+        th.append(text);
         tr.append(th);
     }
     return tr;
@@ -243,16 +264,16 @@ function render() {
 
     const view = viewSelect.value === 'unified' ? 'unified' : 'split';
     const rows = buildRows(view);
-    const shown = collapse.checked ? foldRows(rows) : rows;
+    const all = collapse.checked ? foldRows(rows) : rows;
+    const shown = all.length > MAX_ROWS ? all.slice(0, MAX_ROWS) : all;
     const columns = view === 'split' ? 6 : 4;
 
     const table = document.createElement('table');
     table.className = `diff-table diff-table--${view}`;
     table.setAttribute('aria-label', '差分');
-    const digits = String(Math.max(result.before.length, result.after.length, 1)).length;
-    table.style.setProperty('--diff-digits', String(digits));
+    // 行番号の列の幅（桁数）。style 属性は使わず、CSS で data-digits に対応させる。
+    table.dataset.digits = String(String(Math.max(result.before.length, result.after.length, 1)).length);
     const thead = document.createElement('thead');
-    thead.className = 'visually-hidden';
     if (view === 'split') {
         table.append(colgroup(2));
         thead.append(headerRow([LABELS.beforeLine, LABELS.type, LABELS.before, LABELS.afterLine, LABELS.type, LABELS.after]));
@@ -284,16 +305,33 @@ function render() {
                 lineNumber(row.before, 'is-del'),
                 lineNumber(null, 'is-del'),
                 sign('delete', 'is-del'),
-                content(result.before[row.before], row.partsBefore, 'del', 'is-del'),
+                content(
+                    result.before[row.before],
+                    row.partner === null ? null : inlineFor(row.before, row.partner)?.before,
+                    'del',
+                    'is-del',
+                ),
             );
         } else {
             tr.append(
                 lineNumber(null, 'is-ins'),
                 lineNumber(row.after, 'is-ins'),
                 sign('insert', 'is-ins'),
-                content(result.after[row.after], row.partsAfter, 'ins', 'is-ins'),
+                content(
+                    result.after[row.after],
+                    row.partner === null ? null : inlineFor(row.partner, row.after)?.after,
+                    'ins',
+                    'is-ins',
+                ),
             );
         }
+        tbody.append(tr);
+    }
+    if (shown.length < all.length) {
+        const tr = document.createElement('tr');
+        const td = cell('diff-fold', MESSAGES.rest(all.length - shown.length));
+        td.colSpan = columns;
+        tr.append(td);
         tbody.append(tr);
     }
     table.append(thead, tbody);
@@ -303,16 +341,19 @@ function render() {
     const notes = [MESSAGES.counts(added, removed)];
     if (finalNewlineDiffers) notes.push(MESSAGES.finalNewline);
     if (!exact) notes.push(MESSAGES.inexact);
-    showStatus(notes.join(''), exact ? undefined : 'warning');
+    if (shown.length < all.length) notes.push(MESSAGES.truncated(MAX_ROWS));
+    showStatus(notes.join(''), exact && shown.length === all.length ? undefined : 'warning');
 }
 
 /** 表示中の入力を、いまのオプションで比較し直して描画する。 */
 function compareShown() {
     try {
         result = diffLines(snapshot.before, snapshot.after, { ignoreWhitespace: ignoreSpace.checked });
+        inline = { parts: new Map(), chars: 0 };
         render();
-    } catch {
-        // メモリ不足などの想定外のエラー。ブラウザによって型が違うため、まとめて扱う。
+    } catch (error) {
+        // メモリ不足などの想定外のエラー。ブラウザによって型が違うため、まとめて扱う（原因はコンソールに残す）。
+        console.error(error);
         clearOutput();
         showStatus(MESSAGES.failed, 'error');
     }
@@ -346,7 +387,8 @@ for (const control of [viewSelect, collapse]) {
         if (!result) return;
         try {
             render();
-        } catch {
+        } catch (error) {
+            console.error(error);
             clearOutput();
             showStatus(MESSAGES.failed, 'error');
         }

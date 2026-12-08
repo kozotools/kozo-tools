@@ -9,6 +9,8 @@
 export const LINE_BUDGET = 30_000_000;
 /** 1 組の変更行の中の差分で調べる対角線の数の上限。超えると行全体を変更として扱う。 */
 export const INLINE_BUDGET = 200_000;
+/** 行の中の差分を求める行の長さ（2 行の合計、UTF-16 単位）の上限。超えると単語に分けずに行全体を変更とする。 */
+export const INLINE_MAX_LENGTH = 10_000;
 /** 変わっていない部分がこの割合より少ない行どうしは、部分を示さず行全体を変更とする（細切れの表示を避ける）。 */
 const INLINE_MIN_SHARED = 0.3;
 
@@ -71,8 +73,9 @@ function intern(lists, key) {
  * @param {Int32Array} a
  * @param {Int32Array} b
  * @param {number} budget 調べる対角線の数の上限
- * @returns {{ ops: Uint8Array, exact: boolean }}
+ * @returns {{ ops: Uint8Array, exact: boolean, cost: number }}
  *   ops は a と b を先頭から読む手順: 0 = 共通、1 = a だけ（削除）、2 = b だけ（追加）。
+ *   cost は調べた対角線の数（計算量の目安。テストで使う）。
  */
 export function diffSequences(a, b, budget) {
     const ops = new Uint8Array(a.length + b.length);
@@ -132,7 +135,7 @@ export function diffSequences(a, b, budget) {
         if (x1 > x0) stack.push([x1 - x0]);
         stack.push([aLo, x0, bLo, y0]);
     }
-    return { ops: ops.subarray(0, length), exact: state.exact };
+    return { ops: ops.subarray(0, length), exact: state.exact, cost: state.cost };
 }
 
 /**
@@ -221,8 +224,9 @@ export function diffLines(before, after, options = {}) {
         added,
         removed,
         exact,
-        // 末尾の改行の有無だけの違い（空白を無視するときは違いとしない）。
-        finalNewlineDiffers: !options.ignoreWhitespace && a.finalNewline !== b.finalNewline && (a.lines.length > 0 || b.lines.length > 0),
+        // 末尾の改行の有無の違い。両側に最終行があるときだけ（空のテキストには問えない）。空白を無視するときは違いとしない。
+        finalNewlineDiffers:
+            !options.ignoreWhitespace && a.finalNewline !== b.finalNewline && a.lines.length > 0 && b.lines.length > 0,
     };
 }
 
@@ -236,7 +240,9 @@ function groupChanges(entries) {
     let deletes = [];
     let inserts = [];
     const flush = () => {
-        out.push(...deletes, ...inserts);
+        // スプレッドで渡すと、引数の数の上限（約 12 万）を超える大きなまとまりで RangeError になる。
+        for (const entry of deletes) out.push(entry);
+        for (const entry of inserts) out.push(entry);
         deletes = [];
         inserts = [];
     };
@@ -278,15 +284,17 @@ export function tokenize(text) {
  * @returns {{ before: Part[], after: Part[] } | null}
  */
 export function diffInline(before, after, options = {}) {
+    // 長すぎる行（minify したコードなど）は、単語に分ける前にあきらめる。
+    if (before.length + after.length > INLINE_MAX_LENGTH) return null;
     const ta = tokenize(before);
     const tb = tokenize(after);
     // 空白を無視するときは、空白の部分を比べる対象から外す（変更として示さない）。
     const skip = (token) => options.ignoreWhitespace && /^\s+$/u.test(token);
     const pa = ta.flatMap((token, index) => (skip(token) ? [] : [index]));
     const pb = tb.flatMap((token, index) => (skip(token) ? [] : [index]));
-    const [ia, ib] = intern([pa.map((index) => ta[index]), pb.map((index) => tb[index])], (token) =>
-        normalize(token, options),
-    );
+    const keysA = pa.map((index) => normalize(ta[index], options));
+    const keysB = pb.map((index) => normalize(tb[index], options));
+    const [ia, ib] = intern([keysA, keysB], (key) => key);
     const { ops, exact } = diffSequences(ia, ib, INLINE_BUDGET);
     if (!exact) return null;
 
@@ -295,18 +303,33 @@ export function diffInline(before, after, options = {}) {
     let i = 0;
     let j = 0;
     let shared = 0;
-    for (const op of ops) {
-        if (op === 0) {
-            shared += ta[pa[i]].length + tb[pb[j]].length;
+    let index = 0;
+    while (index < ops.length) {
+        if (ops[index] === 0) {
+            shared += keysA[i].length + keysB[j].length;
             i += 1;
             j += 1;
-        } else if (op === 1) {
-            changedA[pa[i++]] = 1;
-        } else {
-            changedB[pb[j++]] = 1;
+            index += 1;
+            continue;
         }
+        // 変更のまとまり（共通部分にはさまれた削除と追加）。
+        const runA = [];
+        const runB = [];
+        for (; index < ops.length && ops[index] !== 0; index += 1) {
+            if (ops[index] === 1) runA.push(i++);
+            else runB.push(j++);
+        }
+        // 空白を無視するとき、空白で分かれ方が変わっただけ（foo bar → foobar）なら変更としない。
+        const joinedA = runA.map((k) => keysA[k]).join('');
+        if (options.ignoreWhitespace && joinedA === runB.map((k) => keysB[k]).join('')) {
+            shared += 2 * joinedA.length;
+            continue;
+        }
+        for (const k of runA) changedA[pa[k]] = 1;
+        for (const k of runB) changedB[pb[k]] = 1;
     }
-    const total = before.length + after.length;
+    // 比べた部分（空白を無視するときは空白以外）のうち、共通部分の割合。
+    const total = keysA.join('').length + keysB.join('').length;
     if (total > 0 && shared / total < INLINE_MIN_SHARED) return null;
     return { before: toParts(ta, changedA), after: toParts(tb, changedB) };
 }

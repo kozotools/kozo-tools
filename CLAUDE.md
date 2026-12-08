@@ -66,9 +66,15 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Lines split on `\n` only (textarea values are already normalized). A final newline does not add a line; a difference only there is reported separately (`finalNewlineDiffers`).
   - Line diff: Myers O(ND), linear-space middle snake, iterative (no recursion). Lines are interned to integers first.
   - Work is capped (`LINE_BUDGET`); past it, the remaining ranges become "delete all, insert all" (valid but not minimal, `exact: false`), so huge, very different inputs never hang the page.
-  - Within each change, the k-th deleted and k-th inserted lines are paired and diffed by word (`Intl.Segmenter`, which also splits Japanese; regex fallback). Pairs sharing under 30% are shown as whole-line changes.
-  - "Ignore whitespace" removes all whitespace from the comparison keys (like `diff -w`).
+  - Within each change, the k-th deleted and k-th inserted lines are paired and diffed by word (`Intl.Segmenter`, which also splits Japanese; regex fallback). Pairs sharing under 30% are shown as whole-line changes, and so are pairs longer than `INLINE_MAX_LENGTH` (checked before splitting into words).
+  - "Ignore whitespace" removes all whitespace from the comparison keys (like `diff -w`). In word diffs it skips whitespace tokens, computes the 30% share without them, and does not mark a change run whose words only gained or lost spaces (`foo bar` → `foobar`).
+  - Never pass an array of unknown size as spread arguments (`push(...list)`): past ~120k elements it throws `RangeError`. Use a loop.
+  - `diffSequences` also returns `cost` (diagonals examined). Tests check work with it, not with wall-clock time.
 - `js/diff.js`: DIFF KOZO UI. The submit button or Ctrl/⌘+Enter compares (IME-safe, as in JSON KOZO). Changing an option re-renders from the compared snapshot, not the edited inputs, and never moves focus. The result is a `<table>` (side by side or one column) built with `createElement`; changed rows carry a visible `+`/`-` with visually hidden "追加"/"削除", and changed words use `<ins>`/`<del>` with underline/line-through, so nothing relies on color alone. Unchanged lines more than 3 lines from a change are folded by default.
+  - Word diffs are computed only for rendered rows, cached per comparison (switching the view or folding never recomputes them), skipped when the line diff is not `exact`, and capped at `INLINE_TOTAL` characters per comparison.
+  - At most `MAX_ROWS` (5000) rows are rendered; the rest is summarized in a last row and in the status.
+  - The line-number column width comes from `data-digits` mapped in CSS (no `style` attribute). Column headers stay in a visible `<thead>`; only the text inside each `<th>` is `.visually-hidden`, so table semantics survive in every screen reader.
+  - Unexpected errors are logged with `console.error` and shown as a generic failure.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.

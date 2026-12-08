@@ -1,6 +1,14 @@
 // js/text-diff.js の単体テスト（ブラウザを使わず Node で実行する）。
 import { test, expect } from '@playwright/test';
-import { diffInline, diffLines, diffSequences, splitLines, tokenize } from '../js/text-diff.js';
+import {
+  INLINE_MAX_LENGTH,
+  LINE_BUDGET,
+  diffInline,
+  diffLines,
+  diffSequences,
+  splitLines,
+  tokenize,
+} from '../js/text-diff.js';
 
 /** 手順から 2 つの列を組み立て直す。 */
 function apply(ops, a, b) {
@@ -91,9 +99,24 @@ test('handles empty inputs', () => {
   expect(diffLines('x', '')).toMatchObject({ added: 0, removed: 1, finalNewlineDiffers: false });
 });
 
+test('handles a change block far larger than the argument limit', () => {
+  // 1 回の呼び出しに渡せる引数の数（約 12 万）を超える、まとめて追加・削除される行。
+  const big = Array.from({ length: 200000 }, (_, i) => `line ${i}`).join('\n');
+  expect(diffLines('', big)).toMatchObject({ added: 200000, removed: 0 });
+  expect(diffLines(big, '')).toMatchObject({ added: 0, removed: 200000 });
+  const other = Array.from({ length: 130000 }, (_, i) => `other ${i}`).join('\n');
+  const result = diffLines(big, other);
+  expect(result).toMatchObject({ added: 130000, removed: 200000 });
+  expect(result.entries).toHaveLength(330000);
+});
+
 test('reports a difference only in the final newline', () => {
   const result = diffLines('a\nb', 'a\nb\n');
   expect(result).toMatchObject({ added: 0, removed: 0, finalNewlineDiffers: true });
+  // 空のテキストには最終行がないので、改行の有無は問わない。
+  for (const [before, after] of [['', 'x\n'], ['x\n', ''], ['', '\n']]) {
+    expect(diffLines(before, after).finalNewlineDiffers).toBe(false);
+  }
   expect(diffLines('a\nb', 'a\nb\n', { ignoreWhitespace: true }).finalNewlineDiffers).toBe(false);
 });
 
@@ -105,22 +128,30 @@ test('can ignore whitespace', () => {
   expect(diffLines('a b', 'ab', { ignoreWhitespace: true })).toMatchObject({ added: 0, removed: 0 });
 });
 
-test('stays fast on large inputs', () => {
-  const lines = Array.from({ length: 50000 }, (_, i) => `line ${i}`);
-  const changed = lines.map((line, i) => (i % 1000 === 0 ? `${line} changed` : line));
-  const start = performance.now();
-  const result = diffLines(lines.join('\n'), changed.join('\n'));
-  expect(result).toMatchObject({ added: 50, removed: 50, exact: true });
-  expect(performance.now() - start).toBeLessThan(2000);
+// 実時間ではなく、調べた対角線の数（cost）で計算量を確かめる。
+test('work grows with the number of changes, not the input size', () => {
+  const a = Int32Array.from({ length: 50000 }, (_, i) => i);
+  const b = a.map((v, i) => (i % 1000 === 0 ? -1 - i : v));
+  const { ops, exact, cost } = diffSequences(a, b, LINE_BUDGET);
+  expect(exact).toBe(true);
+  expect([...ops].filter((op) => op !== 0)).toHaveLength(100);
+  // 変更 50 か所（D = 100）なら、対角線は高々 D² 程度。
+  expect(cost).toBeLessThan(100 * 100);
 });
 
-test('very different large inputs finish within the budget', () => {
+test('very different large inputs stop at the budget', () => {
   const a = Array.from({ length: 30000 }, (_, i) => `a${i}`).join('\n');
   const b = Array.from({ length: 30000 }, (_, i) => `b${i}`).join('\n');
-  const start = performance.now();
   const result = diffLines(a, b);
-  expect(result).toMatchObject({ added: 30000, removed: 30000 });
-  expect(performance.now() - start).toBeLessThan(5000);
+  expect(result).toMatchObject({ added: 30000, removed: 30000, exact: false });
+  const seq = diffSequences(
+    Int32Array.from({ length: 30000 }, (_, i) => i),
+    Int32Array.from({ length: 30000 }, (_, i) => -1 - i),
+    LINE_BUDGET,
+  );
+  expect(seq.exact).toBe(false);
+  // 上限を超えた時点で打ち切る（最後の 1 段の分だけ超えうる）。
+  expect(seq.cost).toBeLessThanOrEqual(LINE_BUDGET + 2 * 30000 + 1);
 });
 
 test('tokenizes Japanese and English into words', () => {
@@ -148,13 +179,30 @@ test('marks the changed words inside a line', () => {
   expect(ja.after.filter((p) => p.changed).map((p) => p.text)).toEqual(['雨']);
 });
 
-test('does not mark parts of lines that share too little', () => {
+test('does not mark parts of lines that share too little or are too long', () => {
   expect(diffInline('alpha beta gamma', 'one two three')).toBeNull();
   expect(diffInline('', 'abc')).toBeNull();
+  const long = 'x '.repeat(INLINE_MAX_LENGTH / 2);
+  expect(diffInline(long, `${long}y`)).toBeNull();
 });
 
 test('ignores whitespace inside a line when asked', () => {
   const result = diffInline('a  b c', 'a b\tc x', { ignoreWhitespace: true });
   expect(result.before.some((p) => p.changed)).toBe(false);
   expect(result.after.filter((p) => p.changed).map((p) => p.text)).toEqual(['x']);
+});
+
+test('ignoring whitespace keeps word marks on indented lines', () => {
+  const indent = ' '.repeat(24);
+  for (const options of [{}, { ignoreWhitespace: true }]) {
+    const result = diffInline(`${indent}x = 1;`, `${indent}x = 2;`, options);
+    expect(result.before.filter((p) => p.changed).map((p) => p.text)).toEqual(['1']);
+    expect(result.after.filter((p) => p.changed).map((p) => p.text)).toEqual(['2']);
+  }
+});
+
+test('ignoring whitespace does not mark words that only gained or lost spaces', () => {
+  const result = diffInline('foo bar = x', 'foobar = y', { ignoreWhitespace: true });
+  expect(result.before.filter((p) => p.changed).map((p) => p.text)).toEqual(['x']);
+  expect(result.after.filter((p) => p.changed).map((p) => p.text)).toEqual(['y']);
 });

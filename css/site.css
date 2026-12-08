@@ -834,8 +834,20 @@
         }
     }
 
+    /* 行番号の列の幅は、js/diff.js が付ける data-digits（最大の行番号の桁数）で決める。 */
+    .diff-table[data-digits="4"] { --diff-digits: 4; }
+    .diff-table[data-digits="5"] { --diff-digits: 5; }
+    .diff-table[data-digits="6"] { --diff-digits: 6; }
+    .diff-table[data-digits="7"] { --diff-digits: 7; }
+    .diff-table[data-digits="8"] { --diff-digits: 8; }
+
     .diff-col-num {
         inline-size: calc(var(--diff-digits, 3) * 1ch + 1rem);
+    }
+
+    /* 列見出しは文字を隠しているので（.visually-hidden）、行の高さも取らないようにする。 */
+    .diff-table th {
+        padding: 0;
     }
 
     .diff-col-sign {

@@ -141,17 +141,47 @@ test('Ctrl/Cmd+Enter does nothing while an IME is composing', async ({ page }) =
   await expect(page.locator('#diff-status')).toHaveText('');
 });
 
-test('compares large texts quickly', async ({ page }) => {
+test('compares large texts', async ({ page }) => {
   await openApp(page, PAGE);
   await page.evaluate(() => {
     const lines = Array.from({ length: 50000 }, (_, i) => `line ${i}`);
     document.querySelector('#diff-before').value = lines.join('\n');
     document.querySelector('#diff-after').value = lines.map((l, i) => (i % 5000 === 0 ? `${l}!` : l)).join('\n');
   });
-  const start = Date.now();
   await page.getByRole('button', { name: '比較', exact: true }).click();
   await expect(page.locator('#diff-status')).toHaveText('追加 10 行、削除 10 行。');
-  expect(Date.now() - start).toBeLessThan(5000);
+  await expect(page.locator('.diff-table')).toHaveAttribute('data-digits', '5');
+  await expect(page.locator('.diff-table ins')).toHaveCount(10);
+});
+
+test('a huge added text against empty text is shown, up to the row limit', async ({ page }) => {
+  const errors = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await openApp(page, PAGE);
+  await page.evaluate(() => {
+    document.querySelector('#diff-after').value = Array.from({ length: 200000 }, (_, i) => `log ${i}`).join('\n');
+  });
+  await page.getByRole('button', { name: '比較', exact: true }).click();
+  await expect(page.locator('#diff-status')).toHaveText('追加 200000 行、削除 0 行。先頭の 5,000 行だけを表示しています。');
+  await expect(page.locator('#diff-status')).toHaveAttribute('data-state', 'warning');
+  await expect(page.locator('.diff-table tbody tr')).toHaveCount(5001);
+  await expect(page.locator('.diff-table tbody tr').last()).toHaveText('以降の 195,000 行は表示していません');
+  expect(errors).toEqual([]);
+});
+
+test('very different texts skip word marks and keep the row limit', async ({ page }) => {
+  await openApp(page, PAGE);
+  await page.evaluate(() => {
+    document.querySelector('#diff-before').value = Array.from({ length: 30000 }, (_, i) => `alpha ${i} same words here`).join('\n');
+    document.querySelector('#diff-after').value = Array.from({ length: 30000 }, (_, i) => `beta ${i} same words here`).join('\n');
+  });
+  await page.getByRole('button', { name: '比較', exact: true }).click();
+  await expect(page.locator('#diff-status')).toContainText('最小の差分になっていない箇所があります。');
+  await expect(page.locator('.diff-table tbody tr')).toHaveCount(5001);
+  // 上限を超えた差分では、無関係な行どうしの単語の差分は求めない。
+  await expect(page.locator('.diff-table :is(del, ins)')).toHaveCount(0);
+  await page.getByLabel('表示').selectOption('unified');
+  await expect(page.locator('.diff-table tbody tr')).toHaveCount(5001);
 });
 
 test('controls do not autofill and option labels are not bold', async ({ page }) => {
