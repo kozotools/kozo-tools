@@ -2,6 +2,7 @@
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { JSONSyntaxError, lineColumn, parseJSON, stringifyNode } from './json-format.js';
 import { bindFieldFeedback } from './field-feedback.js';
+import { resetCopy } from './copy-button.js';
 import './sw-register.js';
 
 const INDENTS = { 2: '  ', 4: '    ', tab: '\t', none: '' };
@@ -12,8 +13,6 @@ const MESSAGES = {
     duplicate: (keys) => `注意: 同じオブジェクトの中に重複したキーがあります（${keys}）。すべてそのまま残しています。`,
     syntax: (line, column, message) => `エラー: ${line} 行 ${column} 列目: ${message}`,
     failed: 'エラー: 整形できませんでした。入力が大きすぎる可能性があります。',
-    copied: 'コピーしました',
-    copyFailed: 'コピーできませんでした',
 };
 
 const form = document.getElementById('json-form');
@@ -39,6 +38,7 @@ function showStatus(message, state) {
 }
 
 function clearOutput() {
+    resetCopy(result);
     shown = null;
     resultBox.hidden = true;
     result.value = '';
@@ -86,6 +86,7 @@ function render() {
         indent: INDENTS[indentSelect.value] ?? INDENTS[2],
         sortKeys: sortCheckbox.checked,
     });
+    resetCopy(result);
     result.value = output;
     resultBox.hidden = false;
     const done = sortCheckbox.checked ? MESSAGES.successSorted : MESSAGES.success;
@@ -149,66 +150,5 @@ for (const control of [indentSelect, sortCheckbox]) {
             clearOutput();
             showStatus(MESSAGES.failed, 'error');
         }
-    });
-}
-
-// ---------- コピー（Modern Web Guidance: copy-button） ----------
-
-const copyTimers = new WeakMap();
-let lastCopyMessage = '';
-
-function reportCopy(button, ok) {
-    const tip = button.nextElementSibling;
-    clearTimeout(copyTimers.get(button));
-    button.removeAttribute('data-copied');
-    button.removeAttribute('data-failed');
-    tip.textContent = '';
-    let message = ok ? MESSAGES.copied : MESSAGES.copyFailed;
-    // VoiceOver は直前と同じメッセージを読み上げないため、ノーブレークスペースで変える。
-    if (message === lastCopyMessage) message += '\u00A0';
-    lastCopyMessage = message;
-    button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
-    requestAnimationFrame(() => {
-        tip.textContent = message;
-    });
-    copyTimers.set(
-        button,
-        setTimeout(() => {
-            button.removeAttribute('data-copied');
-            button.removeAttribute('data-failed');
-            tip.textContent = '';
-        }, 2000),
-    );
-}
-
-async function copy(button, target) {
-    const text = target.value;
-    if (!text) return;
-    try {
-        // クリップボードへの書き込みは端末の中だけで完結する（ネットワークには出ない）。
-        await navigator.clipboard.writeText(text);
-        reportCopy(button, true);
-    } catch {
-        reportCopy(button, false);
-    }
-}
-
-// Invoker Commands（command / commandfor）が使えるブラウザではそれを使い、使えなければ click で代替する。
-// どちらか一方だけを登録し、1 回のクリックで 2 回コピーしないようにする。
-if ('CommandEvent' in window) {
-    document.addEventListener(
-        'command',
-        (event) => {
-            if (event.command === '--copy') copy(event.source, event.target);
-        },
-        true,
-    );
-} else {
-    document.addEventListener('click', (event) => {
-        if (event.defaultPrevented) return;
-        const button = event.target.closest('button[command="--copy"]');
-        if (!button) return;
-        const target = document.getElementById(button.getAttribute('commandfor'));
-        if (target) copy(button, target);
     });
 }
