@@ -1,5 +1,5 @@
-// js/text-diff.js の単体テスト（ブラウザを使わず Node で実行する）。
-import { test, expect } from '@playwright/test';
+// js/text-diff.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+import { test, expect } from 'vitest';
 import {
   INLINE_MAX_LENGTH,
   LINE_BUDGET,
@@ -8,7 +8,7 @@ import {
   diffSequences,
   splitLines,
   tokenize,
-} from '../js/text-diff.js';
+} from '../../js/text-diff.js';
 
 /** 手順から 2 つの列を組み立て直す。 */
 function apply(ops, a, b) {

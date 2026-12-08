@@ -3,10 +3,15 @@
   "private": true,
   "type": "module",
   "description": "開発時のテスト専用。サイト自体はビルド不要の静的ファイルで、このファイルの依存は配信しない。",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "start": "node tests/static-server.mjs",
     "update-sw": "node scripts/sw-version.mjs --write",
-    "test": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e --",
+    "test:unit": "vitest run --config vitest.unit.config.mjs",
+    "test:e2e": "playwright test",
     "test:oracles": "oracle-gaps --package . --source js/json-format.js,js/contrast-ratio.js,js/password-gen.js,js/text-diff.js --seed 1",
     "lint:oracles": "eslint tests/*oracle*.ts js"
   },
