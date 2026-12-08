@@ -42,6 +42,11 @@ oracle は種類の組み合わせ、使う記号の一覧、紛らわしい文�
 この oracle が確かめないこと：crypto.getRandomValues そのものの質（既定の fill。Playwright のテストが
 それだけを使うことを確かめる）。「どれも同じ確率」は全部を数えられる小さな一覧（記号 1〜4 文字、長さ 4〜5）
 だけで確かめる。parseSymbols が返す並び順（決めていない）。
+
+gap check で残る変更（2026-12-08、全 1 件）：作れるパスワードが 0 個の設定（各種類を含めるのに長さが種類の数
+より短い）での entropyBits の値（`count > 0n` と `>= 0n`）。画面はその前に止めるので起きず、0 と -Infinity の
+どちらを返すべきかは決めていない（法則「strength」の limits）。既定の fill（crypto.getRandomValues）の
+2 件は owner がいない（Playwright が確かめる）。
 */
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';

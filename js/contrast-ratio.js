@@ -9,13 +9,17 @@
  * @typedef {{ r: number, g: number, b: number }} RGB8 8 ビットの sRGB（0〜255 の整数）。
  */
 
-/** 判定する達成基準。ratio はその基準に必要な最小のコントラスト比。 */
+/**
+ * 判定する達成基準。ratio はその基準に必要な最小のコントラスト比。
+ * 対象（通常の文字 / 大きな文字 / UI 部品・図形）、レベル、達成基準の番号は contrast.html の表と注記に書く。
+ * text: 1.4.3 AA / 1.4.6 AAA、large: 1.4.3 AA / 1.4.6 AAA、ui: 1.4.11 AA。
+ */
 export const CRITERIA = [
-    { id: 'text-aa', target: '通常の文字', level: 'AA', ratio: 4.5, sc: '1.4.3' },
-    { id: 'text-aaa', target: '通常の文字', level: 'AAA', ratio: 7, sc: '1.4.6' },
-    { id: 'large-aa', target: '大きな文字', level: 'AA', ratio: 3, sc: '1.4.3' },
-    { id: 'large-aaa', target: '大きな文字', level: 'AAA', ratio: 4.5, sc: '1.4.6' },
-    { id: 'ui-aa', target: 'UI 部品・図形', level: 'AA', ratio: 3, sc: '1.4.11' },
+    { id: 'text-aa', ratio: 4.5 },
+    { id: 'text-aaa', ratio: 7 },
+    { id: 'large-aa', ratio: 3 },
+    { id: 'large-aaa', ratio: 4.5 },
+    { id: 'ui-aa', ratio: 3 },
 ];
 
 // 8 ビットの色から求めた比は、基準ちょうどの値でも浮動小数点の誤差でわずかに下回ることがある。

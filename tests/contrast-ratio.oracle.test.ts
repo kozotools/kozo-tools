@@ -39,10 +39,13 @@ oracle は前景・背景の各成分（8 ビットの格子の値、任意の�
 WCAG の式で、色・比・表示の範囲を本番コードを使わずに求める。表示は「その値以下で、0.01 未満の差」と
 いう関係で確かめるので、切り捨ての実装方法には依存しない。
 
-この oracle が確かめないこと：まとめの文の文面そのもの（判定の組と 1 対 1 であることだけ）と、
-CRITERIA の表示用の項目（対象・レベル・達成基準の番号）。CSS の色の書式の解釈（js/contrast.js が
-ブラウザに任せている部分）。相対輝度のしきい値 0.04045 と、判定の境界ちょうどの比は、8 ビットの色からは
-作れないので、その点で `<=` と `<` のどちらでも結果は変わらない。
+この oracle が確かめないこと：まとめの文の文面そのもの（判定の組と 1 対 1 であることだけ）。CSS の色の書式の
+解釈（js/contrast.js がブラウザに任せている部分）。判定の境界ちょうどの比は、法則「display and verdicts」を
+比を直接与えて確かめる（contrast-ratio/display-and-verdicts-any-ratio）。
+
+gap check で残る変更（2026-12-08、全 1 件）：相対輝度のしきい値 0.04045 の `<=` と `<`。8 ビットの色
+（c / 255）からは 0.04045 ちょうどは作れない。`value <= 10` と書けば区別できるが、CLAUDE.md が名指しする定数が
+コードから消えるので、hiz8 さんの判断待ち（PR 6 のレビュー 8）。
 */
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
@@ -300,6 +303,19 @@ oracleProperty({
 
 // ---- 法則 3：表示と判定 -------------------------------------------------------
 
+/** 表示と判定の check：比を小数第 2 位で切り捨てた表示（境界の 1e-9 以内は上の値でもよい）と、表示に従う判定。 */
+function judgeShown(formatted: string, passes: Record<string, boolean>, ratio: number): Verdict {
+  const match = /^(\d+)\.(\d\d):1$/.exec(formatted);
+  if (!match) return violation('shown', 'the ratio is not shown as d.dd:1', 'display and verdicts', { actual: formatted, expected: 'd.dd:1' });
+  const hundredths = Number(match[1]) * 100 + Number(match[2]);
+  const scaled = ratio * 100;
+  if (hundredths !== Math.floor(scaled) && hundredths !== Math.floor(scaled + 1e-7)) {
+    return violation('shown', 'the shown ratio is not the ratio truncated to two decimals', 'display and verdicts', { actual: formatted, expected: `floor(${ratio} × 100) / 100` });
+  }
+  const expectedPasses = Object.fromEntries(Object.entries(CRITERIA_RATIOS).map(([id, required]) => [id, hundredths >= Math.round(required * 100)]));
+  return differs('shown', 'display and verdicts', passes, expectedPasses, 'a verdict disagrees with the shown ratio') ?? pass;
+}
+
 /** 灰色 117 と 2 は 4.5030…（4.50:1）、116 と 0 は 4.4929…（4.49:1）。7 と 3 の両側も同じように選んだ組。 */
 const THRESHOLD_PAIRS: Record<string, [number, number]> = { '4.50': [117, 2], '4.49': [116, 0], '7.00': [161, 22], '6.99': [154, 11], '3.00': [90, 2], '2.99': [89, 0] };
 
@@ -348,16 +364,7 @@ oracleProperty({
   check: (_pair, observations, ratio): Verdict => {
     const shown = shownOf(observations);
     if (!shown || 'error' in shown) return violation('shown', 'the result could not be computed', 'display and verdicts', { actual: shown, expected: ratio });
-    const match = /^(\d+)\.(\d\d):1$/.exec(shown.formatted);
-    if (!match) return violation('shown', 'the ratio is not shown as d.dd:1', 'display and verdicts', { actual: shown.formatted, expected: 'd.dd:1' });
-    const hundredths = Number(match[1]) * 100 + Number(match[2]);
-    // 切り捨て：表示 ≤ 比、かつ 比 < 表示 + 0.01（境界の 1e-9 以内は上の値でもよい）。
-    const scaled = ratio * 100;
-    if (!(hundredths <= scaled + 1e-7 && scaled < hundredths + 1 + 1e-7)) {
-      return violation('shown', 'the shown ratio is not the ratio truncated to two decimals', 'display and verdicts', { actual: shown.formatted, expected: `floor(${ratio} × 100) / 100` });
-    }
-    const expectedPasses = Object.fromEntries(Object.entries(CRITERIA_RATIOS).map(([id, required]) => [id, hundredths >= Math.round(required * 100)]));
-    return differs('shown', 'display and verdicts', shown.passes, expectedPasses, 'a verdict disagrees with the shown ratio') ?? pass;
+    return judgeShown(shown.formatted, shown.passes, ratio);
   },
   calibrations: [
     {
@@ -373,6 +380,73 @@ oracleProperty({
       difference: 'disagrees',
       history: { constructed: 'shown 4.49' },
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'shown' ? { ...o, value: { ...(o.value as Shown), passes: { ...(o.value as Shown).passes, 'text-aa': true, 'large-aaa': true } } } : o)),
+    },
+  ],
+  owns: ['js/contrast-ratio.js#formatRatio', 'js/contrast-ratio.js#evaluate'],
+});
+
+// 同じ法則を、比を直接与えて確かめる（formatRatio と evaluate は公開関数で、8 ビットの色の組からは作れない比も受け取る）。
+type RatioHistory = { base: number; delta: number };
+const THRESHOLDS = [3, 4.5, 7];
+
+oracleProperty({
+  id: 'contrast-ratio/display-and-verdicts-any-ratio',
+  law: {
+    statement:
+      'どの比（1 以上 21 以下と、しきい値のごく近く）についても、formatRatio は「比を小数第 2 位で切り捨てた値（小数 2 桁）:1」を返し、evaluate の各基準（text-aa 4.5、text-aaa 7、large-aa 3、large-aaa 4.5、ui-aa 3）は、表示した値がその比以上のときに限って適合（true）になる。',
+    authority:
+      'CLAUDE.md「js/contrast-ratio.js」の節（The ratio is shown truncated to two decimals (4.499 → 4.49:1), never rounded up into a pass / Criteria: text AA 4.5 / AAA 7, large text AA 3 / AAA 4.5, UI components and graphics AA 3）と、tests/unit/contrast-ratio.test.mjs（evaluate(4.5 - 1e-12) のような値）。',
+    limits: '切り捨ての境界のすぐ下（1e-9 以内）は、浮動小数点の誤差を吸収するため上の値として扱うことが許される。',
+  },
+  histories: {
+    arbitrary: fc.record({
+      base: fc.oneof(fc.double({ min: 1, max: 21, noNaN: true }), fc.constantFrom(1, 3, 4.5, 7, 21, 2.99, 4.49, 6.99, 4.51)),
+      delta: fc.constantFrom(0, -1e-6, -1e-9, -1e-12, 1e-12, 1e-9, 1e-6),
+    }),
+    runs: 300,
+    fixedSeeds: [1],
+    states: ['exactly at a threshold', 'within 1e-9 below a threshold', 'just past the tolerance below a threshold'],
+    constructed: [
+      { name: 'at 4.5', enters: ['exactly at a threshold'], build: (): RatioHistory => ({ base: 4.5, delta: 0 }) },
+      { name: '1e-9 below 4.5', enters: ['within 1e-9 below a threshold'], build: (): RatioHistory => ({ base: 4.5, delta: -1e-9 }) },
+      { name: '1e-9 below 7', enters: ['within 1e-9 below a threshold'], build: (): RatioHistory => ({ base: 7, delta: -1e-9 }) },
+      { name: '1e-9 below 3', enters: ['within 1e-9 below a threshold'], build: (): RatioHistory => ({ base: 3, delta: -1e-9 }) },
+      { name: '1e-6 below 4.5', enters: ['just past the tolerance below a threshold'], build: (): RatioHistory => ({ base: 4.5, delta: -1e-6 }) },
+    ],
+  },
+  resolve: ({ base, delta }: RatioHistory) => base + delta,
+  model: (ratio) => ratio,
+  reached: (ratio) => {
+    const states: string[] = [];
+    if (THRESHOLDS.includes(ratio)) states.push('exactly at a threshold');
+    if (THRESHOLDS.some((t) => ratio < t && t - ratio <= 1.0000001e-9)) states.push('within 1e-9 below a threshold');
+    if (THRESHOLDS.some((t) => t - ratio > 1e-8 && t - ratio < 1e-5)) states.push('just past the tolerance below a threshold');
+    return states;
+  },
+  driver: (ratio, observe) => {
+    try {
+      observe('shown', { formatted: formatRatio(ratio), passes: evaluate(ratio) });
+    } catch (error) {
+      observe('shown', { error: String(error) });
+    }
+  },
+  check: (_ratio, observations, ratio): Verdict => {
+    const shown = observations.find((o) => o.checkpoint === 'shown')?.value as { formatted: string; passes: Record<string, boolean>; error?: string } | undefined;
+    if (!shown || shown.error !== undefined) return violation('shown', 'the result could not be computed', 'display and verdicts', { actual: shown, expected: ratio });
+    return judgeShown(shown.formatted, shown.passes, ratio);
+  },
+  calibrations: [
+    {
+      name: 'shows 4.50 but fails AA',
+      law: 'display and verdicts',
+      difference: 'disagrees',
+      history: { constructed: '1e-9 below 4.5' },
+      corrupt: (trace) =>
+        trace.map((o) => {
+          if (o.checkpoint !== 'shown') return o;
+          const v = o.value as { formatted: string; passes: Record<string, boolean> };
+          return { ...o, value: { ...v, passes: { ...v.passes, 'text-aa': false, 'large-aaa': false } } };
+        }),
     },
   ],
   owns: ['js/contrast-ratio.js#formatRatio', 'js/contrast-ratio.js#evaluate'],

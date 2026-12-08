@@ -40,6 +40,16 @@ diffInline('foo bar baz', 'foo qux baz') // → 「bar」と「qux」だけに�
 この oracle が確かめないこと：Intl.Segmenter がない環境の正規表現（Node には Intl.Segmenter がある。
 エンジンによる違いとして CLAUDE.md に記載）。同じ長さの最小の差分がいくつかあるとき、どれを選ぶか（決めて
 いない）。行の差分の上限（LINE_BUDGET）に届く大きさの入力（上限の働きは diffSequences の法則で確かめる）。
+
+gap check で残る変更（2026-12-08、全 10 件）。
+- Intl.Segmenter がない環境の正規表現（4 件）：Node では通らない、エンジンの違い。
+- INLINE_BUDGET を超える組（2 件）：その大きさの入力を 1 つ入れると、gap check が変異に許す作業量が数百倍になり、
+  止まらない変異の判定に 1 件数十分かかる。上限で打ち切る働きそのものは diffSequences の法則が確かめる。
+- middleSnake の最後の return null（1 件）：Myers の方法では d ≤ (n + m) / 2 で必ず前後が重なるので届かない。
+- 作業用の配列の端の大きさ（1 件）：d が両方の長さの和の半分に届いたときだけ触れ、そのときはどの経路も同じ長さ。
+  20 万件のランダムな組で、結果にも cost にも表れないことを確かめた。
+- 共通の末尾を先に除くかどうか（1 件）：同じ長さの最小の差分のうちどれを選ぶかが変わるだけ（決めていない）。
+- cost の数え方（1 件）：調べた対角線の数のモデルを持たない。
 */
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
