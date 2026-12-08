@@ -1,4 +1,4 @@
-// WCAG 2.x のコントラスト比の計算と判定（DOM を使わない。tests/contrast-ratio.spec.mjs で Node から単体テストする）。
+// WCAG 2.x のコントラスト比の計算と判定（DOM を使わない。tests/unit/contrast-ratio.test.mjs で Node の Vitest から単体テストする）。
 //
 // 色の書式の解釈はブラウザに任せる（js/contrast.js）。ここでは、ブラウザが sRGB に変換して書き出した
 // `color(srgb r g b / a)` または `rgb()` / `rgba()` を読み、8 ビットの sRGB にそろえてから計算する。

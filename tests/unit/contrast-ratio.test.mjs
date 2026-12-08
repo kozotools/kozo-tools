@@ -1,5 +1,5 @@
-// js/contrast-ratio.js の単体テスト（ブラウザを使わず Node で実行する）。
-import { test, expect } from '@playwright/test';
+// js/contrast-ratio.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+import { test, expect } from 'vitest';
 import {
   CRITERIA,
   contrastRatio,
@@ -12,7 +12,7 @@ import {
   summarize,
   toHex,
   toRGB8,
-} from '../js/contrast-ratio.js';
+} from '../../js/contrast-ratio.js';
 
 /** '#rrggbb' → 8 ビットの色 */
 const rgb = (hex) => ({

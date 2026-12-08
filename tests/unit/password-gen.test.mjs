@@ -1,5 +1,5 @@
-// js/password-gen.js の単体テスト（ブラウザを使わず Node で実行する）。
-import { test, expect } from '@playwright/test';
+// js/password-gen.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+import { test, expect } from 'vitest';
 import {
   AMBIGUOUS,
   CHARSETS,
@@ -10,7 +10,7 @@ import {
   parseSymbols,
   randomIndex,
   strengthLabel,
-} from '../js/password-gen.js';
+} from '../../js/password-gen.js';
 
 /** 決まった値を順に返す乱数（テスト用）。返した回数も数える。 */
 function sequence(values) {

@@ -40,7 +40,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Enter is left to native implicit form submission, which is IME-safe. Do not add Enter `keydown` handlers.
   - Empty input is handled by `required` + `pattern`. `aria-invalid`/`aria-describedby` are synced with `:user-invalid` (`js/field-feedback.js`).
 - `js/field-feedback.js`: Shared by every tool except DIFF KOZO. Syncs `aria-invalid`/`aria-describedby` with `:user-invalid`, plus an optional custom error (JSON syntax errors). A field whose value was set by script (never `:user-invalid`) shows its error while it has `data-show-error` and is invalid; CSS matches the same condition.
-- `js/json-format.js`: DOM-free JSON parser and serializer (unit-tested in Node by `tests/json-format.spec.mjs`). Not `JSON.parse`, because that would change the data:
+- `js/json-format.js`: DOM-free JSON parser and serializer (unit-tested in Node by `tests/unit/json-format.test.mjs`). Not `JSON.parse`, because that would change the data:
   - number literals are kept exactly as written (`12345678901234567890`, `1.50`, `1E5`);
   - duplicate keys are all kept, and reported;
   - objects are arrays of entries, so `__proto__` is plain data.
@@ -50,7 +50,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Nesting is capped at `MAX_DEPTH` (1000) and reported as a `JSONSyntaxError`, so no browser hits its own stack limit (whose error type differs: `RangeError` in Chromium, `InternalError` in Firefox).
   - Write invisible characters as escapes (`'\uFEFF'`, `'\u00A0'`), never literally.
 - `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline; ignored while an IME is composing). Changing an option re-renders the shown result from its kept parse tree (it never re-parses the input or moves focus). Any error is shown as an input error (`aria-invalid` + `aria-describedby` to the status) and cleared when the input changes. The copy button comes from `js/copy-button.js`.
-- `js/contrast-ratio.js`: DOM-free WCAG 2.x math (unit-tested in Node by `tests/contrast-ratio.spec.mjs`).
+- `js/contrast-ratio.js`: DOM-free WCAG 2.x math (unit-tested in Node by `tests/unit/contrast-ratio.test.mjs`).
   - Reads the browser's sRGB serialization (`color(srgb r g b / a)`, or legacy `rgb()`/`rgba()`; a missing `none` component counts as 0), clamps out-of-gamut values and rounds to 8 bits before computing.
   - Relative luminance uses the 0.04045 threshold. A translucent foreground is composited over the background with 8-bit channels and an 8-bit alpha (as painted), so engines that serialize 50% as `0.5` or `0.501961` agree.
   - The ratio is shown **truncated** to two decimals (4.499 → `4.49:1`), never rounded up into a pass. A tiny epsilon keeps exact thresholds from failing on floating-point error.
@@ -64,7 +64,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - There is no submit path: two text fields and no submit button block implicit submission, and Enter commits through `change`.
   - The preview is painted with the computed 8-bit colors via custom properties (`style.setProperty`), with `forced-color-adjust: none`. Pass/fail is shown with text and a decorative icon, not color alone.
 - `js/copy-button.js`: Shared copy button (JSON and password tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered). Whenever a tool replaces the target's value it calls `resetCopy(target)`, so a new value never looks copied while the clipboard still holds the old one.
-- `js/password-gen.js`: DOM-free password generator (unit-tested in Node by `tests/password-gen.spec.mjs`).
+- `js/password-gen.js`: DOM-free password generator (unit-tested in Node by `tests/unit/password-gen.test.mjs`).
   - Randomness comes only from `crypto.getRandomValues`, never `Math.random`.
   - Characters are picked by rejection sampling (`randomIndex`): 32-bit values at or above the largest multiple of n are redrawn, so there is no modulo bias.
   - "Each selected kind at least once" redraws the **whole** password until it holds every kind, so every valid password is equally likely (placing one of each kind and shuffling would not be).
@@ -77,7 +77,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Invalid symbol-list characters that are invisible or hard to tell apart (`\p{C}`, `\p{Z}`, `\p{M}`) are shown as `U+XXXX`.
   - The meter's `max`/`low`/`high`/`optimum` come from `STRENGTHS`, never from HTML.
   - Without `field-sizing: content`, the result textarea is sized to its content by script (and on width changes); it stays `resize: vertical`.
-- `js/text-diff.js`: DOM-free text diff (unit-tested in Node by `tests/text-diff.spec.mjs`).
+- `js/text-diff.js`: DOM-free text diff (unit-tested in Node by `tests/unit/text-diff.test.mjs`).
   - Lines split on `\n` only (textarea values are already normalized). A final newline does not add a line; a difference only there is reported separately (`finalNewlineDiffers`).
   - Line diff: Myers O(ND), linear-space middle snake, iterative (no recursion). Lines are interned to integers first.
   - Work is capped (`LINE_BUDGET`); past it, the remaining ranges become "delete all, insert all" (valid but not minimal, `exact: false`), so huge, very different inputs never hang the page.
@@ -133,27 +133,38 @@ The dev server is a test utility. If the cookie `kozo-test-sw-cache` holds a val
 
 ## Tests
 
-`package.json` exists only for development and testing (Playwright + jsQR); the site itself does not use it.
+`package.json` exists only for development and testing (Vitest for Node tests, Playwright + jsQR for browser tests); the site itself does not use it.
 
 ```bash
 npm install
 npx playwright install chromium
-npm test
+npm test            # test:unit, then test:e2e (extra args go to Playwright: npm test -- --grep foo)
+npm run test:unit   # Vitest, Node only (about 1 s)
+npm run test:e2e    # Playwright, Chromium (about 30 s)
 ```
+
+Vitest 4 (Vite 8) needs Node `^20.19.0 || >=22.12.0` (`engines` in `package.json`). `npm ci` / `npm install` from the lockfile work with npm 10.9, but adding or upgrading Vitest with npm 10.9 crashes (`Cannot read properties of null (reading 'edgesOut')`); use `npx npm@11 install -D -E <pkg>` for that.
+
+Two runners, split by whether a test needs a real browser:
+
+- **Vitest** (`tests/unit/*.test.mjs`, `vitest.unit.config.mjs`): anything that runs in Node without a DOM, i.e. the DOM-free computation modules and checks that only read files. Put new tests here whenever possible. Run it only through `npm run test:unit`: a bare `npx vitest` (or an editor extension) does not load this config and also collects the Playwright `*.spec.mjs` files, which fail outside Playwright.
+- **Playwright** (`tests/*.spec.mjs`, `playwright.config.mjs`): only what needs a real browser. jsdom/happy-dom cannot stand in for it, because these tests depend on the meta CSP and Trusted Types being enforced, the Service Worker and Cache API (offline use), `:user-invalid` and native form validation, the browser's CSS color parsing (`color-mix()` / `getComputedStyle`), canvas pixels and screenshots at a given DPR, the clipboard, forced colors, IME composition events, layout (`field-sizing`), Invoker Commands and screen reader announcements in live regions. Vitest Browser Mode would still drive the same Chromium through Playwright, without the context-level control (offline, routes, cookies, request log) these tests use.
+- Moving a large amount of data out of a page with `page.evaluate` is slow when it is an array of numbers (it is sent as JSON): send pixels as a base64 string (see `tests/helpers/qr.mjs`).
 
 - `tests/privacy.spec.mjs`: For every page: no cross-origin requests, no CSP violations and the exact CSP. Also that legacy tools are gone.
 - `tests/qr.spec.mjs`: QR round-trips decoded with jsQR (ASCII, Japanese, emoji and rare kanji), validation, overflow and dark mode. Also checks that:
   - input never reaches any request or storage;
   - dense codes decode from a screenshot of what is actually displayed, at DPR 1 and 2.
-- `tests/json-format.spec.mjs`: Unit tests of the JSON parser/serializer (runs in Node, no browser).
+- `tests/unit/json-format.test.mjs`: Unit tests of the JSON parser/serializer (Vitest).
 - `tests/json.spec.mjs`: JSON KOZO UI: formatting, options (re-render without re-parse), number preservation, duplicate-key warning, syntax error position and scrolling, clearing errors on edit, IME composition, required input, deep nesting, copy (native and fallback, accessible name), `autocomplete="off"` on every control, and that input never reaches any request, URL or storage.
-- `tests/contrast-ratio.spec.mjs`: Unit tests of the contrast math (runs in Node, no browser): luminance, known pairs, truncation, thresholds, parsing, clamping, compositing.
+- `tests/unit/contrast-ratio.test.mjs`: Unit tests of the contrast math (Vitest): luminance, known pairs, truncation, thresholds, parsing, clamping, compositing.
 - `tests/contrast.spec.mjs`: CONTRAST KOZO UI: default result, CSS color syntaxes, translucent and out-of-gamut colors, opaque-background and invalid-color errors (`:user-invalid`, `aria-invalid`/`aria-describedby`), rejected page-dependent values, picker sync, swap, announcements only on commit, `autocomplete="off"`, and that input never reaches any request, URL or storage.
-- `tests/password-gen.spec.mjs`: Unit tests of the password generator (runs in Node, no browser): rejection sampling, uniformity, "each kind", character sets, symbol parsing, exact counts and entropy.
+- `tests/unit/password-gen.test.mjs`: Unit tests of the password generator (Vitest): rejection sampling, uniformity, "each kind", character sets, symbol parsing, exact counts and entropy.
 - `tests/password.spec.mjs`: PASSWORD KOZO UI: generation on load/submit/option change, announcements, each kind and ambiguous exclusion, symbol list, length/symbol/kind errors, copy (native and fallback), `crypto.getRandomValues` only, `autocomplete="off"`, and that passwords never reach any request, URL or storage.
-- `tests/text-diff.spec.mjs`: Unit tests of the diff (runs in Node, no browser): minimality against an LCS on random inputs, the budget fallback, line splitting, final newline, ignoring whitespace, speed on large inputs, word-level changes (English and Japanese).
+- `tests/unit/text-diff.test.mjs`: Unit tests of the diff (Vitest): minimality against an LCS on random inputs, the budget fallback, line splitting, final newline, ignoring whitespace, speed on large inputs, word-level changes (English and Japanese).
 - `tests/diff.spec.mjs`: DIFF KOZO UI: navigation, side-by-side and one-column output, changed words, options (re-render from the snapshot without moving focus), ignoring whitespace, folding, identical texts and final newline, empty input, IME composition, large inputs, `autocomplete="off"`, and that input never reaches any request, URL or storage.
-- `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
+- `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version and cache cleanup.
+- `tests/unit/sw-version.test.mjs`: The precache list matches the shipped runtime files and `CACHE_NAME` matches their content hash (Vitest, reads files only).
 
 ## Modern Web Guidance
 

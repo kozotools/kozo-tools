@@ -1,6 +1,6 @@
-// js/json-format.js の単体テスト（ブラウザを使わず Node で実行する）。
-import { test, expect } from '@playwright/test';
-import { JSONSyntaxError, MAX_DEPTH, formatJSON, lineColumn } from '../js/json-format.js';
+// js/json-format.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+import { test, expect } from 'vitest';
+import { JSONSyntaxError, MAX_DEPTH, formatJSON, lineColumn } from '../../js/json-format.js';
 
 test('formats with two-space indent like JSON.stringify', () => {
   const value = { b: [1, { d: null, c: true }], a: 'あ', e: {}, f: [] };
