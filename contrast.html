@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>CONTRAST KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/contrast.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html" aria-current="page">CONTRAST KOZO</a></li>
+                <li><a href="diff.html">DIFF KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="contrast-heading">
+            <h2 id="contrast-heading">CONTRAST KOZO</h2>
+            <p class="lead">2 色のコントラスト比を計算し、WCAG 2.x の基準（AA / AAA）を満たすか判定します。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="contrast-form" class="contrast-form">
+                <p id="color-format" class="hint">#1a1a1a、rgb(26 26 26)、hsl()、oklch()、色の名前など、CSS の色の書き方で入力できます。</p>
+                <div class="color-fields">
+                    <div class="color-field">
+                        <label for="fg-text">文字色</label>
+                        <div class="color-field__row">
+                            <input id="fg-picker" type="color" value="#767676" autocomplete="off" aria-label="文字色のカラーピッカー">
+                            <input id="fg-text" type="text" value="#767676" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" autocomplete="off" required data-error="fg-error" aria-invalid="false" aria-describedby="color-format">
+                            <div id="fg-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text">文字色を入力してください。</span></div>
+                        </div>
+                    </div>
+                    <button id="color-swap" type="button" class="swap-button"><span aria-hidden="true">⇄</span> 入れ替える</button>
+                    <div class="color-field">
+                        <label for="bg-text">背景色</label>
+                        <div class="color-field__row">
+                            <input id="bg-picker" type="color" value="#ffffff" autocomplete="off" aria-label="背景色のカラーピッカー">
+                            <input id="bg-text" type="text" value="#ffffff" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" autocomplete="off" required data-error="bg-error" aria-invalid="false" aria-describedby="color-format">
+                            <div id="bg-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text">背景色を入力してください。</span></div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <section class="contrast-output" aria-labelledby="contrast-result-heading">
+                <h3 id="contrast-result-heading" class="visually-hidden">結果</h3>
+                <div class="contrast-score">
+                    <div class="contrast-preview" id="contrast-preview">
+                        <p class="contrast-preview__text">通常の文字の見本です。Aa 123</p>
+                        <p class="contrast-preview__large">大きな文字の見本 Aa</p>
+                        <p class="contrast-preview__ui"><span class="contrast-preview__shape"></span><span class="contrast-preview__box">枠線の見本</span></p>
+                    </div>
+                    <div class="contrast-ratio">
+                        <p class="contrast-ratio__label">コントラスト比</p>
+                        <p id="contrast-ratio" class="contrast-ratio__value">—</p>
+                        <p id="contrast-summary" class="contrast-ratio__summary"></p>
+                        <p id="contrast-colors" class="hint"></p>
+                    </div>
+                </div>
+                <table class="contrast-table">
+                    <caption>WCAG 2.x の判定</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">対象</th>
+                            <th scope="col">AA</th>
+                            <th scope="col">AAA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">通常の文字</th>
+                            <td><span class="verdict" data-criterion="text-aa">—</span> <span class="threshold">4.5:1 以上</span></td>
+                            <td><span class="verdict" data-criterion="text-aaa">—</span> <span class="threshold">7:1 以上</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">大きな文字</th>
+                            <td><span class="verdict" data-criterion="large-aa">—</span> <span class="threshold">3:1 以上</span></td>
+                            <td><span class="verdict" data-criterion="large-aaa">—</span> <span class="threshold">4.5:1 以上</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">UI 部品・図形</th>
+                            <td><span class="verdict" data-criterion="ui-aa">—</span> <span class="threshold">3:1 以上</span></td>
+                            <td><span class="threshold">基準なし</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <ul id="contrast-notes" class="contrast-notes hint">
+                    <li id="note-translucent" hidden>文字色が半透明なので、背景色に重ねた色で計算しています。</li>
+                    <li id="note-gamut" hidden>sRGB の範囲外の色は、範囲内に収めて計算しています。</li>
+                    <li>大きな文字: 24px（18pt）以上、または太字で約 18.7px（14pt）以上の文字。</li>
+                    <li>UI 部品・図形: ボタンや入力欄の枠線、アイコン、グラフなど、文字以外で見分ける必要があるもの。</li>
+                    <li>達成基準: 文字の AA は 1.4.3、AAA は 1.4.6、UI 部品・図形は 1.4.11。</li>
+                    <li>コントラスト比は小数第 2 位までで切り捨てて表示します。4.499:1 のように基準にわずかに届かない値は不適合です。</li>
+                </ul>
+            </section>
+            <p id="contrast-status" class="visually-hidden" role="status"></p>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>

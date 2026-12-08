@@ -38,7 +38,7 @@ test('shows the tool with navigation', async ({ page }) => {
 });
 
 test('every page links to the diff tool', async ({ page }) => {
-  for (const path of ['./', './json.html']) {
+  for (const path of ['./', './json.html', './contrast.html']) {
     await openApp(page, path);
     await expect(page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'DIFF KOZO' })).toHaveAttribute(
       'href',
