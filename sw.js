@@ -11,7 +11,7 @@
 //
 // 入力内容は URL に載らないため、キャッシュのキーに入ることはない。
 
-const CACHE_NAME = 'kozo-tools-app-cde7b50da4e5';
+const CACHE_NAME = 'kozo-tools-app-c498fcfd14b7';
 // このサイトの版ごとのキャッシュ名。同じオリジン（kozotools.github.io）の他サイトのキャッシュと区別する。
 const OWN_CACHE = /^kozo-tools-app-[0-9a-f]{12}$/;
 const PRECACHE_URLS = [

@@ -89,10 +89,10 @@ export function generatePassword(sets, length, { requireEach = false, fill = def
     if (!Number.isInteger(length) || length < 1) {
         throw new RangeError(`長さは 1 以上の整数にしてください: ${length}`);
     }
-    if (!sets.length) throw new RangeError('使う文字がありません');
     if (requireEach && length < sets.length) {
         throw new RangeError(`長さは文字の種類の数（${sets.length}）以上にしてください`);
     }
+    // 使う文字がない（sets が空）ときは、randomIndex(0) が RangeError を投げる。
     const alphabet = sets.flat();
     for (;;) {
         const chars = Array.from({ length }, () => alphabet[randomIndex(alphabet.length, fill)]);
@@ -140,7 +140,10 @@ export function countPasswords(sets, length, requireEach = false) {
 function log2BigInt(value) {
     const bits = value.toString(2).length;
     const shift = Math.max(0, bits - 53);
-    return shift + Math.log2(Number(value >> BigInt(shift)));
+    const log = shift + Math.log2(Number(value >> BigInt(shift)));
+    // 2^bits のすぐ下の数（各種類を含むときに多い）は、浮動小数点で bits に丸まることがある。
+    // 実際の log2 は bits 未満なので、切り捨てて bits にならないよう、bits のすぐ下の値にする。
+    return log < bits ? log : bits - 2 ** (Math.ceil(Math.log2(bits)) - 53);
 }
 
 /**
