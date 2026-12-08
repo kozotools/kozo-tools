@@ -80,7 +80,8 @@ function intern(lists, key) {
 export function diffSequences(a, b, budget) {
     const ops = new Uint8Array(a.length + b.length);
     let length = 0;
-    const max = Math.ceil((a.length + b.length) / 2) + 1;
+    // middleSnake は対角線 -d-1 〜 d+1（d ≤ 両方の長さの和の半分）を読み書きする。
+    const max = Math.ceil((a.length + b.length) / 2);
     const vf = new Int32Array(2 * max + 3);
     const vb = new Int32Array(2 * max + 3);
     const offset = max + 1;
@@ -92,48 +93,40 @@ export function diffSequences(a, b, budget) {
     };
 
     // 再帰の代わりにスタックで処理する（先頭側から順に出力するため、後で処理する範囲を先に積む）。
-    // 範囲 [aLo, aHi) × [bLo, bHi) の差分を出力する。
-    /** @type {(number[] | [number])[]} */
-    const stack = [[0, a.length, 0, b.length]];
+    // [aLo, aHi, bLo, bHi, tail]: 範囲 [aLo, aHi) × [bLo, bHi) の差分を出力し、続けて共通部分を tail 個出力する。
+    const stack = [[0, a.length, 0, b.length, 0]];
     while (stack.length) {
-        const item = stack.pop();
-        if (item.length === 1) {
-            emit(0, item[0]);
-            continue;
-        }
-        let [aLo, aHi, bLo, bHi] = item;
-        // 共通の先頭と末尾を除く。
-        let prefix = 0;
+        let [aLo, aHi, bLo, bHi, tail] = stack.pop();
+        // 共通の先頭と末尾を除く（末尾は tail に足して、範囲のあとに出力する）。
+        const start = aLo;
         while (aLo < aHi && bLo < bHi && a[aLo] === b[bLo]) {
             aLo += 1;
             bLo += 1;
-            prefix += 1;
         }
-        let suffix = 0;
+        emit(0, aLo - start);
+        const end = aHi;
         while (aLo < aHi && bLo < bHi && a[aHi - 1] === b[bHi - 1]) {
             aHi -= 1;
             bHi -= 1;
-            suffix += 1;
         }
-        if (prefix) emit(0, prefix);
-        if (suffix) stack.push([suffix]);
+        tail += end - aHi;
         if (aLo === aHi || bLo === bHi) {
             emit(1, aHi - aLo);
             emit(2, bHi - bLo);
+            emit(0, tail);
             continue;
         }
         const snake = state.cost <= budget ? middleSnake(a, aLo, aHi, b, bLo, bHi, vf, vb, offset, state, budget) : null;
-        if (!snake) {
+        if (snake === null) {
             // 上限を超えた: この範囲はまとめて削除して追加する。
             state.exact = false;
             emit(1, aHi - aLo);
             emit(2, bHi - bLo);
+            emit(0, tail);
             continue;
         }
         const [x0, y0, x1, y1] = snake;
-        stack.push([x1, aHi, y1, bHi]);
-        if (x1 > x0) stack.push([x1 - x0]);
-        stack.push([aLo, x0, bLo, y0]);
+        stack.push([x1, aHi, y1, bHi, tail], [aLo, x0, bLo, y0, x1 - x0]);
     }
     return { ops: ops.subarray(0, length), exact: state.exact, cost: state.cost };
 }
@@ -148,9 +141,10 @@ function middleSnake(a, aLo, aHi, b, bLo, bHi, vf, vb, offset, state, budget) {
     const m = bHi - bLo;
     const delta = n - m;
     const odd = (delta & 1) !== 0;
-    const half = Math.ceil((n + m) / 2);
     vf[offset + 1] = 0;
     vb[offset + 1] = 0;
+    const half = Math.ceil((n + m) / 2);
+    // 最短の経路は d ≤ half で前後が重なるので、ループを抜けることはない（抜けたら上限超えと同じに扱う）。
     for (let d = 0; d <= half; d += 1) {
         state.cost += 2 * d + 1;
         if (state.cost > budget) return null;
@@ -315,7 +309,8 @@ export function diffInline(before, after, options = {}) {
         // 変更のまとまり（共通部分にはさまれた削除と追加）。
         const runA = [];
         const runB = [];
-        for (; index < ops.length && ops[index] !== 0; index += 1) {
+        // ops の外は undefined なので、> 0 が末尾でも止まる。
+        for (; ops[index] > 0; index += 1) {
             if (ops[index] === 1) runA.push(i++);
             else runB.push(j++);
         }
@@ -330,7 +325,8 @@ export function diffInline(before, after, options = {}) {
     }
     // 比べた部分（空白を無視するときは空白以外）のうち、共通部分の割合。
     const total = keysA.join('').length + keysB.join('').length;
-    if (total > 0 && shared / total < INLINE_MIN_SHARED) return null;
+    // 比べた部分がない（0 / 0 は NaN）ときは、この比較が false になり、行の中の差分を返す。
+    if (shared / total < INLINE_MIN_SHARED) return null;
     return { before: toParts(ta, changedA), after: toParts(tb, changedB) };
 }
 
