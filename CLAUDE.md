@@ -62,14 +62,20 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Results update on every `input` (text or `<input type="color">`, kept in sync), but are announced through one visually hidden `role="status"` only on `change` (commit) and swap, 500 ms later so they don't talk over focus changes. Any `input` cancels a pending announcement. On an error, the committed field's error is announced first.
   - There is no submit path: two text fields and no submit button block implicit submission, and Enter commits through `change`.
   - The preview is painted with the computed 8-bit colors via custom properties (`style.setProperty`), with `forced-color-adjust: none`. Pass/fail is shown with text and a decorative icon, not color alone.
-- `js/copy-button.js`: Shared copy button (JSON and password tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered).
+- `js/copy-button.js`: Shared copy button (JSON and password tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered). Whenever a tool replaces the target's value it calls `resetCopy(target)`, so a new value never looks copied while the clipboard still holds the old one.
 - `js/password-gen.js`: DOM-free password generator (unit-tested in Node by `tests/password-gen.spec.mjs`).
   - Randomness comes only from `crypto.getRandomValues`, never `Math.random`.
   - Characters are picked by rejection sampling (`randomIndex`): 32-bit values at or above the largest multiple of n are redrawn, so there is no modulo bias.
   - "Each selected kind at least once" redraws the **whole** password until it holds every kind, so every valid password is equally likely (placing one of each kind and shuffling would not be).
   - Kinds: A–Z, a–z, 0–9 and the 32 ASCII symbols. The symbol list is editable (ASCII symbols only). "Exclude ambiguous" removes `0Oo1lI` from letters and digits only.
   - Strength is the exact entropy `log2(number of possible passwords)` (inclusion-exclusion with BigInt for "each kind"), floored. Labels: <50 弱い, 50 普通, 80 強い, 128 とても強い.
-- `js/password.js`: PASSWORD KOZO UI. Generates one password on load (not announced), on submit and on each option `change`. Invalid settings (length outside 4–128, bad symbol list, no kind selected) clear the password; field errors follow `:user-invalid` via `js/field-feedback.js`, the "no kind" error is shown at once on the fieldset. Each generation is announced (length and strength, never the password) through a visually hidden `role="status"`.
+- `js/password.js`: PASSWORD KOZO UI.
+  - Generates one password on load (not announced), on submit and on each option `change`.
+  - Invalid settings (length outside 4–128, bad symbol list, no kind selected) clear the password. Field errors follow `:user-invalid` via `js/field-feedback.js`. The "no kind" error is shown at once, and the fieldset's `aria-describedby` points to it only while it is shown (a hidden element referenced by `aria-describedby` is still read).
+  - Each generation is announced (length and strength, never the password) through a visually hidden `role="status"`, and so is the first error after an option change (focus stays on the control, whose `aria-invalid` change is rarely read). A repeated message gets a trailing NBSP so VoiceOver reads it again.
+  - Invalid symbol-list characters that are invisible or hard to tell apart (`\p{C}`, `\p{Z}`, `\p{M}`) are shown as `U+XXXX`.
+  - The meter's `max`/`low`/`high`/`optimum` come from `STRENGTHS`, never from HTML.
+  - Without `field-sizing: content`, the result textarea is sized to its content by script (and on width changes); it stays `resize: vertical`.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.

@@ -2,7 +2,7 @@
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { JSONSyntaxError, lineColumn, parseJSON, stringifyNode } from './json-format.js';
 import { bindFieldFeedback } from './field-feedback.js';
-import './copy-button.js';
+import { resetCopy } from './copy-button.js';
 import './sw-register.js';
 
 const INDENTS = { 2: '  ', 4: '    ', tab: '\t', none: '' };
@@ -38,6 +38,7 @@ function showStatus(message, state) {
 }
 
 function clearOutput() {
+    resetCopy(result);
     shown = null;
     resultBox.hidden = true;
     result.value = '';
@@ -85,6 +86,7 @@ function render() {
         indent: INDENTS[indentSelect.value] ?? INDENTS[2],
         sortKeys: sortCheckbox.checked,
     });
+    resetCopy(result);
     result.value = output;
     resultBox.hidden = false;
     const done = sortCheckbox.checked ? MESSAGES.successSorted : MESSAGES.success;

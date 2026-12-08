@@ -52,14 +52,15 @@ test('randomIndex rejects invalid ranges', () => {
 });
 
 test('randomIndex is roughly uniform with crypto.getRandomValues', () => {
-  // カイ二乗検定（自由度 93、有意水準 0.0001 の臨界値 ≈ 151）。
+  // カイ二乗検定（自由度 93）。正しいコードでも偶然に落ちないよう、有意水準を約 1e-9 にする（臨界値 ≈ 200）。
+  // 大きな偏り（範囲の誤りなど）を見つけるためのもの。剰余による偏りは上の決まった値のテストで確かめる。
   const n = 94;
   const draws = 94_000;
   const counts = new Array(n).fill(0);
   for (let i = 0; i < draws; i += 1) counts[randomIndex(n)] += 1;
   const expected = draws / n;
   const chi2 = counts.reduce((sum, c) => sum + (c - expected) ** 2 / expected, 0);
-  expect(chi2).toBeLessThan(151);
+  expect(chi2).toBeLessThan(200);
 });
 
 test('buildCharsets picks the selected kinds and can exclude ambiguous characters', () => {
