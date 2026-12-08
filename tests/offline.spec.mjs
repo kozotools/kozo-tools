@@ -60,6 +60,26 @@ test('the JSON tool works offline after visiting any page', async ({ page, conte
   await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
 });
 
+test('the contrast tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./contrast.html', './contrast.html?x=1', './contrast']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('CONTRAST KOZO - Kozo Tools');
+  }
+  await page.locator('#fg-text').fill('#000');
+  await expect(page.locator('#contrast-ratio')).toHaveText('21.00:1');
+});
+
+test('the contrast page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './contrast.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('the password tool works offline after visiting any page', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);

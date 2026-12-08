@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site hosted on GitHub Pages (`https://kozotools.github.io/kozo-tools/`). Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. The site has no build step and no backend.
 
-Currently it provides three tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`) and the password generator (PASSWORD KOZO, `password.html`). More tools (a color contrast checker, a text diff checker, ...) are planned.
+Currently it provides four tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`) and the password generator (PASSWORD KOZO, `password.html`). More tools (a text diff checker, ...) are planned.
 
 Design: follow the original site's look; keep pages simple and minimal, with as little explanatory text as possible.
 
@@ -28,16 +28,17 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 ## Architecture
 
-- One HTML file per tool at the repository root (`index.html`, `json.html`, `password.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
+- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
 - `index.html`: QR KOZO. Loads `css/site.css` and the `js/main.js` module.
 - `json.html`: JSON KOZO. Loads `css/site.css` and the `js/json.js` module.
+- `contrast.html`: CONTRAST KOZO. Loads `css/site.css` and the `js/contrast.js` module.
 - `password.html`: PASSWORD KOZO. Loads `css/site.css` and the `js/password.js` module.
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
   - Each module is a whole number of device pixels and the CSS size follows from that (at least 250px), so dense codes stay scannable on screen.
   - Enter is left to native implicit form submission, which is IME-safe. Do not add Enter `keydown` handlers.
   - Empty input is handled by `required` + `pattern`. `aria-invalid`/`aria-describedby` are synced with `:user-invalid` (`js/field-feedback.js`).
-- `js/field-feedback.js`: Shared by all tools. Syncs `aria-invalid`/`aria-describedby` with `:user-invalid`, plus an optional custom error (JSON syntax errors).
+- `js/field-feedback.js`: Shared by all tools. Syncs `aria-invalid`/`aria-describedby` with `:user-invalid`, plus an optional custom error (JSON syntax errors). A field whose value was set by script (never `:user-invalid`) shows its error while it has `data-show-error` and is invalid; CSS matches the same condition.
 - `js/json-format.js`: DOM-free JSON parser and serializer (unit-tested in Node by `tests/json-format.spec.mjs`). Not `JSON.parse`, because that would change the data:
   - number literals are kept exactly as written (`12345678901234567890`, `1.50`, `1E5`);
   - duplicate keys are all kept, and reported;
@@ -48,6 +49,19 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Nesting is capped at `MAX_DEPTH` (1000) and reported as a `JSONSyntaxError`, so no browser hits its own stack limit (whose error type differs: `RangeError` in Chromium, `InternalError` in Firefox).
   - Write invisible characters as escapes (`'\uFEFF'`, `'\u00A0'`), never literally.
 - `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline; ignored while an IME is composing). Changing an option re-renders the shown result from its kept parse tree (it never re-parses the input or moves focus). Any error is shown as an input error (`aria-invalid` + `aria-describedby` to the status) and cleared when the input changes. The copy button comes from `js/copy-button.js`.
+- `js/contrast-ratio.js`: DOM-free WCAG 2.x math (unit-tested in Node by `tests/contrast-ratio.spec.mjs`).
+  - Reads the browser's sRGB serialization (`color(srgb r g b / a)`, or legacy `rgb()`/`rgba()`; a missing `none` component counts as 0), clamps out-of-gamut values and rounds to 8 bits before computing.
+  - Relative luminance uses the 0.04045 threshold. A translucent foreground is composited over the background with 8-bit channels and an 8-bit alpha (as painted), so engines that serialize 50% as `0.5` or `0.501961` agree.
+  - The ratio is shown **truncated** to two decimals (4.499 → `4.49:1`), never rounded up into a pass. A tiny epsilon keeps exact thresholds from failing on floating-point error.
+  - Criteria: text AA 4.5 / AAA 7 (SC 1.4.3 / 1.4.6), large text AA 3 / AAA 4.5, UI components and graphics AA 3 (SC 1.4.11, no AAA).
+- `js/contrast.js`: CONTRAST KOZO UI.
+  - Any CSS color the browser understands is accepted: it is set on hidden probe elements through the CSSOM (not blocked by CSP), then converted with `color-mix(in srgb, X, X)` and read back from `getComputedStyle`. Never parse colors with a canvas readback: Safari/Firefox/Brave fingerprinting protection adds noise to it.
+  - The probes set `forced-color-adjust: none`; otherwise forced colors mode turns every color into `CanvasText`.
+  - Only colors fixed by the input itself are accepted. Rejected: CSS-wide keywords, and (after decoding CSS escapes, so `v\61 r(` is caught) `var()`, `env()`, `attr()`, `if()`, `light-dark()`, `currentcolor`, system colors and `-webkit-`/`-moz-`/`-internal-` keywords. As a backstop the color is resolved in two probes with different inherited `color` and `color-scheme`, and rejected if the results differ. The color-mix argument is the probe's re-serialized specified value, never the raw input.
+  - The background must be opaque (custom validity). A fully empty field uses `required`; whitespace-only and other errors use `setCustomValidity`. Errors follow `:user-invalid` via `js/field-feedback.js`; after a swap, fields get `data-show-error` so a moved-in error is shown.
+  - Results update on every `input` (text or `<input type="color">`, kept in sync), but are announced through one visually hidden `role="status"` only on `change` (commit) and swap, 500 ms later so they don't talk over focus changes. Any `input` cancels a pending announcement. On an error, the committed field's error is announced first.
+  - There is no submit path: two text fields and no submit button block implicit submission, and Enter commits through `change`.
+  - The preview is painted with the computed 8-bit colors via custom properties (`style.setProperty`), with `forced-color-adjust: none`. Pass/fail is shown with text and a decorative icon, not color alone.
 - `js/copy-button.js`: Shared copy button (JSON and password tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered).
 - `js/password-gen.js`: DOM-free password generator (unit-tested in Node by `tests/password-gen.spec.mjs`).
   - Randomness comes only from `crypto.getRandomValues`, never `Math.random`.
@@ -60,7 +74,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./password.html`, `./password`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
   - Answers subresource requests from the cache only when the requesting client is one of its `PAGES`. A page it does not know (e.g. a tool added by a later deploy, before the new SW takes over) gets every file from the network, so it never mixes new HTML with old CSS/JS.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
@@ -113,6 +127,8 @@ npm test
   - dense codes decode from a screenshot of what is actually displayed, at DPR 1 and 2.
 - `tests/json-format.spec.mjs`: Unit tests of the JSON parser/serializer (runs in Node, no browser).
 - `tests/json.spec.mjs`: JSON KOZO UI: formatting, options (re-render without re-parse), number preservation, duplicate-key warning, syntax error position and scrolling, clearing errors on edit, IME composition, required input, deep nesting, copy (native and fallback, accessible name), `autocomplete="off"` on every control, and that input never reaches any request, URL or storage.
+- `tests/contrast-ratio.spec.mjs`: Unit tests of the contrast math (runs in Node, no browser): luminance, known pairs, truncation, thresholds, parsing, clamping, compositing.
+- `tests/contrast.spec.mjs`: CONTRAST KOZO UI: default result, CSS color syntaxes, translucent and out-of-gamut colors, opaque-background and invalid-color errors (`:user-invalid`, `aria-invalid`/`aria-describedby`), rejected page-dependent values, picker sync, swap, announcements only on commit, `autocomplete="off"`, and that input never reaches any request, URL or storage.
 - `tests/password-gen.spec.mjs`: Unit tests of the password generator (runs in Node, no browser): rejection sampling, uniformity, "each kind", character sets, symbol parsing, exact counts and entropy.
 - `tests/password.spec.mjs`: PASSWORD KOZO UI: generation on load/submit/option change, announcements, each kind and ambiguous exclusion, symbol list, length/symbol/kind errors, copy (native and fallback), `crypto.getRandomValues` only, `autocomplete="off"`, and that passwords never reach any request, URL or storage.
 - `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version, cache cleanup, the precache list and the content-hash cache name.
