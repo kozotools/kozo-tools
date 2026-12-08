@@ -6,6 +6,7 @@
 ```ts
 parseJSON(text) // → 受理するのは JSON.parse が受理する JSON だけ（先頭の BOM 1 個は読み飛ばす、入れ子は 1000 段まで）
 parseJSON(text) // → それ以外は JSONSyntaxError（index は 0 以上 text.length 以下）
+parseJSON('{"a":1') // → index は JSON として読めなくなる最初の位置（ここでは末尾の 6）以下。開いたままの { を指す 0 でもよい
 stringifyNode(parseJSON('[1.50, 1E5, 12345678901234567890]').root, { indent: '' }) // → '[1.50,1E5,12345678901234567890]'
 stringifyNode(parseJSON('{"b":1,"a":2,"b":3}').root, { sortKeys: true }) // → a, b(1), b(3) の順。重複も全部残る
 parseJSON('{"a":1,"a":2}').duplicateKeys // → ['a']：同じオブジェクトの中で 2 回以上出たキー
@@ -23,7 +24,7 @@ JSON.parse → JSON.stringify で整形すると、`1.50` は `1.5` に、`12345
 エスケープ、レイアウトは JSON.stringify(value, null, indent) と同じ、sortKeys は再帰的で安定）、
 エラー位置の行と列（行は \n で区切り、列はコードポイントで数える）である。
 
-法則は 4 つ。
+法則は 5 つ。
 - 受理の一致：どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を
   JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、
   その index は入力の範囲内にある。根拠は CLAUDE.md（JSON KOZO の節）と json-format.js の BOM の注記。
@@ -34,14 +35,24 @@ JSON.parse → JSON.stringify で整形すると、`1.50` は `1.5` に、`12345
 - 重複キーの報告：duplicateKeys は、どこかのオブジェクトの中で 2 回以上出たキーの集合と一致する。
 - 行と列：どの文字列と位置についても、行は位置より前の \n の数 + 1、列はその行の先頭から位置までの
   コードポイントの数 + 1（位置がサロゲートペアの間なら前半を 1 文字と数える）。
+- エラー位置：JSON.parse が受理しない文字列について、JSONSyntaxError の index は、JSON として読めなく
+  なる最初の文字の位置（その手前までは、何かを書き足せば正しい JSON になる）より後ろを指さない。
+  画面はこの位置を選択してスクロールするので、後ろにずれると、壊れた箇所が見えない場所を示してしまう。
+  手前を指すのは許される（閉じていない { や " はその開き位置を、末尾のカンマはカンマを指す）。
+  Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。
 
 oracle は文書の木（数値は符号・整数部・小数部・指数部の書き方ごと）と書き方（空白、エスケープの
 種類、BOM、外側の配列の段数）を生成し、それを文字列にして解析させる。受理の法則では、さらに 1 文字の
 削除・挿入・置換を加えて、壊れた JSON に近い入力を作る。モデルは JSON.parse（V8 の実装で、
 本番コードとは独立）と、木から直接書き出す単純な規則で答えを出す。
 
-この oracle が確かめないこと：エラーメッセージの文面と、エラー位置が「どこを指すか」（範囲内である
-ことだけを確かめる）。どちらも文書化された約束がない。\r だけの改行は行として数えない
+「読めなくなる最初の位置」は、接頭辞を JSON.parse に渡し、失敗が入力の終わりで起きたか
+（"Unexpected end of JSON input"、または "at position N" の N が接頭辞の長さ）で、二分探索して求める。
+V8 のエラーメッセージの書き方に頼るので、Node を上げたときにメッセージが変わると、この oracle は
+誤って失敗する（黙って通ることはない）。
+
+この oracle が確かめないこと：エラーメッセージの文面（文書化された約束がない）。入れ子の上限を
+越えたときの位置は範囲内であることだけ（JSON.parse には上限がないため）。\r だけの改行は行として数えない
 （textarea は改行を \n にそろえるため）。
 */
 import fc from 'fast-check';
@@ -327,7 +338,7 @@ oracleProperty({
       'どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、その index は 0 以上 入力の長さ以下の整数で\u3042る。',
     authority:
       'CLAUDE.md「js/json-format.js」の節（Syntax errors are JSONSyntaxError with an index / Nesting is capped at MAX_DEPTH (1000) and reported as a JSONSyntaxError）と、js/json-format.js の parseDocument の注記（先頭の BOM は読み飛ばす）。',
-    limits: 'エラーメッセージの文面と、index が指す位置そのものは確かめない（文書化された約束がない）。編集は 1 文字だけ。',
+    limits: 'エラーメッセージの文面は確かめない（文書化された約束がない）。index がどこを指すかは法則「error position」が受け持つ。編集は 1 文字だけ。',
   },
   histories: {
     arbitrary: inputHistoryArb,
@@ -381,6 +392,103 @@ oracleProperty({
       difference: 'outside the input',
       history: { constructed: 'leading comma' },
       corrupt: (trace, plan) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: plan.input.length + 1 } } : o)),
+    },
+  ],
+  owns: ['js/json-format.js#parseJSON'],
+});
+
+// ---- 法則 5：エラー位置 ------------------------------------------------------
+
+/** 接頭辞が、何かを書き足せば正しい JSON になるか（V8 の JSON.parse が入力の終わりで失敗したか）。 */
+function isViablePrefix(prefix: string) {
+  try {
+    JSON.parse(prefix);
+    return true;
+  } catch (error) {
+    const message = String((error as Error).message);
+    if (message === 'Unexpected end of JSON input') return true;
+    const at = / at position (\d+)/.exec(message);
+    return at !== null && Number(at[1]) === prefix.length;
+  }
+}
+
+/** JSON として読めなくなる最初の文字の位置（全体が読める接頭辞なら入力の長さ）。先頭の BOM 1 個は読み飛ばす。 */
+function firstUnreadable(input: string) {
+  const bom = input.startsWith('﻿') ? 1 : 0;
+  const body = input.slice(bom);
+  if (isViablePrefix(body)) return input.length;
+  // 読める接頭辞の最長の長さを二分探索する（読める接頭辞の接頭辞は読める）。
+  let low = 0;
+  let high = body.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (isViablePrefix(body.slice(0, mid))) low = mid;
+    else high = mid - 1;
+  }
+  return bom + low;
+}
+
+oracleProperty({
+  id: 'json-format/error-position',
+  law: {
+    statement:
+      'JSON.parse が受理しない（先頭の BOM 1 個を除いて）どの文字列についても、parseJSON が投げる JSONSyntaxError の index は、JSON として読めなくなる最初の文字の位置以下である。それより手前（開いたままの括弧や引用符、末尾のカンマなど）を指すのは許される。',
+    authority:
+      'Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。CLAUDE.md「js/json-format.js」の節（the UI shows line/column, selects the spot and scrolls to it）。',
+    limits:
+      '入れ子の上限だけで拒まれる入力（JSON.parse は受理する）は対象外で、範囲内であることは法則「accepts exactly JSON」が確かめる。「読めなくなる位置」は V8 のエラーメッセージから求めるので、その書き方が変わると誤って失敗する。',
+  },
+  histories: {
+    arbitrary: inputHistoryArb,
+    runs: 150,
+    fixedSeeds: [1],
+    states: ['rejected by JSON.parse', 'points before the unreadable character', 'unreadable at the end'],
+    constructed: [
+      { name: 'leading comma', enters: ['rejected by JSON.parse'], build: (g): InputHistory => ({ ...g, edit: { kind: 'insert', at: 0, ch: ',' } }) },
+      {
+        name: 'unclosed object',
+        enters: ['rejected by JSON.parse', 'points before the unreadable character', 'unreadable at the end'],
+        build: (g): InputHistory => {
+          const h: InputHistory = { ...g, bom: false, nest: 0, doc: { t: 'obj', entries: [{ k: 'a', v: g.doc }] }, edit: { kind: 'none', at: 0, ch: '}' } };
+          return { ...h, edit: { kind: 'delete', at: writeInput(h).lastIndexOf('}'), ch: '}' } };
+        },
+      },
+    ],
+  },
+  resolve: (history): InputPlan => ({ input: applyEdit(writeInput(history), history.edit), history }),
+  model: (plan) => {
+    const { accepted, depth } = expectAccepted(plan.input);
+    // 入れ子の上限だけで拒まれる入力（JSON.parse は受理）は、この法則の対象外。
+    const judged = !accepted && depth === -1;
+    return { judged, limit: judged ? firstUnreadable(plan.input) : plan.input.length };
+  },
+  reached: (plan, trace, expected) => {
+    if (!expected.judged) return [];
+    const states = ['rejected by JSON.parse'];
+    if (expected.limit === plan.input.length) states.push('unreadable at the end');
+    const outcome = outcomeOf(trace);
+    if (outcome?.kind === 'error' && typeof outcome.index === 'number' && outcome.index < expected.limit) states.push('points before the unreadable character');
+    return states;
+  },
+  driver: (plan, observe) => {
+    observe('result', runProduction(plan.input, '', false));
+  },
+  check: (plan, observations, expected): Verdict => {
+    if (!expected.judged) return pass;
+    const outcome = outcomeOf(observations);
+    if (!outcome || outcome.kind !== 'error') return violation('result', 'parseJSON accepted text that JSON.parse rejects', 'error position', { actual: outcome, expected: 'JSONSyntaxError' });
+    if (typeof outcome.index !== 'number' || !(outcome.index <= expected.limit)) {
+      return violation('result', 'the error index points past the first unreadable character', 'error position', { actual: outcome.index, expected: `0..${expected.limit} of ${plan.input.length}` });
+    }
+    return pass;
+  },
+  calibrations: [
+    {
+      name: 'points at the end of the input',
+      law: 'error position',
+      difference: 'past the first unreadable character',
+      history: { constructed: 'leading comma' },
+      corrupt: (trace, plan) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: plan.input.length } } : o)),
     },
   ],
   owns: ['js/json-format.js#parseJSON'],
