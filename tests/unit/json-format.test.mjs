@@ -1,6 +1,12 @@
 // js/json-format.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 import { test, expect } from 'vitest';
-import { JSONSyntaxError, MAX_DEPTH, formatJSON, lineColumn } from '../../js/json-format.js';
+import { JSONSyntaxError, MAX_DEPTH, lineColumn, parseJSON, stringifyNode } from '../../js/json-format.js';
+
+/** 画面と同じ順に解析して書き出す（既定は 2 空白のインデント、並べ替えなし）。 */
+function formatJSON(text, { indent = '  ', sortKeys = false } = {}) {
+  const { root, duplicateKeys } = parseJSON(text);
+  return { output: stringifyNode(root, { indent, sortKeys }), duplicateKeys };
+}
 
 test('formats with two-space indent like JSON.stringify', () => {
   const value = { b: [1, { d: null, c: true }], a: 'あ', e: {}, f: [] };
@@ -51,6 +57,7 @@ const ERRORS = [
   ['"a\tb"', 2, 'タブ'],
   ['"\\x"', 1, '使えないエスケープ'],
   ['"\\u12"', 1, '16 進数 4 桁'],
+  ['["\\u12', 1, '文字列が閉じられていません'],
   ['01', 1, '数値の書き方'],
   ['1.', 1, '数値の書き方'],
   ['NaN', 0, '予期しない「N」'],

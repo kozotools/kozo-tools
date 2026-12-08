@@ -64,11 +64,15 @@ function clamp(value) {
 }
 
 /**
- * sRGB の範囲外の色か（範囲内に収めて計算する）。8 ビットに丸めると変わらない程度の誤差は範囲内とみなす。
+ * sRGB の範囲外の色か（範囲内に収めて計算する）。8 ビットに丸めた値が 0〜255 に収まる誤差は範囲内とみなす
+ * （1 + 0.5/255 は 256 に丸まるので範囲外、−0.5/255 は 0 に丸まるので範囲内）。
  * @param {SRGBColor} color
  */
 export function isOutOfGamut(color) {
-    return [color.r, color.g, color.b].some((v) => v < -0.5 / 255 || v > 1 + 0.5 / 255);
+    return [color.r, color.g, color.b].some((v) => {
+        const value = Math.round(v * 255);
+        return value < 0 || value > 255;
+    });
 }
 
 /**
@@ -113,9 +117,10 @@ export function toHex({ r, g, b }) {
  * @returns {number} 0（黒）〜 1（白）
  */
 export function relativeLuminance({ r, g, b }) {
+    // しきい値 0.04045 は 8 ビットで 10.31…（0.04045 × 255）なので、8 ビットの値では 10 以下と同じ。
     const linear = (value) => {
         const c = value / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        return value <= 10 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     };
     return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }

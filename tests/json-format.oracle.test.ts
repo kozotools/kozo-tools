@@ -6,7 +6,9 @@
 ```ts
 parseJSON(text) // → 受理するのは JSON.parse が受理する JSON だけ（先頭の BOM 1 個は読み飛ばす、入れ子は 1000 段まで）
 parseJSON(text) // → それ以外は JSONSyntaxError（index は 0 以上 text.length 以下）
-parseJSON('{"a":1') // → index は JSON として読めなくなる最初の位置（ここでは末尾の 6）以下。開いたままの { を指す 0 でもよい
+parseJSON('{"a":1') // → index は JSON として読めなくなる最初の位置以下。途中で終わるので、開いたままの { の 0
+parseJSON('[1,]') // → index は末尾のカンマの 2
+parseJSON('[1 x]').message // → index 3 の文字を「x」と名指しする（改行、タブ、制御文字 U+XXXX、空白文字 U+XXXX も同じ）
 stringifyNode(parseJSON('[1.50, 1E5, 12345678901234567890]').root, { indent: '' }) // → '[1.50,1E5,12345678901234567890]'
 stringifyNode(parseJSON('{"b":1,"a":2,"b":3}').root, { sortKeys: true }) // → a, b(1), b(3) の順。重複も全部残る
 parseJSON('{"a":1,"a":2}').duplicateKeys // → ['a']：同じオブジェクトの中で 2 回以上出たキー
@@ -24,7 +26,7 @@ JSON.parse → JSON.stringify で整形すると、`1.50` は `1.5` に、`12345
 エスケープ、レイアウトは JSON.stringify(value, null, indent) と同じ、sortKeys は再帰的で安定）、
 エラー位置の行と列（行は \n で区切り、列はコードポイントで数える）である。
 
-法則は 5 つ。
+法則は 6 つ。
 - 受理の一致：どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を
   JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、
   その index は入力の範囲内にある。根拠は CLAUDE.md（JSON KOZO の節）と json-format.js の BOM の注記。
@@ -38,8 +40,15 @@ JSON.parse → JSON.stringify で整形すると、`1.50` は `1.5` に、`12345
 - エラー位置：JSON.parse が受理しない文字列について、JSONSyntaxError の index は、JSON として読めなく
   なる最初の文字の位置（その手前までは、何かを書き足せば正しい JSON になる）より後ろを指さない。
   画面はこの位置を選択してスクロールするので、後ろにずれると、壊れた箇所が見えない場所を示してしまう。
-  手前を指すのは許される（閉じていない { や " はその開き位置を、末尾のカンマはカンマを指す）。
+  入力が途中で終わる（最後の数値やリテラルが書きかけではない）ときは、いちばん内側の開いたままの { [ "
+  （\u12 のようにエスケープの途中で終わる文字列も含む）の位置を、閉じ括弧の直前がカンマならそのカンマを指す。
+  ほかの壊れ方（書きかけの数値、使えないエスケープなど）では、読めなくなる文字より手前を指すのは許される。
   Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。
+  Decision by hiz8 (GitHub hiz8), 2026-12-08: 閉じていない構造はその開き位置を、末尾のカンマはそのカンマを指す。
+- 名指しする文字：メッセージが名指しする文字は index の位置の文字で、「x」（コードポイント 1 つ）、改行、タブ、
+  制御文字 U+XXXX、空白文字 U+XXXX のどれかの形で書く。index が読めなくなる最初の文字を指すときは、
+  シングルクォートと数値に続く数値の文字を除いて、必ずその文字を名指しする。
+  Decision by hiz8 (GitHub hiz8), 2026-12-08: 予期しない文字を「x」、改行、U+XXXX の形で名指しする。
 
 oracle は文書の木（数値は符号・整数部・小数部・指数部の書き方ごと）と書き方（空白、エスケープの
 種類、BOM、外側の配列の段数）を生成し、それを文字列にして解析させる。受理の法則では、さらに 1 文字の
@@ -51,17 +60,18 @@ oracle は文書の木（数値は符号・整数部・小数部・指数部の�
 V8 のエラーメッセージの書き方に頼るので、Node を上げたときにメッセージが変わると、この oracle は
 誤って失敗する（黙って通ることはない）。
 
-この oracle が確かめないこと：エラーメッセージの文面（文書化された約束がない）。入れ子の上限を
-越えたときの位置は範囲内であることだけ（JSON.parse には上限がないため）。\r だけの改行は行として数えない
+この oracle が確かめないこと：エラーメッセージの、名指しする文字のほかの文面。入れ子の上限を越えたときの
+位置は範囲内であることだけ（JSON.parse には上限がないため）。\r だけの改行は行として数えない
 （textarea は改行を \n にそろえるため）。
 
-gap check で残る変更（2026-12-08、npm run test:oracles、全 81 件）。どれも決まっていない約束か、エンジンの違いで、
-説明で閉じたものではない。
-- エラーメッセージの文面と、法則が許す範囲で位置を手前に変える変更（約 75 件）：文面と「閉じていない構造は
-  開き位置、末尾のカンマはそのカンマを指す」を約束にするかは、hiz8 さんの判断待ち（PR 6 のレビュー 4）。
-- キーの比較関数（5 件）：V8 の並べ替えでは 1 と 0 の違いが表れない（CLAUDE.md、PR 6 のレビュー 7 で
-  比較関数をなくす案を検討中）。
-- stringifyNode の既定値（1 件）：画面は常に indent と sortKeys を渡す（PR 6 のレビュー 8）。
+gap check で残る変更（2026-12-08、npm run test:oracles、全 16 件）。どれも法則が約束していない文面か位置で、
+法則を足さない限り区別できない。
+- シングルクォートへの助言（5 件）：「文字列はダブルクォート（"）で囲んでください」「キーはダブルクォート…」を
+  出さず、「予期しない「'」」と名指しする変更。
+- 何が必要だったかを言う文面（9 件）：「キーがありません」「カンマ（,）か } が必要です」「数値の書き方が
+  正しくありません」を、同じ位置の同じ文字を名指しする別の文に変える変更や、使えないエスケープの書き方。
+- 読めなくなる文字より手前の位置（2 件）：{a:1} や {"a" 1} を、開き位置 0 の「{ が閉じられていません」に変える変更。
+  途中で終わらない入力では、読めなくなる文字以下のどこを指してもよいため。
 */
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
@@ -153,7 +163,7 @@ const docHistoryArb: fc.Arbitrary<DocHistory> = fc.record({
 
 // 受理の法則用：1 文字の編集か、途中で切る（貼り付けが途中で切れる）編集を加える。外側の配列はふだんは浅く
 // （編集が文書の中に落ちるように）、ときどき上限を越えるところまで深くする。
-const EDIT_CHARS = ['{', '}', '[', ']', ',', ':', '"', '\\', '0', '1', '-', '+', '.', 'e', 't', ' ', '\n', "'", '\u0000', '\uFEFF', '\u00A0', 'x'];
+const EDIT_CHARS = ['{', '}', '[', ']', ',', ':', '"', '\\', '0', '1', '-', '+', '.', 'e', 't', 'u', ' ', '\n', '\t', '\r', "'", '\u0000', '\u007F', '\uFEFF', '\u00A0', '\uD83D\uDE00', 'x'];
 const inputHistoryArb: fc.Arbitrary<InputHistory> = fc.record({
   doc: docArb,
   style: styleArb,
@@ -254,35 +264,52 @@ const BROKEN_SHAPES: { name: string; enters: string[]; build: (g: InputHistory) 
 ];
 
 /**
- * 読める接頭辞（JSON として途中まで正しい文字列）の、終わりの状態。本番の解析器を使わない。
- * top：開いたままのもの（'[' / '{' / '"'、文字列の中の \ の直後なら '\\'）。last：最後の意味のある記号（キーを読み終えた直後は 'key'）。
+ * 読める接頭辞（JSON として途中まで正しい文字列）の、終わりの状態。本番の解析器を使わない。位置はすべて input の中の位置。
+ * top / topAt：いちばん内側の開いたままのもの（'[' / '{' / '"'、文字列の中の \ の直後なら '\\'）とその開き位置。
+ * last / lastAt：最後の意味のある記号（キーを読み終えた直後は 'key'）とその位置。
+ * tail：接頭辞の終わりの、文字列の外の数値やリテラルの書きかけ（書き終えていれば ''）。
  */
-function prefixState(prefix: string) {
-  const stack: string[] = [];
-  let inString = false;
+function prefixState(input: string, from: number, to: number) {
+  const open: { ch: string; at: number }[] = [];
+  let string: number | null = null;
   let escaped = false;
   let isKey = false;
   let last = '';
-  for (const ch of prefix) {
-    if (inString) {
+  let lastAt = -1;
+  for (let i = from; i < to; i += 1) {
+    const ch = input[i];
+    if (string !== null) {
       if (escaped) escaped = false;
       else if (ch === '\\') escaped = true;
       else if (ch === '"') {
-        inString = false;
+        string = null;
         last = isKey ? 'key' : '"';
+        lastAt = i;
       }
       continue;
     }
     if (ch === '"') {
-      inString = true;
-      isKey = stack.at(-1) === '{' && (last === '{' || last === ',');
+      string = i;
+      isKey = open.at(-1)?.ch === '{' && (last === '{' || last === ',');
       continue;
     }
-    if (ch === '{' || ch === '[') stack.push(ch);
-    else if (ch === '}' || ch === ']') stack.pop();
-    if (!/\s/.test(ch)) last = ch;
+    if (ch === '{' || ch === '[') open.push({ ch, at: i });
+    else if (ch === '}' || ch === ']') open.pop();
+    if (!/\s/.test(ch)) {
+      last = ch;
+      lastAt = i;
+    }
   }
-  return { top: inString ? (escaped ? '\\' : '"') : stack.at(-1), last };
+  const run = string === null ? (/[-+.0-9A-Za-z]+$/.exec(input.slice(from, to))?.[0] ?? '') : '';
+  // JSON の数値の文法（RFC 8259 §6）と、3 つのリテラル。
+  const complete = run === '' || /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/.test(run) || ['true', 'false', 'null'].includes(run);
+  return {
+    top: string !== null ? (escaped ? '\\' : '"') : open.at(-1)?.ch,
+    topAt: string ?? open.at(-1)?.at ?? null,
+    last,
+    lastAt,
+    tail: complete ? '' : run,
+  };
 }
 
 function depthOf(d: Doc): number {
@@ -403,7 +430,7 @@ oracleProperty({
       'どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、その index は 0 以上 入力の長さ以下の整数である。',
     authority:
       'CLAUDE.md「js/json-format.js」の節（Syntax errors are JSONSyntaxError with an index / Nesting is capped at MAX_DEPTH (1000) and reported as a JSONSyntaxError）と、js/json-format.js の parseDocument の注記（先頭の BOM は読み飛ばす）。',
-    limits: 'エラーメッセージの文面は確かめない（文書化された約束がない）。index がどこを指すかは法則「error position」が受け持つ。編集は 1 文字だけ。',
+    limits: 'エラーメッセージの文面は確かめない（名指しする文字は法則「error names character」が受け持つ）。index がどこを指すかは法則「error position」が受け持つ。編集は 1 文字か、途中で切るものだけ。',
   },
   histories: {
     arbitrary: inputHistoryArb,
@@ -499,11 +526,11 @@ oracleProperty({
   id: 'json-format/error-position',
   law: {
     statement:
-      'JSON.parse が受理しない（先頭の BOM 1 個を除いて）どの文字列についても、parseJSON が投げる JSONSyntaxError の index は、JSON として読めなくなる最初の文字の位置以下である。それより手前（開いたままの括弧や引用符、末尾のカンマなど）を指すのは許される。',
+      'JSON.parse が受理しない（先頭の BOM 1 個を除いて）どの文字列についても、parseJSON が投げる JSONSyntaxError の index は、JSON として読めなくなる最初の文字の位置以下である。入力が途中で終わる（最後の数値やリテラルが書きかけではない）ときは、いちばん内側の開いたままの { [ " の位置（何も開いていなければ入力の終わり）を指す。読めなくなる文字が、開いたままの構造を閉じる } か ] で、その直前の記号がカンマなら、そのカンマを指す。',
     authority:
-      'Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。CLAUDE.md「js/json-format.js」の節（the UI shows line/column, selects the spot and scrolls to it）。',
+      'Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。Decision by hiz8 (GitHub hiz8), 2026-12-08: 閉じていない構造はその開き位置を、末尾のカンマはそのカンマを指す。CLAUDE.md「js/json-format.js」の節（the UI shows line/column, selects the spot and scrolls to it）と、tests/unit/json-format.test.mjs の ERRORS（{"a":1 → 0、"abc → 0、{"a":1,} → 6）。',
     limits:
-      '入れ子の上限だけで拒まれる入力（JSON.parse は受理する）は対象外で、範囲内であることは法則「accepts exactly JSON」が確かめる。「読めなくなる位置」は V8 のエラーメッセージから求めるので、その書き方が変わると誤って失敗する。',
+      '入れ子の上限だけで拒まれる入力（JSON.parse は受理する）は対象外で、範囲内であることは法則「accepts exactly JSON」が確かめる。ほかの壊れ方（書きかけの数値やリテラル、使えないエスケープ、予期しない文字）は、読めなくなる文字以下であることだけを確かめる。「読めなくなる位置」は V8 のエラーメッセージから求めるので、その書き方が変わると誤って失敗する。',
   },
   histories: {
     arbitrary: inputHistoryArb,
@@ -513,6 +540,10 @@ oracleProperty({
       'rejected by JSON.parse',
       'points before the unreadable character',
       'unreadable at the end',
+      'ends with a structure open',
+      'ends inside an escape',
+      'ends inside a nested structure',
+      'escape that JSON does not have',
       'empty input',
       'unclosed array',
       'ends inside a string',
@@ -534,6 +565,28 @@ oracleProperty({
         },
       },
       ...BROKEN_SHAPES.map((shape) => ({ ...shape, enters: ['rejected by JSON.parse', ...shape.enters] })),
+      {
+        name: 'ends inside a \\u escape',
+        enters: ['rejected by JSON.parse', 'ends with a structure open', 'ends inside an escape'],
+        // ["\u3042"] を ["\u30 で切る。
+        build: (g): InputHistory => ({ ...broken(g, { t: 'arr', items: [{ t: 'str', v: '\u3042' }] }, () => ({ kind: 'truncate', at: 6, ch: ',' })), style: { ws: [''], esc: 'u-lower' } }),
+      },
+      {
+        name: 'ends after a colon',
+        enters: ['rejected by JSON.parse', 'ends with a structure open'],
+        build: (g): InputHistory => broken(g, { t: 'obj', entries: [{ k: 'a', v: TRUE }] }, (w) => ({ kind: 'truncate', at: w.indexOf(':') + 1, ch: ',' })),
+      },
+      {
+        name: 'escape that JSON does not have',
+        enters: ['rejected by JSON.parse', 'escape that JSON does not have'],
+        // "ab" の a の前に \ を入れて "\ab" にする。
+        build: (g): InputHistory => broken(g, { t: 'str', v: 'ab' }, () => ({ kind: 'insert', at: 1, ch: '\\' })),
+      },
+      {
+        name: 'ends inside a nested object',
+        enters: ['rejected by JSON.parse', 'ends with a structure open', 'ends inside a nested structure'],
+        build: (g): InputHistory => broken(g, { t: 'arr', items: [TRUE, { t: 'obj', entries: [{ k: 'a', v: TRUE }] }] }, (w) => ({ kind: 'truncate', at: w.length - 2, ch: ',' })),
+      },
     ],
   },
   resolve: (history): InputPlan => ({ input: applyEdit(writeInput(history), history.edit), history }),
@@ -541,15 +594,28 @@ oracleProperty({
     const { accepted, depth } = expectAccepted(plan.input);
     // 入れ子の上限だけで拒まれる入力（JSON.parse は受理）は、この法則の対象外。
     const judged = !accepted && depth === -1;
-    return { judged, limit: judged ? firstUnreadable(plan.input) : plan.input.length };
+    const limit = judged ? firstUnreadable(plan.input) : plan.input.length;
+    const state = prefixState(plan.input, plan.input.startsWith('\uFEFF') ? 1 : 0, limit);
+    const next = plan.input[limit];
+    /** index がちょうど決まる場合の位置（決まらなければ null で、limit 以下ならよい）。 */
+    let exact: number | null = null;
+    if (judged && next === undefined && state.tail === '') exact = state.topAt ?? plan.input.length;
+    const closes = (state.top === '[' && next === ']') || (state.top === '{' && next === '}');
+    if (judged && closes && state.last === ',') exact = state.lastAt;
+    return { judged, limit, exact, state, next };
   },
   reached: (plan, trace, expected) => {
     if (!expected.judged) return [];
     const states = ['rejected by JSON.parse'];
     if (expected.limit === plan.input.length) states.push('unreadable at the end');
     const bom = plan.input.startsWith('\uFEFF') ? 1 : 0;
-    const { top, last } = prefixState(plan.input.slice(bom, expected.limit));
-    const next = plan.input[expected.limit];
+    const { top, topAt, last } = expected.state;
+    const next = expected.next;
+    if (next === undefined && expected.exact !== null && topAt !== null) {
+      states.push('ends with a structure open');
+      if (/\\u[0-9a-fA-F]{0,3}$/.test(plan.input) && top === '"') states.push('ends inside an escape');
+      if (topAt > bom && /[[{]/.test(plan.input[topAt]) && prefixState(plan.input, bom, topAt).top !== undefined) states.push('ends inside a nested structure');
+    }
     if (plan.input.slice(bom).trim() === '') states.push('empty input');
     if (next === undefined && top === '[') states.push('unclosed array');
     if (next === undefined && top === '"') states.push('ends inside a string');
@@ -559,6 +625,7 @@ oracleProperty({
     if (next !== undefined && last === 'key') states.push('missing colon');
     if (next === undefined && last === 'key') states.push('ends after a key');
     if (next !== undefined && top === '{' && (last === '{' || last === ',')) states.push('not a key');
+    if (next !== undefined && top === '\\') states.push('escape that JSON does not have');
     const outcome = outcomeOf(trace);
     if (outcome?.kind === 'error' && typeof outcome.index === 'number' && outcome.index < expected.limit) states.push('points before the unreadable character');
     return states;
@@ -573,6 +640,9 @@ oracleProperty({
     if (typeof outcome.index !== 'number' || !(outcome.index <= expected.limit)) {
       return violation('result', 'the error index points past the first unreadable character', 'error position', { actual: outcome.index, expected: `0..${expected.limit} of ${plan.input.length}` });
     }
+    if (expected.exact !== null) {
+      return differs('result', 'error position', outcome.index, expected.exact, 'the error index is not the open structure or the trailing comma') ?? pass;
+    }
     return pass;
   },
   calibrations: [
@@ -582,6 +652,118 @@ oracleProperty({
       difference: 'past the first unreadable character',
       history: { constructed: 'leading comma' },
       corrupt: (trace, plan) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: plan.input.length } } : o)),
+    },
+    {
+      name: 'points at the closing bracket after a trailing comma',
+      law: 'error position',
+      difference: 'open structure or the trailing comma',
+      history: { constructed: 'trailing comma in an array' },
+      corrupt: (trace, plan) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: plan.input.lastIndexOf(']') } } : o)),
+    },
+    {
+      name: 'points at the outer structure',
+      law: 'error position',
+      difference: 'open structure or the trailing comma',
+      history: { constructed: 'ends inside a nested object' },
+      corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: 0 } } : o)),
+    },
+  ],
+  owns: ['js/json-format.js#parseJSON'],
+});
+
+// ---- 法則 6：エラーメッセージが名指しする文字 ----------------------------------
+
+/** 画面に出す 1 文字の書き方（コードポイント単位）。 */
+function describeAt(input: string, index: number) {
+  const code = input.codePointAt(index)!;
+  const ch = String.fromCodePoint(code);
+  const hex = `U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
+  if (ch === '\n') return '改行';
+  if (ch === '\t') return 'タブ';
+  if (code < 0x20 || code === 0x7f) return `制御文字 ${hex}`;
+  if (/\s/u.test(ch)) return `空白文字 ${hex}`;
+  return `「${ch}」`;
+}
+
+/** メッセージの中の、1 文字の書き方（4 つの形）をすべて取り出す。 */
+const NAMED = /「[^]+?」|改行|タブ|(?:制御文字|空白文字) U\+[0-9A-F]{4,6}/gu;
+
+const named = (g: InputHistory, doc: Doc, at: (written: string) => number, ch: string) => broken(g, doc, (w) => ({ kind: 'insert', at: at(w), ch }));
+
+oracleProperty({
+  id: 'json-format/error-names-character',
+  law: {
+    statement:
+      'JSON.parse が受理しない（先頭の BOM 1 個を除いて）どの文字列についても、JSONSyntaxError のメッセージが名指しする文字は index の位置の文字で、改行は「改行」、タブは「タブ」、ほかの制御文字（U+0000〜U+001F、U+007F）は「制御文字 U+XXXX」、ほかの空白文字は「空白文字 U+XXXX」、それ以外は「x」（コードポイント 1 つ）と書く。index が JSON として読めなくなる最初の文字を指すときは、その文字を名指しする（シングルクォートと、数値に続く数値の文字を除く）。',
+    authority: 'Decision by hiz8 (GitHub hiz8), 2026-12-08: 予期しない文字を「x」、改行、U+XXXX の形で名指しする。tests/unit/json-format.test.mjs の ERRORS（"a\\tb" → タブ、NaN → 予期しない「N」、{"a":1} x → 余分な「x」）。',
+    limits:
+      'メッセージの残りの文面（「{ が閉じられていません」「キーはダブルクォートで囲んでください」など）は確かめない。シングルクォートは、値やキーの位置では二重引用符を使うよう促すので、名指しを求めない。数値に続く数値の文字（01 の 1、1.5. の 2 つ目の .）は、数値の書き方の誤りとして伝える。',
+  },
+  histories: {
+    arbitrary: inputHistoryArb,
+    runs: 150,
+    fixedSeeds: [1],
+    states: ['unreadable character in the input', 'newline named', 'tab named', 'control character named', 'whitespace named', 'astral character named', 'U+007F named'],
+    constructed: [
+      { name: 'newline in a string', enters: ['unreadable character in the input', 'newline named'], build: (g): InputHistory => named(g, { t: 'str', v: 'ab' }, () => 2, '\n') },
+      { name: 'tab in a string', enters: ['unreadable character in the input', 'tab named'], build: (g): InputHistory => named(g, { t: 'str', v: 'ab' }, () => 2, '\t') },
+      { name: 'NUL in a string', enters: ['unreadable character in the input', 'control character named'], build: (g): InputHistory => named(g, { t: 'str', v: 'ab' }, () => 2, '\u0000') },
+      { name: 'no-break space in an array', enters: ['unreadable character in the input', 'whitespace named'], build: (g): InputHistory => named(g, { t: 'arr', items: [TRUE] }, () => 1, '\u00A0') },
+      { name: 'astral character after a value', enters: ['unreadable character in the input', 'astral character named'], build: (g): InputHistory => named(g, { t: 'arr', items: [TRUE] }, (w) => w.length - 1, '\uD83D\uDE00') },
+      { name: 'DEL as a key', enters: ['unreadable character in the input', 'U+007F named'], build: (g): InputHistory => named(g, { t: 'obj', entries: [{ k: 'a', v: TRUE }] }, () => 1, '\u007F') },
+    ],
+  },
+  resolve: (history): InputPlan => ({ input: applyEdit(writeInput(history), history.edit), history }),
+  model: (plan) => {
+    const { accepted, depth } = expectAccepted(plan.input);
+    const judged = !accepted && depth === -1;
+    return { judged, limit: judged ? firstUnreadable(plan.input) : plan.input.length };
+  },
+  reached: (plan, _trace, expected) => {
+    if (!expected.judged || expected.limit >= plan.input.length) return [];
+    const states = ['unreadable character in the input'];
+    const code = plan.input.codePointAt(expected.limit)!;
+    if (code === 0x0a) states.push('newline named');
+    else if (code === 0x09) states.push('tab named');
+    else if (code === 0x7f) states.push('U+007F named');
+    else if (code < 0x20) states.push('control character named');
+    else if (/\s/u.test(String.fromCodePoint(code))) states.push('whitespace named');
+    else if (code > 0xffff) states.push('astral character named');
+    return states;
+  },
+  driver: (plan, observe) => {
+    observe('result', runProduction(plan.input, '', false));
+  },
+  check: (plan, observations, expected): Verdict => {
+    if (!expected.judged) return pass;
+    const outcome = outcomeOf(observations);
+    // 拒むかどうかと index の範囲は、法則「accepts exactly JSON」と「error position」が受け持つ。
+    if (!outcome || outcome.kind !== 'error' || typeof outcome.index !== 'number' || !(outcome.index < plan.input.length)) return pass;
+    const want = describeAt(plan.input, outcome.index);
+    for (const [found] of outcome.message.matchAll(NAMED)) {
+      if (found !== want) return violation('result', 'the message names a character other than the one at the index', 'error names character', { actual: outcome.message, expected: want });
+    }
+    const at = plan.input[outcome.index];
+    const afterNumber = /[-+.0-9eE]/.test(at) && /[-+.0-9eE]/.test(plan.input[outcome.index - 1] ?? '');
+    if (outcome.index === expected.limit && at !== "'" && !afterNumber && !outcome.message.includes(want)) {
+      return violation('result', 'the message does not name the unreadable character', 'error names character', { actual: outcome.message, expected: want });
+    }
+    return pass;
+  },
+  calibrations: [
+    {
+      name: 'names half of a surrogate pair',
+      law: 'error names character',
+      difference: 'names a character other than',
+      history: { constructed: 'astral character after a value' },
+      corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), message: '予期しない「\uD83D」があります。' } } : o)),
+    },
+    {
+      name: 'does not name the character',
+      law: 'error names character',
+      difference: 'does not name',
+      history: { constructed: 'no-break space in an array' },
+      corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), message: '予期しない文字があります。' } } : o)),
     },
   ],
   owns: ['js/json-format.js#parseJSON'],
@@ -609,7 +791,7 @@ oracleProperty({
     authority:
       'CLAUDE.md「js/json-format.js」の節（number literals are kept exactly as written / duplicate keys are all kept / __proto__ is plain data / Key sorting is recursive, stable, and by UTF-16 code unit / Arrays keep their order）と、tests/json-format.spec.mjs の「formats with two-space indent like JSON.stringify」。',
     limits:
-      'indent は画面で選べる 4 種（なし、2 空白、4 空白、タブ）だけを試す。並べ替えの比較関数が「等しい」と「大きい」を取り違えても、V8 の Array.prototype.toSorted は比較結果が負かどうかしか使わないので、Node 上では結果に表れない（ほかのエンジンでは表れうる）。',
+      'indent は画面で選べる 4 種（なし、2 空白、4 空白、タブ）だけを試す。',
   },
   histories: {
     arbitrary: docHistoryArb,

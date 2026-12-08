@@ -25,7 +25,8 @@ summarize(r1) === summarize(r2) // → 判定の組が同じときだけ同じ�
 - 描かれる色：ブラウザが書き出したどの前景と不透明な背景についても、背景は各成分を 0〜1 に収めて
   8 ビットに丸めた色、前景は round(前景8 × a8 + 背景8 × (1 − a8))（a8 は 8 ビットに丸めたアルファ）で、
   それぞれ toHex で小文字の #rrggbb になる。半透明の注記はアルファを 8 ビットに丸めて 255 未満のとき、
-  範囲外の注記はどれかの成分が 0〜1 から 8 ビットの半段（0.5/255）より外れたときに出る。
+  範囲外の注記はどれかの成分を 8 ビットに丸めた値（round(成分 × 255)）が 0〜255 を外れたときに出る
+  （1 + 0.5/255 は 256 に丸まるので範囲外、−0.5/255 は 0 に丸まるので範囲内）。
 - 比：その 2 色の比は WCAG 2.x の (明るい方の相対輝度 + 0.05) / (暗い方 + 0.05) で、順序によらない。
 - 表示と判定：表示は「比を小数第 2 位で切り捨てた値:1」、各基準（通常の文字 AA 4.5・AAA 7、大きな文字
   AA 3・AAA 4.5、UI 部品 AA 3）の判定は、表示した値がその比以上のときだけ適合。
@@ -43,9 +44,7 @@ WCAG の式で、色・比・表示の範囲を本番コードを使わずに求
 解釈（js/contrast.js がブラウザに任せている部分）。判定の境界ちょうどの比は、法則「display and verdicts」を
 比を直接与えて確かめる（contrast-ratio/display-and-verdicts-any-ratio）。
 
-gap check で残る変更（2026-12-08、全 1 件）：相対輝度のしきい値 0.04045 の `<=` と `<`。8 ビットの色
-（c / 255）からは 0.04045 ちょうどは作れない。`value <= 10` と書けば区別できるが、CLAUDE.md が名指しする定数が
-コードから消えるので、hiz8 さんの判断待ち（PR 6 のレビュー 8）。
+gap check で残る変更はない（2026-12-08、npm run test:oracles）。
 */
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
@@ -171,7 +170,11 @@ function show(pair: Pair): Shown | { error: string } {
 
 const shownOf = (observations: ReadonlyArray<Observation>) => observations.find((o) => o.checkpoint === 'shown')?.value as Shown | { error: string } | undefined;
 
-const outsideByMoreThanHalfStep = (c: Color) => [c.r, c.g, c.b].some((ch) => valueOf(ch) < -0.5 / 255 || valueOf(ch) > 1 + 0.5 / 255);
+// 範囲外の規則（Decision by hiz8, 2026-12-08）：8 ビットに丸めた値が 0〜255 に収まらない成分がある。
+const roundsOutside = (c: Color) => [c.r, c.g, c.b].some((ch) => {
+  const n = Math.round(valueOf(ch) * 255);
+  return n < 0 || n > 255;
+});
 
 const SHOWN_HISTORIES = {
   arbitrary: pairArb,
@@ -185,9 +188,9 @@ oracleProperty({
   id: 'contrast-ratio/painted-colors',
   law: {
     statement:
-      'ブラウザが書き出したどの前景と不透明な背景についても、背景は各成分を 0〜1 に収めて 8 ビットに丸めた色、前景は成分ごとに round(前景8 × a8 + 背景8 × (1 − a8))（a8 はアルファを 8 ビットに丸めたもの）で、どちらも toHex で小文字の #rrggbb になる。半透明の注記は a8 < 1 のとき、範囲外の注記はどれかの成分が 0〜1 から 0.5/255 より外れたときに限って出る。',
+      'ブラウザが書き出したどの前景と不透明な背景についても、背景は各成分を 0〜1 に収めて 8 ビットに丸めた色、前景は成分ごとに round(前景8 × a8 + 背景8 × (1 − a8))（a8 はアルファを 8 ビットに丸めたもの）で、どちらも toHex で小文字の #rrggbb になる。半透明の注記は a8 < 1 のとき、範囲外の注記はどれかの成分を 8 ビットに丸めた値 round(成分 × 255) が 0〜255 を外れたときに限って出る。',
     authority:
-      'CLAUDE.md「js/contrast-ratio.js」の節（clamps out-of-gamut values and rounds to 8 bits / composited over the background with 8-bit channels and an 8-bit alpha (as painted)）と、js/contrast-ratio.js の isOutOfGamut の JSDoc（8 ビットに丸めると変わらない程度の誤差は範囲内）。',
+      'CLAUDE.md「js/contrast-ratio.js」の節（clamps out-of-gamut values and rounds to 8 bits / composited over the background with 8-bit channels and an 8-bit alpha (as painted)）と、js/contrast-ratio.js の isOutOfGamut の JSDoc（8 ビットに丸めると変わらない程度の誤差は範囲内）。Decision by hiz8 (GitHub hiz8), 2026-12-08: 8 ビットに丸めた値が 0〜255 を外れたら範囲外（1 + 0.5/255 は範囲外、−0.5/255 は範囲内）。',
     limits: '背景のアルファは 1 と 0.999（8 ビットで 255）だけ。不透明でない背景は画面が受け付けない。',
   },
   histories: {
@@ -196,7 +199,12 @@ oracleProperty({
     constructed: [
       { name: 'half-transparent', enters: ['translucent foreground'], build: (g): Pair => ({ ...g, fg: { ...g.fg, alpha: { any: 0.5 } } }) },
       { name: 'beyond white', enters: ['out of gamut'], build: (g): Pair => ({ ...g, fg: { ...g.fg, r: { any: 1.2 } } }) },
-      { name: 'half step above white', enters: ['exactly half a step outside'], build: (g): Pair => ({ ...g, bg: { ...g.bg, g: { edge: 1 + 0.5 / 255 } } }) },
+      { name: 'half step above white', enters: ['out of gamut', 'exactly half a step outside'], build: (g): Pair => ({ ...g, bg: { ...g.bg, g: { edge: 1 + 0.5 / 255 } } }) },
+      {
+        name: 'half step below black',
+        enters: ['exactly half a step outside'],
+        build: (g): Pair => ({ fg: { ...g.fg, r: { edge: -0.5 / 255 }, g: { grid: 0 }, b: { grid: 0 } }, bg: { ...g.bg, r: { grid: 255 }, g: { grid: 255 }, b: { grid: 255 } } }),
+      },
     ],
   },
   model: (pair) => {
@@ -205,7 +213,7 @@ oracleProperty({
       front: hexOf(front),
       back: hexOf(back),
       translucentNote: Math.round(clamp01(valueOf(pair.fg.alpha)) * 255) < 255,
-      gamutNote: outsideByMoreThanHalfStep(pair.fg) || outsideByMoreThanHalfStep(pair.bg),
+      gamutNote: roundsOutside(pair.fg) || roundsOutside(pair.bg),
     };
   },
   reached: (pair, _trace, expected) => {
@@ -238,6 +246,12 @@ oracleProperty({
           const alt = hexOf(front) === shown.front ? hexOf(front.map((v) => (v + 1) % 256)) : hexOf(front);
           return { ...o, value: { ...shown, front: alt } };
         }),
+    },
+    {
+      name: 'half a step above white counted as in range',
+      law: 'painted colors',
+      history: { constructed: 'half step above white' },
+      corrupt: (trace) => trace.map((o) => (o.checkpoint === 'shown' ? { ...o, value: { ...(o.value as Shown), gamutNote: false } } : o)),
     },
   ],
   owns: ['js/contrast-ratio.js#parseSRGB', 'js/contrast-ratio.js#toRGB8', 'js/contrast-ratio.js#toHex', 'js/contrast-ratio.js#isOpaque', 'js/contrast-ratio.js#isOutOfGamut'],
@@ -538,7 +552,7 @@ oracleProperty({
   id: 'contrast-ratio/summary-follows-verdicts',
   law: {
     statement: 'どの 2 つの比についても、summarize は空でない文を返し、その文が同じになるのは evaluate の判定の組が同じときに限る。',
-    authority: 'js/contrast-ratio.js の summarize の JSDoc（判定のまとめの一文）と、CLAUDE.md の基準の一覧。文が判定を要約するので、判定の違いは文の違いとして読み手に伝わる必要がある。',
+    authority: 'Decision by hiz8 (GitHub hiz8), 2026-12-08: まとめの文は判定の組が同じときに限って同じ文になる（判定の違いは文の違いとして読み手に伝わる）。js/contrast-ratio.js の summarize の JSDoc（判定のまとめの一文）と、CLAUDE.md の基準の一覧。',
     limits: '文面そのものは確かめない（レビューで変わりうる）。',
   },
   histories: {
