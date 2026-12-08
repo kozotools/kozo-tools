@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
 import { decodeQR, generateVia } from './helpers/qr.mjs';
-import { expectedCacheName } from '../scripts/sw-version.mjs';
+import { currentCacheName, expectedCacheName } from '../scripts/sw-version.mjs';
+
+// sw.js の CACHE_NAME が古いと、下のキャッシュのテストが理由のわからない不一致で落ちるため、先に原因を示す
+// （同じ確認は tests/unit/sw-version.test.mjs にもある）。
+test.beforeAll(async () => {
+  expect(await currentCacheName(), 'sw.js の CACHE_NAME が古い。`npm run update-sw` を実行する').toBe(await expectedCacheName());
+});
 
 /** アプリを開き、Service Worker の制御下で読み込み直す。 */
 async function openControlled(page) {

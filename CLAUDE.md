@@ -138,14 +138,16 @@ The dev server is a test utility. If the cookie `kozo-test-sw-cache` holds a val
 ```bash
 npm install
 npx playwright install chromium
-npm test            # test:unit, then test:e2e
+npm test            # test:unit, then test:e2e (extra args go to Playwright: npm test -- --grep foo)
 npm run test:unit   # Vitest, Node only (about 1 s)
 npm run test:e2e    # Playwright, Chromium (about 30 s)
 ```
 
+Vitest 4 (Vite 8) needs Node `^20.19.0 || >=22.12.0` (`engines` in `package.json`). `npm ci` / `npm install` from the lockfile work with npm 10.9, but adding or upgrading Vitest with npm 10.9 crashes (`Cannot read properties of null (reading 'edgesOut')`); use `npx npm@11 install -D -E <pkg>` for that.
+
 Two runners, split by whether a test needs a real browser:
 
-- **Vitest** (`tests/unit/*.test.mjs`, `vitest.unit.config.mjs`): anything that runs in Node without a DOM, i.e. the DOM-free computation modules and checks that only read files. Put new tests here whenever possible.
+- **Vitest** (`tests/unit/*.test.mjs`, `vitest.unit.config.mjs`): anything that runs in Node without a DOM, i.e. the DOM-free computation modules and checks that only read files. Put new tests here whenever possible. Run it only through `npm run test:unit`: a bare `npx vitest` (or an editor extension) does not load this config and also collects the Playwright `*.spec.mjs` files, which fail outside Playwright.
 - **Playwright** (`tests/*.spec.mjs`, `playwright.config.mjs`): only what needs a real browser. jsdom/happy-dom cannot stand in for it, because these tests depend on the meta CSP and Trusted Types being enforced, the Service Worker and Cache API (offline use), `:user-invalid` and native form validation, the browser's CSS color parsing (`color-mix()` / `getComputedStyle`), canvas pixels and screenshots at a given DPR, the clipboard, forced colors, IME composition events, layout (`field-sizing`), Invoker Commands and screen reader announcements in live regions. Vitest Browser Mode would still drive the same Chromium through Playwright, without the context-level control (offline, routes, cookies, request log) these tests use.
 - Moving a large amount of data out of a page with `page.evaluate` is slow when it is an array of numbers (it is sent as JSON): send pixels as a base64 string (see `tests/helpers/qr.mjs`).
 
