@@ -31,7 +31,9 @@ function linkError(field, errorId, shown) {
 export function bindFieldFeedback(field, { onInvalid, customError } = {}) {
     let customId = null;
     const sync = () => {
-        const native = field.matches(':user-invalid');
+        // 制約のエラーを示すのは :user-invalid のとき。スクリプトが値を入れた欄（ユーザーが操作していない欄）は
+        // :user-invalid にならないため、data-show-error 属性があれば無効なだけで示す。
+        const native = field.matches(':user-invalid') || (field.hasAttribute('data-show-error') && !field.validity.valid);
         const custom = customError?.() ?? null;
         if (customId && customId !== custom) linkError(field, customId, false);
         customId = custom;
