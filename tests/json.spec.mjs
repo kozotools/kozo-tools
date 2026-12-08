@@ -208,6 +208,18 @@ test('no CSP violations while formatting and copying', async ({ page, context })
   expect(await getViolations(page)).toEqual([]);
 });
 
+test('re-rendering the result clears the copied state', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(page, PAGE);
+  await format(page, '{"b":1,"a":2}');
+  const copyButton = page.getByRole('button', { name: 'コピー', exact: true });
+  await copyButton.click();
+  await expect(copyButton).toHaveAttribute('data-copied', '');
+  await page.getByLabel('インデント').selectOption('none');
+  await expect(copyButton).not.toHaveAttribute('data-copied');
+  await expect(page.locator('.copy-tip')).toHaveText('');
+});
+
 test('copy falls back to click where Invoker Commands are unsupported', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.addInitScript(() => {

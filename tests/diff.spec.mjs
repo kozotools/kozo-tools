@@ -37,13 +37,19 @@ test('shows the tool with navigation', async ({ page }) => {
   await expect(page).toHaveTitle('DIFF KOZO - Kozo Tools');
 });
 
-test('every page links to the diff tool', async ({ page }) => {
-  for (const path of ['./', './json.html', './contrast.html']) {
+test('every page links to every tool in the same order', async ({ page }) => {
+  const tools = [
+    ['QR KOZO', './'],
+    ['JSON KOZO', 'json.html'],
+    ['CONTRAST KOZO', 'contrast.html'],
+    ['PASSWORD KOZO', 'password.html'],
+    ['DIFF KOZO', 'diff.html'],
+  ];
+  for (const [current, path] of tools) {
     await openApp(page, path);
-    await expect(page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'DIFF KOZO' })).toHaveAttribute(
-      'href',
-      'diff.html',
-    );
+    const links = page.getByRole('navigation', { name: 'ツール' }).getByRole('link');
+    expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]))).toEqual(tools);
+    await expect(links.and(page.locator('[aria-current="page"]'))).toHaveText(current);
   }
 });
 
