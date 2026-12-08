@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>DIFF KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/diff.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html">CONTRAST KOZO</a></li>
+                <li><a href="password.html">PASSWORD KOZO</a></li>
+                <li><a href="diff.html" aria-current="page">DIFF KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="diff-heading">
+            <h2 id="diff-heading">DIFF KOZO</h2>
+            <p class="lead">入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="diff-form" class="diff-form">
+                <div class="diff-fields">
+                    <div class="diff-field">
+                        <label for="diff-before">変更前</label>
+                        <textarea id="diff-before" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
+                    </div>
+                    <div class="diff-field">
+                        <label for="diff-after">変更後</label>
+                        <textarea id="diff-after" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
+                    </div>
+                </div>
+                <div class="diff-options">
+                    <label class="diff-option">
+                        表示
+                        <select id="diff-view" autocomplete="off">
+                            <option value="split" selected>左右に並べる</option>
+                            <option value="unified">1 列</option>
+                        </select>
+                    </label>
+                    <label class="diff-option">
+                        <input id="diff-ignore-space" type="checkbox" autocomplete="off">
+                        空白の違いを無視
+                    </label>
+                    <label class="diff-option">
+                        <input id="diff-collapse" type="checkbox" checked autocomplete="off">
+                        変更のない行を省略
+                    </label>
+                </div>
+                <div class="diff-actions">
+                    <button type="submit">比較</button>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <div class="diff-output">
+                <p id="diff-status" class="diff-status" role="status"></p>
+                <div id="diff-result" class="diff-result" hidden></div>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>
