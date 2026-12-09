@@ -14,6 +14,7 @@ const PAGES = {
   './contrast.html': CSP,
   './password.html': CSP,
   './diff.html': CSP,
+  './url.html': CSP,
   './svg.html': cspWith("'self' data:"),
 };
 
