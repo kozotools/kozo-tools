@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>URL KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/url.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html">CONTRAST KOZO</a></li>
+                <li><a href="password.html">PASSWORD KOZO</a></li>
+                <li><a href="diff.html">DIFF KOZO</a></li>
+                <li><a href="url.html" aria-current="page">URL KOZO</a></li>
+                <li><a href="ratio.html">RATIO KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="url-heading">
+            <h2 id="url-heading">URL KOZO</h2>
+            <p class="lead">URL エンコード・デコードを行います。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="url-form" class="url-form">
+                <div class="url-field">
+                    <label for="url-input">テキスト</label>
+                    <textarea id="url-input" rows="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="url-input-error" aria-invalid="false" aria-describedby="url-shortcut" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
+                    <div id="url-input-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> テキストを入力してください。</div>
+                </div>
+                <div class="url-options">
+                    <label class="url-option">
+                        変換
+                        <select id="url-direction" autocomplete="off">
+                            <option value="encode" selected>エンコード</option>
+                            <option value="decode">デコード</option>
+                        </select>
+                    </label>
+                    <label class="url-option">
+                        形式
+                        <select id="url-format" autocomplete="off">
+                            <option value="component" selected>URL の一部（クエリの値など）</option>
+                            <option value="uri">URL 全体</option>
+                            <option value="form">フォーム（空白を +）</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="url-actions">
+                    <button type="submit">変換</button>
+                    <p id="url-shortcut" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）でも変換できます。</p>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <div class="url-output">
+                <p id="url-status" class="url-status" role="status"></p>
+                <div class="url-result" hidden>
+                    <div class="url-result__header">
+                        <label for="url-result">結果</label>
+                        <span class="copy">
+                            <button type="button" class="copy-button" command="--copy" commandfor="url-result">コピー</button>
+                            <span class="copy-tip" role="status"></span>
+                        </span>
+                    </div>
+                    <textarea id="url-result" rows="6" readonly autocomplete="off" spellcheck="false"></textarea>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>

@@ -136,6 +136,27 @@ test('the diff page registers the same service worker', async ({ page, baseURL }
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
+test('the URL tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./url.html', './url.html?x=1', './url']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('URL KOZO - Kozo Tools');
+  }
+  await page.locator('#url-input').fill('a b');
+  await page.getByRole('button', { name: '変換', exact: true }).click();
+  await expect(page.locator('#url-result')).toHaveValue('a%20b');
+});
+
+test('the URL page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './url.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('the ratio tool works offline after visiting any page', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site hosted on GitHub Pages (`https://kozotools.github.io/kozo-tools/`). Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. The site has no build step and no backend.
 
-Currently it provides six tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`), the password generator (PASSWORD KOZO, `password.html`), the text diff checker (DIFF KOZO, `diff.html`) and the golden/silver ratio calculator (RATIO KOZO, `ratio.html`).
+Currently it provides seven tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`), the password generator (PASSWORD KOZO, `password.html`), the text diff checker (DIFF KOZO, `diff.html`), the URL encoder/decoder (URL KOZO, `url.html`) and the golden/silver ratio calculator (RATIO KOZO, `ratio.html`).
 
 Design: follow the original site's look; keep pages simple and minimal, with as little explanatory text as possible.
 
@@ -28,12 +28,13 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 ## Architecture
 
-- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`, `diff.html`, `ratio.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
+- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`, `diff.html`, `url.html`, `ratio.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
 - `index.html`: QR KOZO. Loads `css/site.css` and the `js/main.js` module.
 - `json.html`: JSON KOZO. Loads `css/site.css` and the `js/json.js` module.
 - `contrast.html`: CONTRAST KOZO. Loads `css/site.css` and the `js/contrast.js` module.
 - `password.html`: PASSWORD KOZO. Loads `css/site.css` and the `js/password.js` module.
 - `diff.html`: DIFF KOZO. Loads `css/site.css` and the `js/diff.js` module.
+- `url.html`: URL KOZO. Loads `css/site.css` and the `js/url.js` module.
 - `ratio.html`: RATIO KOZO. Loads `css/site.css` and the `js/ratio.js` module.
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
@@ -65,7 +66,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Results update on every `input` (text or `<input type="color">`, kept in sync), but are announced through one visually hidden `role="status"` only on `change` (commit) and swap, 500 ms later so they don't talk over focus changes. Any `input` cancels a pending announcement. On an error, the committed field's error is announced first.
   - There is no submit path: two text fields and no submit button block implicit submission, and Enter commits through `change`.
   - The preview is painted with the computed 8-bit colors via custom properties (`style.setProperty`), with `forced-color-adjust: none`. Pass/fail is shown with text and a decorative icon, not color alone.
-- `js/copy-button.js`: Shared copy button (JSON and password tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered). Whenever a tool replaces the target's value it calls `resetCopy(target)`, so a new value never looks copied while the clipboard still holds the old one.
+- `js/copy-button.js`: Shared copy button (JSON, password and URL tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered). Whenever a tool replaces the target's value it calls `resetCopy(target)`, so a new value never looks copied while the clipboard still holds the old one.
 - `js/password-gen.js`: DOM-free password generator (unit-tested in Node by `tests/unit/password-gen.test.mjs`).
   - Randomness comes only from `crypto.getRandomValues`, never `Math.random`.
   - Characters are picked by rejection sampling (`randomIndex`): 32-bit values at or above the largest multiple of n are redrawn, so there is no modulo bias.
@@ -93,6 +94,16 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - At most `MAX_ROWS` (5000) rows are rendered; the rest is summarized in a last row and in the status.
   - The line-number column width comes from `data-digits` mapped in CSS (no `style` attribute). Column headers stay in a visible `<thead>`; only the text inside each `<th>` is `.visually-hidden`, so table semantics survive in every screen reader.
   - Unexpected errors are logged with `console.error` and shown as a generic failure.
+- `js/url-codec.js`: DOM-free percent-encoding (unit-tested in Node by `tests/unit/url-codec.test.mjs`).
+  - Text is encoded as UTF-8 bytes, each written `%XX` with uppercase hex. Three formats decide which characters stay as they are:
+    - `component` (URL の一部): only RFC 3986 unreserved characters (`A–Z a–z 0–9 - . _ ~`), so `! ' ( ) *` are encoded too (unlike `encodeURIComponent`).
+    - `uri` (URL 全体): unreserved and reserved characters (`: / ? # [ ] @ ! $ & ' ( ) * + , ; =`), and an existing `%XX` stays as written (never `%25XX`); any other `%` becomes `%25`.
+    - `form`: `application/x-www-form-urlencoded` as in the WHATWG URL Standard (alphanumerics and `* - . _`; a space becomes `+`), the same as `URLSearchParams`.
+  - Decoding restores every `%XX` (any case) in every format; `form` first turns `+` into a space. Other characters are kept, a lone surrogate included.
+  - Errors are `PercentEncodingError` with `index`/`end` (UTF-16 indexes of the range), and nothing is replaced silently: a lone surrogate when encoding; when decoding, a `%` without two hex digits (range: the `%`) or ill-formed UTF-8 (Unicode Table 3-7; range: from the lead byte through the last byte that still fit). The first error in the text wins.
+  - The conversion itself is `encodeURIComponent`/`encodeURI`/`decodeURIComponent` plus a fix-up regex (fast on large inputs). Errors are found before calling them (`assertDecodable`, with the lead-byte table `LEADS`), so they never throw `URIError`.
+  - These rules and designs are laws adopted by hiz8 (GitHub hiz8), 2026-12-09.
+- `js/url.js`: URL KOZO UI. Direction (encode/decode) and format are options; the submit button or Ctrl/⌘+Enter converts (IME-safe, as in JSON KOZO). Changing an option re-converts the last converted input (not the edited input) and never moves focus. An error shows line/column (in code points, via `lineColumn` from `js/json-format.js`) as an input error; on submit it also selects the range and scrolls to it. If an option change makes the converted input invalid, the error is shown without moving focus, and marks the field only while its value is still the converted input. The copy button comes from `js/copy-button.js`.
 - `js/ratio-calc.js`: DOM-free golden/silver ratio math (unit-tested in Node by `tests/unit/ratio-calc.test.mjs`).
   - The golden ratio is φ = (1 + √5) / 2; the silver ratio is 1 : √2 (大和比, the A paper ratio), not 1 : (1 + √2).
   - For each ratio r, a length a gives four results: `long` a × r, `short` a ÷ r, and a split into r : 1, `major` a × r / (1 + r) and `minor` a / (1 + r).
@@ -103,7 +114,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`, `./diff.html`, `./diff`, `./ratio.html`, `./ratio`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`, `./diff.html`, `./diff`, `./url.html`, `./url`, `./ratio.html`, `./ratio`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
   - Answers subresource requests from the cache only when the requesting client is one of its `PAGES`. A page it does not know (e.g. a tool added by a later deploy, before the new SW takes over) gets every file from the network, so it never mixes new HTML with old CSS/JS.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
@@ -176,6 +187,8 @@ Two runners, split by whether a test needs a real browser (plus the oracles, bel
 - `tests/password.spec.mjs`: PASSWORD KOZO UI: generation on load/submit/option change, announcements, each kind and ambiguous exclusion, symbol list, length/symbol/kind errors, copy (native and fallback), `crypto.getRandomValues` only, `autocomplete="off"`, and that passwords never reach any request, URL or storage.
 - `tests/unit/text-diff.test.mjs`: Unit tests of the diff (Vitest): minimality against an LCS on random inputs, the budget fallback, line splitting, final newline, ignoring whitespace, speed on large inputs, word-level changes (English and Japanese).
 - `tests/diff.spec.mjs`: DIFF KOZO UI: navigation, side-by-side and one-column output, changed words, options (re-render from the snapshot without moving focus), ignoring whitespace, folding, identical texts and final newline, empty input, IME composition, large inputs, `autocomplete="off"`, and that input never reaches any request, URL or storage.
+- `tests/unit/url-codec.test.mjs`: Unit tests of the percent-encoding (Vitest): the characters each format keeps, UTF-8 bytes in uppercase hex, `+` in form data (and against `URLSearchParams`), existing escapes in whole URLs, decoding, round trips, error ranges for stray `%` and ill-formed UTF-8 (overlong, surrogates, past U+10FFFF, truncated), lone surrogates, large inputs.
+- `tests/url.spec.mjs`: URL KOZO UI: navigation, each format and direction, options (re-convert the converted input without moving focus), error position and selection, an option change that makes the input invalid, lone surrogates, required input, IME composition, large inputs, copy, `autocomplete="off"`, and that input never reaches any request, URL or storage.
 - `tests/unit/ratio-calc.test.mjs`: Unit tests of the ratio math (Vitest): known values against high-precision decimals, a case where floating point rounds wrong, split parts adding up to the input, parsing (full-width digits, rejected forms, `MAX_DIGITS`) and the decimals range.
 - `tests/ratio.spec.mjs`: RATIO KOZO UI: default result, live updates, full-width input, decimals (re-render without moving focus), exact long inputs, invalid/empty/too-long errors (`:user-invalid`, `aria-invalid`/`aria-describedby`), announcements only on commit, Enter submitting nothing, `autocomplete="off"`, and that input never reaches any request, URL or storage.
 - `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version and cache cleanup.
@@ -186,9 +199,11 @@ Two runners, split by whether a test needs a real browser (plus the oracles, bel
 - `tests/contrast-ratio.oracle.test.ts`: Oracles for `js/contrast-ratio.js`, called in the UI's order (`parseSRGB` → `toRGB8` → `contrastRatio` → `formatRatio`/`evaluate`/`summarize`, `toHex`): painted colors (clamp, 8-bit channels, 8-bit alpha compositing) and the translucent/out-of-gamut notes; the WCAG 2.x ratio, independent of argument order; the ratio shown truncated to two decimals and every verdict agreeing with the shown value; parsing the browser's `color(srgb …)`/`rgb()`/`rgba()` serializations; and summaries that are equal exactly when the verdicts are.
 - `tests/ratio-calc.oracle.test.ts`: Oracles for `js/ratio-calc.js`, called as the UI calls it (`parseLength` → `calculate`): every result is the true value rounded to the chosen decimals, checked exactly against φ and √2 as roots of x² = x + 1 and x² = 2 (never a floating-point model), written with exactly d decimals and no extra leading zero; `parseLength` reads full-width digits and point, trims, and accepts 1–30 digits with at most one point (`empty`/`too-long`/`invalid` otherwise), compared by value; and `calculate` throws `RangeError` exactly for decimals outside the integers 0–10 (decisions by hiz8, 2026-12-09).
 
+- `tests/url-codec.oracle.test.ts`: Oracles for `js/url-codec.js` (`encode`/`decode`), on texts built from pieces (ASCII, non-ASCII, lone surrogates, `%XX`, a character's UTF-8 escapes or a cut of them, boundary lead and continuation bytes, `%` without hex, hex without `%`) with mixed-case hex: the characters each format keeps and uppercase `%XX` of UTF-8 bytes (component, uri with existing escapes, form with `+`); decoding succeeds exactly for well-formed UTF-8 (the shortest encoding of a scalar value, Unicode D92) and returns the text with escapes replaced (`+` first in form); the error range and message of the first invalid spot (maximal subpart); round trips for component and form; and `RangeError` for any other format.
+
 ### Oracles: scope (decision by hiz8 (GitHub hiz8), 2026-12-08)
 
-- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, `js/ratio-calc.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
+- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, `js/url-codec.js`, `js/ratio-calc.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
 - Keep each tool's computation in such a module, with pure exported functions and injectable randomness, so it can be owned by an oracle.
 - Oracle files are `tests/*.oracle.test.ts` (TypeScript only for the tests: the site stays plain JavaScript and there is no `tsc` run). `vitest.config.ts` includes only them; `vitest.unit.config.mjs` includes only `tests/unit/*.test.mjs`, and Playwright only matches `*.spec.mjs`.
 - When adding an oracle for a new module, add the module to `--source` in the `test:oracles` script.

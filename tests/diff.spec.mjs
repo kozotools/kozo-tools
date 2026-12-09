@@ -44,6 +44,7 @@ test('every page links to every tool in the same order', async ({ page }) => {
     ['CONTRAST KOZO', 'contrast.html'],
     ['PASSWORD KOZO', 'password.html'],
     ['DIFF KOZO', 'diff.html'],
+    ['URL KOZO', 'url.html'],
     ['RATIO KOZO', 'ratio.html'],
   ];
   for (const [current, path] of tools) {
