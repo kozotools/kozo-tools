@@ -205,6 +205,42 @@ test('an invalid length hides the figure and disables the results', async ({ pag
   expect(await figure(page)).toMatchObject({ caption: '黄金比・長辺', side: '10', bottom: '16.18' });
 });
 
+test('clicking a result copies it, and a new value clears the confirmation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(page, PAGE);
+  const button = page.locator('[data-result="silver short"]');
+  const tip = button.locator('+ .copy-tip');
+  // 名前は数値のまま。押すとコピーすることは説明として伝える。
+  await expect(button).toHaveAccessibleName('70.71');
+  await expect(button).toHaveAccessibleDescription('押すとコピーします。');
+  await button.click();
+  await expect(tip).toHaveText('コピーしました');
+  await expect(tip).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('70.71');
+  // 押すと図も示す。
+  expect(await figure(page)).toMatchObject({ caption: '白銀比・短辺', active: ['silver short'] });
+  // キーボードでも押せる。
+  await page.locator('[data-result="golden long"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-result="golden long"] + .copy-tip')).toHaveText('コピーしました');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('161.80');
+  // 「コピーしました」はクリップボードにある値の 1 つだけに示す。
+  await expect(tip).toHaveText('');
+  // 値が変わったら、コピー済みに見せない（クリップボードは古い値のまま）。
+  await page.locator('#ratio-length').fill('10');
+  await expect(page.locator('[data-result="golden long"]')).not.toHaveAttribute('data-copied');
+  await expect(page.locator('[data-result="golden long"] + .copy-tip')).toHaveText('');
+});
+
+test('a failed copy says so', async ({ page }) => {
+  await openApp(page, PAGE);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+  });
+  await page.locator('[data-result="golden short"]').click();
+  await expect(page.locator('[data-result="golden short"] + .copy-tip')).toHaveText('コピーできませんでした');
+});
+
 test('controls do not autofill and the form carries no input', async ({ page }) => {
   await openApp(page, PAGE);
   const missing = await page.evaluate(() =>

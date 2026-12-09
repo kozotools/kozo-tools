@@ -2,6 +2,7 @@
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { MAX_DIGITS, calculate, parseLength } from './ratio-calc.js';
 import { bindFieldFeedback } from './field-feedback.js';
+import { copyText, resetCopyButton } from './copy-button.js';
 import './sw-register.js';
 
 const MESSAGES = {
@@ -42,7 +43,7 @@ function render() {
     if (error) {
         table.dataset.state = 'invalid';
         for (const { cell } of cells) {
-            cell.textContent = '—';
+            setValue(cell, '—');
             cell.disabled = true;
         }
         shown = null;
@@ -52,7 +53,7 @@ function render() {
     delete table.dataset.state;
     const results = calculate(length, Number(decimals.value));
     for (const { cell, ratio, kind } of cells) {
-        cell.textContent = results[ratio][kind];
+        setValue(cell, results[ratio][kind]);
         cell.disabled = false;
     }
     shown = { length: formatLength(length), results };
@@ -60,8 +61,20 @@ function render() {
     return { summary: Object.entries(LABELS).map(([ratio, label]) => MESSAGES.summary(label, results[ratio])).join('') };
 }
 
+/**
+ * 結果のボタンに値を書く。値が変わったら「コピーしました」を消す（クリップボードは古い値のまま）。
+ * @param {HTMLButtonElement} cell
+ * @param {string} value
+ */
+function setValue(cell, value) {
+    if (cell.textContent === value) return;
+    resetCopyButton(cell);
+    cell.textContent = value;
+}
+
 // ---------- 図 ----------
 // 結果の数値にマウスを重ねるか、フォーカスするか、押すと、その値を図で示す（最後に選んだものを示し続ける）。
+// 押したときは、その数値をコピーもする。
 // 比の長方形を長辺を横にして描き、2 辺に入力と結果を置く。形の比率はカスタムプロパティで CSS に渡す。
 
 /** @type {{ length: string, results: ReturnType<typeof calculate> } | null} */
@@ -104,7 +117,15 @@ function pick(event) {
 }
 table.addEventListener('pointerover', pick);
 table.addEventListener('focusin', pick);
-table.addEventListener('click', pick);
+// 押すと、その数値をクリップボードにコピーする（Modern Web Guidance: copy-button）。
+table.addEventListener('click', (event) => {
+    pick(event);
+    const button = event.target instanceof Element ? event.target.closest('[data-result]') : null;
+    if (!button || button.disabled) return;
+    // 「コピーしました」は、いまクリップボードにある 1 つだけに示す。
+    for (const { cell } of cells) if (cell !== button) resetCopyButton(cell);
+    copyText(button, () => button.textContent);
+});
 
 // ---------- 読み上げ（Modern Web Guidance: validate-input-after-interaction） ----------
 // 入力中は読み上げず、値が確定したとき（change、Enter）と桁数を変えたときだけ伝える。

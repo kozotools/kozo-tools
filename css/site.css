@@ -463,11 +463,11 @@
         transition: opacity 0.15s;
     }
 
-    .copy-button:is([data-copied], [data-failed]) + .copy-tip {
+    :is(.copy-button, .ratio-pick):is([data-copied], [data-failed]) + .copy-tip {
         opacity: 1;
     }
 
-    .copy-button[data-failed] + .copy-tip {
+    :is(.copy-button, .ratio-pick)[data-failed] + .copy-tip {
         color: var(--color-error);
     }
 
@@ -1241,6 +1241,27 @@
             text-decoration: none;
             cursor: default;
         }
+    }
+
+    /* 数値を押したときの「コピーしました」。表の幅を変えないよう、数値の左に重ねる。 */
+    .ratio-copy {
+        position: relative;
+        display: inline-block;
+    }
+
+    .ratio-copy-tip {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-end: 100%;
+        z-index: 1;
+        margin-inline-end: var(--space-s);
+        padding: 0.125rem 0.5rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background-color: var(--color-bg);
+        white-space: nowrap;
+        pointer-events: none;
+        translate: 0 -50%;
     }
 
     .ratio-figure[hidden] {

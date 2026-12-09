@@ -66,13 +66,13 @@
                 <tbody>
                     <tr>
                         <th scope="row">長辺</th>
-                        <td><button type="button" class="ratio-pick" data-result="golden long" aria-controls="ratio-figure" disabled>—</button></td>
-                        <td><button type="button" class="ratio-pick" data-result="silver long" aria-controls="ratio-figure" disabled>—</button></td>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="golden long" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="silver long" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
                     </tr>
                     <tr>
                         <th scope="row">短辺</th>
-                        <td><button type="button" class="ratio-pick" data-result="golden short" aria-controls="ratio-figure" disabled>—</button></td>
-                        <td><button type="button" class="ratio-pick" data-result="silver short" aria-controls="ratio-figure" disabled>—</button></td>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="golden short" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="silver short" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
                     </tr>
                 </tbody>
             </table>
@@ -84,6 +84,7 @@
                     <span class="ratio-label ratio-rect__bottom"></span>
                 </div>
             </figure>
+            <p id="ratio-copy-note" class="visually-hidden">押すとコピーします。</p>
             <p id="ratio-status" class="visually-hidden" role="status"></p>
         </section>
     </main>
