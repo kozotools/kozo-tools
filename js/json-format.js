@@ -31,6 +31,7 @@ export class JSONSyntaxError extends Error {
 // 文字列中の、エスケープも制御文字も含まない部分（1 つの文字クラスの繰り返しなので、長くてもスタックを使わない）。
 const PLAIN_CHARS = /[^"\\\u0000-\u001f]+/y;
 const HEX4 = /^[0-9a-fA-F]{4}$/;
+const HEX_PREFIX = /^[0-9a-fA-F]{0,3}$/;
 const ESCAPES = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
 /** 入れ子の上限。どのブラウザでも再帰の上限に届かず、実用上の JSON には十分な深さ。 */
 export const MAX_DEPTH = 1000;
@@ -43,7 +44,7 @@ function describeChar(text, index) {
     const char = String.fromCodePoint(text.codePointAt(index));
     if (char === '\n') return '改行';
     if (char === '\t') return 'タブ';
-    if (char < ' ' || char === '\u007f') return `制御文字 U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+    if (/[\u0000-\u001f\u007f]/.test(char)) return `制御文字 U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
     if (/\s/u.test(char)) return `空白文字 U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
     return `「${char}」`;
 }
@@ -58,13 +59,9 @@ class Parser {
         this.duplicateKeys = new Set();
     }
 
+    /** @returns {never} */
     fail(message, index = this.pos) {
         throw new JSONSyntaxError(message, index);
-    }
-
-    unexpected() {
-        if (this.pos >= this.text.length) this.fail('JSON が途中で終わっています。');
-        this.fail(`予期しない${describeChar(this.text, this.pos)}があります。`);
     }
 
     skipWhitespace() {
@@ -110,7 +107,8 @@ class Parser {
                 return { type: 'raw', raw: literal };
             }
         }
-        return this.unexpected();
+        // parseValue は入力の途中でしか呼ばれない（終わりは呼び出し側が先に確かめる）ので、ここには必ず文字がある。
+        this.fail(`予期しない${describeChar(this.text, this.pos)}があります。`);
     }
 
     parseObject() {
@@ -152,11 +150,10 @@ class Parser {
             } else if (next === '}') {
                 this.pos += 1;
                 return { type: 'object', entries };
-            } else if (this.pos >= this.text.length) {
-                this.fail(`{ が閉じられていません。`, start);
-            } else {
+            } else if (next !== undefined) {
                 this.fail(`カンマ（,）か } が必要です。予期しない${describeChar(this.text, this.pos)}があります。`);
             }
+            // 入力の終わりなら、次の周の先頭で「{ が閉じられていません」になる。
         }
     }
 
@@ -183,11 +180,10 @@ class Parser {
             } else if (next === ']') {
                 this.pos += 1;
                 return { type: 'array', items };
-            } else if (this.pos >= this.text.length) {
-                this.fail('[ が閉じられていません。', start);
-            } else {
+            } else if (next !== undefined) {
                 this.fail(`カンマ（,）か ] が必要です。予期しない${describeChar(this.text, this.pos)}があります。`);
             }
+            // 入力の終わりなら、次の周の先頭で「[ が閉じられていません」になる。
         }
     }
 
@@ -211,17 +207,19 @@ class Parser {
             }
             if (char === '\\') {
                 const escape = text[i + 1];
+                const hex = text.slice(i + 2, i + 6);
+                // \ や \u12 のように、エスケープの途中で入力が終わったときは、文字列が閉じていない。
+                if (escape === undefined || (escape === 'u' && HEX_PREFIX.test(hex))) {
+                    this.fail('文字列が閉じられていません（" がありません）。', start);
+                }
                 if (escape === 'u') {
-                    const hex = text.slice(i + 2, i + 6);
                     if (!HEX4.test(hex)) this.fail('\\u の後ろには 16 進数 4 桁が必要です。', i);
                     // サロゲートペアは隣り合う 2 つの \\u で書かれ、連結すると 1 文字になる（片方だけでもそのまま残す）。
                     parts.push(String.fromCharCode(Number.parseInt(hex, 16)));
                     i += 6;
-                } else if (escape !== undefined && Object.hasOwn(ESCAPES, escape)) {
+                } else if (Object.hasOwn(ESCAPES, escape)) {
                     parts.push(ESCAPES[escape]);
                     i += 2;
-                } else if (escape === undefined) {
-                    this.fail('文字列が閉じられていません（" がありません）。', start);
                 } else {
                     this.fail(`使えないエスケープ（\\${String.fromCodePoint(text.codePointAt(i + 1))}）があります。`, i);
                 }
@@ -258,21 +256,31 @@ export function parseJSON(text) {
     return { root, duplicateKeys: [...parser.duplicateKeys] };
 }
 
-/** キーの比較（UTF-16 コード単位順。jq -S や多くのツールと同じく、ロケールに依存しない）。 */
-function compareKeys(a, b) {
-    if (a.key < b.key) return -1;
-    if (a.key > b.key) return 1;
-    return 0;
+/**
+ * エントリをキーの UTF-16 コード単位順に並べる（jq -S や多くのツールと同じく、ロケールに依存しない）。
+ * 同じキーは書かれた順のまま。既定の sort() は文字列を UTF-16 コード単位で比べると仕様で決まっているので、
+ * 比較関数を渡さず、異なるキーだけを並べる（比較関数の 0 と 1 の扱いのような、エンジンごとの違いが入らない）。
+ * @param {{ key: string, value: Node }[]} entries
+ */
+function sortEntries(entries) {
+    /** @type {Map<string, { key: string, value: Node }[]>} */
+    const groups = new Map();
+    for (const entry of entries) {
+        const group = groups.get(entry.key);
+        if (group) group.push(entry);
+        else groups.set(entry.key, [entry]);
+    }
+    return [...groups.keys()].sort().flatMap((key) => groups.get(key));
 }
 
 /**
  * 解析結果を文字列に書き出す。
  * @param {Node} root
- * @param {{ indent?: string, sortKeys?: boolean }} [options]
+ * @param {{ indent: string, sortKeys: boolean }} options
  *   indent: 1 段分のインデント（'' なら 1 行に圧縮）。sortKeys: オブジェクトのキーを再帰的に並べ替える。
  * @returns {string}
  */
-export function stringifyNode(root, { indent = '  ', sortKeys = false } = {}) {
+export function stringifyNode(root, { indent, sortKeys }) {
     /** @type {string[]} */
     const out = [];
     const colon = indent ? ': ' : ':';
@@ -298,7 +306,7 @@ export function stringifyNode(root, { indent = '  ', sortKeys = false } = {}) {
                     return;
                 }
                 const inner = indent ? `\n${current}${indent}` : '';
-                const ordered = node.type === 'object' && sortKeys ? children.toSorted(compareKeys) : children;
+                const ordered = node.type === 'object' && sortKeys ? sortEntries(children) : children;
                 out.push(open);
                 ordered.forEach((child, index) => {
                     if (index > 0) out.push(',');
@@ -320,18 +328,6 @@ export function stringifyNode(root, { indent = '  ', sortKeys = false } = {}) {
 
     write(root, '');
     return out.join('');
-}
-
-/**
- * JSON テキストを整形する。
- * @param {string} text
- * @param {{ indent?: string, sortKeys?: boolean }} [options]
- * @returns {{ output: string, duplicateKeys: string[] }}
- * @throws {JSONSyntaxError}
- */
-export function formatJSON(text, options) {
-    const { root, duplicateKeys } = parseJSON(text);
-    return { output: stringifyNode(root, options), duplicateKeys };
 }
 
 /**

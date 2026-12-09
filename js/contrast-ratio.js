@@ -9,13 +9,17 @@
  * @typedef {{ r: number, g: number, b: number }} RGB8 8 ビットの sRGB（0〜255 の整数）。
  */
 
-/** 判定する達成基準。ratio はその基準に必要な最小のコントラスト比。 */
+/**
+ * 判定する達成基準。ratio はその基準に必要な最小のコントラスト比。
+ * 対象（通常の文字 / 大きな文字 / UI 部品・図形）、レベル、達成基準の番号は contrast.html の表と注記に書く。
+ * text: 1.4.3 AA / 1.4.6 AAA、large: 1.4.3 AA / 1.4.6 AAA、ui: 1.4.11 AA。
+ */
 export const CRITERIA = [
-    { id: 'text-aa', target: '通常の文字', level: 'AA', ratio: 4.5, sc: '1.4.3' },
-    { id: 'text-aaa', target: '通常の文字', level: 'AAA', ratio: 7, sc: '1.4.6' },
-    { id: 'large-aa', target: '大きな文字', level: 'AA', ratio: 3, sc: '1.4.3' },
-    { id: 'large-aaa', target: '大きな文字', level: 'AAA', ratio: 4.5, sc: '1.4.6' },
-    { id: 'ui-aa', target: 'UI 部品・図形', level: 'AA', ratio: 3, sc: '1.4.11' },
+    { id: 'text-aa', ratio: 4.5 },
+    { id: 'text-aaa', ratio: 7 },
+    { id: 'large-aa', ratio: 3 },
+    { id: 'large-aaa', ratio: 4.5 },
+    { id: 'ui-aa', ratio: 3 },
 ];
 
 // 8 ビットの色から求めた比は、基準ちょうどの値でも浮動小数点の誤差でわずかに下回ることがある。
@@ -60,11 +64,15 @@ function clamp(value) {
 }
 
 /**
- * sRGB の範囲外の色か（範囲内に収めて計算する）。8 ビットに丸めると変わらない程度の誤差は範囲内とみなす。
+ * sRGB の範囲外の色か（範囲内に収めて計算する）。8 ビットに丸めた値が 0〜255 に収まる誤差は範囲内とみなす
+ * （1 + 0.5/255 は 256 に丸まるので範囲外、−0.5/255 は 0 に丸まるので範囲内）。
  * @param {SRGBColor} color
  */
 export function isOutOfGamut(color) {
-    return [color.r, color.g, color.b].some((v) => v < -0.5 / 255 || v > 1 + 0.5 / 255);
+    return [color.r, color.g, color.b].some((v) => {
+        const value = Math.round(v * 255);
+        return value < 0 || value > 255;
+    });
 }
 
 /**
@@ -109,9 +117,10 @@ export function toHex({ r, g, b }) {
  * @returns {number} 0（黒）〜 1（白）
  */
 export function relativeLuminance({ r, g, b }) {
+    // しきい値 0.04045 は 8 ビットで 10.31…（0.04045 × 255）なので、8 ビットの値では 10 以下と同じ。
     const linear = (value) => {
         const c = value / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        return value <= 10 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     };
     return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }

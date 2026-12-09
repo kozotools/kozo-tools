@@ -44,14 +44,15 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - number literals are kept exactly as written (`12345678901234567890`, `1.50`, `1E5`);
   - duplicate keys are all kept, and reported;
   - objects are arrays of entries, so `__proto__` is plain data.
-  - Key sorting is recursive, stable, and by UTF-16 code unit (locale-independent). Arrays keep their order.
+  - Key sorting is recursive, stable, and by UTF-16 code unit (locale-independent): entries are grouped by key and the distinct keys are sorted with the default `sort()`, so no comparator (and no engine difference in how one is used) is involved. Arrays keep their order.
   - Syntax errors are `JSONSyntaxError` with an index; the UI shows line/column (in code points), selects the spot and scrolls to it.
+  - The index never points past the first unreadable character. An input that ends inside an unclosed `{`, `[` or `"` (including inside an escape such as `\u12`) points at its opening; a trailing comma points at the comma. The message names the character at the index as `「x」` (one code point), 改行, タブ, `制御文字 U+XXXX` or `空白文字 U+XXXX` (decisions by hiz8, 2026-12-08).
   - Strings are read with a loop plus a single-character-class regex (`PLAIN_CHARS`), never one big alternation regex: that overflows V8's regex stack on strings of ~10M characters.
   - Nesting is capped at `MAX_DEPTH` (1000) and reported as a `JSONSyntaxError`, so no browser hits its own stack limit (whose error type differs: `RangeError` in Chromium, `InternalError` in Firefox).
   - Write invisible characters as escapes (`'\uFEFF'`, `'\u00A0'`), never literally.
 - `js/json.js`: JSON KOZO UI. The submit button or Ctrl/⌘+Enter formats (plain Enter stays a newline; ignored while an IME is composing). Changing an option re-renders the shown result from its kept parse tree (it never re-parses the input or moves focus). Any error is shown as an input error (`aria-invalid` + `aria-describedby` to the status) and cleared when the input changes. The copy button comes from `js/copy-button.js`.
 - `js/contrast-ratio.js`: DOM-free WCAG 2.x math (unit-tested in Node by `tests/unit/contrast-ratio.test.mjs`).
-  - Reads the browser's sRGB serialization (`color(srgb r g b / a)`, or legacy `rgb()`/`rgba()`; a missing `none` component counts as 0), clamps out-of-gamut values and rounds to 8 bits before computing.
+  - Reads the browser's sRGB serialization (`color(srgb r g b / a)`, or legacy `rgb()`/`rgba()`; a missing `none` component counts as 0), clamps out-of-gamut values and rounds to 8 bits before computing. The out-of-gamut note shows when a channel rounded to 8 bits (`round(v × 255)`) falls outside 0–255 (decision by hiz8, 2026-12-08).
   - Relative luminance uses the 0.04045 threshold. A translucent foreground is composited over the background with 8-bit channels and an 8-bit alpha (as painted), so engines that serialize 50% as `0.5` or `0.501961` agree.
   - The ratio is shown **truncated** to two decimals (4.499 → `4.49:1`), never rounded up into a pass. A tiny epsilon keeps exact thresholds from failing on floating-point error.
   - Criteria: text AA 4.5 / AAA 7 (SC 1.4.3 / 1.4.6), large text AA 3 / AAA 4.5, UI components and graphics AA 3 (SC 1.4.11, no AAA).
@@ -70,6 +71,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - "Each selected kind at least once" redraws the **whole** password until it holds every kind, so every valid password is equally likely (placing one of each kind and shuffling would not be).
   - Kinds: A–Z, a–z, 0–9 and the 32 ASCII symbols. The symbol list is editable (ASCII symbols only). "Exclude ambiguous" removes `0Oo1lI` from letters and digits only.
   - Strength is the exact entropy `log2(number of possible passwords)` (inclusion-exclusion with BigInt for "each kind"), floored. Labels: <50 弱い, 50 普通, 80 強い, 128 とても強い.
+  - A count just below a power of two (common with "each kind") rounds up to that power in floating point; `log2BigInt` keeps the result below it, so the floored strength is never one bit too high.
 - `js/password.js`: PASSWORD KOZO UI.
   - Generates one password on load (not announced), on submit and on each option `change`.
   - Invalid settings (length outside 4–128, bad symbol list, no kind selected) clear the password. Field errors follow `:user-invalid` via `js/field-feedback.js`. The "no kind" error is shown at once, and the fieldset's `aria-describedby` points to it only while it is shown (a hidden element referenced by `aria-describedby` is still read).
@@ -133,21 +135,25 @@ The dev server is a test utility. If the cookie `kozo-test-sw-cache` holds a val
 
 ## Tests
 
-`package.json` exists only for development and testing (Vitest for Node tests, Playwright + jsQR for browser tests); the site itself does not use it.
+`package.json` exists only for development and testing (Vitest for Node tests and the oracles, with fast-check, `@tanstack/oracles` and ESLint; Playwright + jsQR for browser tests); the site itself does not use it.
 
 ```bash
 npm install
 npx playwright install chromium
-npm test            # test:unit, then test:e2e (extra args go to Playwright: npm test -- --grep foo)
-npm run test:unit   # Vitest, Node only (about 1 s)
-npm run test:e2e    # Playwright, Chromium (about 30 s)
+npm test                # test:unit, then test:e2e (extra args go to Playwright: npm test -- --grep foo)
+npm run test:unit       # Vitest, Node only (about 1 s)
+npm run test:e2e        # Playwright, Chromium (about 30 s)
+npm run test:oracles    # oracles + gap check over the DOM-free computation modules (about 2 minutes)
+npm run lint:oracles    # lint for the oracle files (and the probe form in js/)
 ```
 
 Vitest 4 (Vite 8) needs Node `^20.19.0 || >=22.12.0` (`engines` in `package.json`). `npm ci` / `npm install` from the lockfile work with npm 10.9, but adding or upgrading Vitest with npm 10.9 crashes (`Cannot read properties of null (reading 'edgesOut')`); use `npx npm@11 install -D -E <pkg>` for that.
 
-Two runners, split by whether a test needs a real browser:
+Dev dependencies are pinned to exact versions (`-E`). `@tanstack/oracles` and its lint plugin are 0.0.x previews: upgrade them deliberately, together, and rerun `npm run test:oracles`.
 
-- **Vitest** (`tests/unit/*.test.mjs`, `vitest.unit.config.mjs`): anything that runs in Node without a DOM, i.e. the DOM-free computation modules and checks that only read files. Put new tests here whenever possible. Run it only through `npm run test:unit`: a bare `npx vitest` (or an editor extension) does not load this config and also collects the Playwright `*.spec.mjs` files, which fail outside Playwright.
+Two runners, split by whether a test needs a real browser (plus the oracles, below):
+
+- **Vitest** (`tests/unit/*.test.mjs`, `vitest.unit.config.mjs`): anything that runs in Node without a DOM, i.e. the DOM-free computation modules and checks that only read files. Put new tests here whenever possible. Run it only through `npm run test:unit`: a bare `npx vitest` (or an editor extension) loads `vitest.config.ts`, which runs only the oracle files.
 - **Playwright** (`tests/*.spec.mjs`, `playwright.config.mjs`): only what needs a real browser. jsdom/happy-dom cannot stand in for it, because these tests depend on the meta CSP and Trusted Types being enforced, the Service Worker and Cache API (offline use), `:user-invalid` and native form validation, the browser's CSS color parsing (`color-mix()` / `getComputedStyle`), canvas pixels and screenshots at a given DPR, the clipboard, forced colors, IME composition events, layout (`field-sizing`), Invoker Commands and screen reader announcements in live regions. Vitest Browser Mode would still drive the same Chromium through Playwright, without the context-level control (offline, routes, cookies, request log) these tests use.
 - Moving a large amount of data out of a page with `page.evaluate` is slow when it is an array of numbers (it is sent as JSON): send pixels as a base64 string (see `tests/helpers/qr.mjs`).
 
@@ -165,6 +171,91 @@ Two runners, split by whether a test needs a real browser:
 - `tests/diff.spec.mjs`: DIFF KOZO UI: navigation, side-by-side and one-column output, changed words, options (re-render from the snapshot without moving focus), ignoring whitespace, folding, identical texts and final newline, empty input, IME composition, large inputs, `autocomplete="off"`, and that input never reaches any request, URL or storage.
 - `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version and cache cleanup.
 - `tests/unit/sw-version.test.mjs`: The precache list matches the shipped runtime files and `CACHE_NAME` matches their content hash (Vitest, reads files only).
+- `tests/json-format.oracle.test.ts`: Oracles for `js/json-format.js` (run with Vitest through the gap check, never by `test:unit` or Playwright): it accepts exactly what `JSON.parse` accepts (after one leading BOM, nesting up to 1000) and throws `JSONSyntaxError` otherwise; the error index never points past the first character at which the text stops being readable as JSON, points at the innermost unclosed `{`/`[`/`"` when the input ends and at the comma before a closing bracket (decisions by hiz8, 2026-12-08); the message names the character at the index in the decided form; the output equals the document re-laid-out like `JSON.stringify` with literals, duplicate keys and order kept (keys sorted by UTF-16 code unit, stably, with `sortKeys`); `duplicateKeys`; and `lineColumn`.
+- `tests/password-gen.oracle.test.ts`: Oracles for `js/password-gen.js`, called as the UI calls it (`buildCharsets` → `generatePassword`, `Math.floor(entropyBits)` → `strengthLabel`) with an injected `fill`: `randomIndex` rejection sampling; passwords of the given length from the selected characters only (each kind with `requireEach`); every password equally likely (all `k^L` value sequences give different passwords, for small alphabets); `requireEach` redraws the whole password; the floored strength and its label against an exact count; `parseSymbols`; `buildCharsets` (empty kinds dropped); and the `RangeError`s for impossible settings.
+- `tests/text-diff.oracle.test.ts`: Oracles for `js/text-diff.js`, called as the UI calls it (`diffLines` with `ignoreWhitespace`, `diffInline` per changed pair): `splitLines`; a line diff that lists every line once, in order, joins only lines with equal keys and is minimal (against an LCS by dynamic programming), with deletes before inserts and the `finalNewlineDiffers` rule; `diffSequences` with a budget (a valid script, `exact` exactly when `cost` stayed within the budget, minimal and identical to an unbudgeted run when exact, work never far past the budget); and word diffs (split at word boundaries, minimal, at least 30% shared, `null` over `INLINE_MAX_LENGTH`, whitespace-only changes unmarked when ignoring whitespace). Pairs that reach `INLINE_BUDGET` are not generated: one such call raises the gap check's per-test work budget so much that every looping mutant takes many minutes.
+- `tests/contrast-ratio.oracle.test.ts`: Oracles for `js/contrast-ratio.js`, called in the UI's order (`parseSRGB` → `toRGB8` → `contrastRatio` → `formatRatio`/`evaluate`/`summarize`, `toHex`): painted colors (clamp, 8-bit channels, 8-bit alpha compositing) and the translucent/out-of-gamut notes; the WCAG 2.x ratio, independent of argument order; the ratio shown truncated to two decimals and every verdict agreeing with the shown value; parsing the browser's `color(srgb …)`/`rgb()`/`rgba()` serializations; and summaries that are equal exactly when the verdicts are.
+
+### Oracles: scope (decision by hiz8 (GitHub hiz8), 2026-12-08)
+
+- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
+- Keep each tool's computation in such a module, with pure exported functions and injectable randomness, so it can be owned by an oracle.
+- Oracle files are `tests/*.oracle.test.ts` (TypeScript only for the tests: the site stays plain JavaScript and there is no `tsc` run). `vitest.config.ts` includes only them; `vitest.unit.config.mjs` includes only `tests/unit/*.test.mjs`, and Playwright only matches `*.spec.mjs`.
+- When adding an oracle for a new module, add the module to `--source` in the `test:oracles` script.
+- Keep each oracle test light: the gap check lets a mutant run 100 times the calls of the heaviest unmutated test in its file before cutting it, so one heavy history makes every looping mutant slow.
+
+<!-- BEGIN @tanstack/oracles (template 4) -->
+
+## Oracle tests
+
+This repository tests its design with `@tanstack/oracles`. An oracle
+captures the code's design as laws and enforces them against an independent
+model. Work oracle first, production second.
+
+**Who owns what.** The laws belong to the people who maintain this
+repository: what the code promises, the authority for each promise, and its
+limits. Propose a law, but do not adopt or change one without their
+approval. The production code that the oracles own is yours. Whenever you
+change it, do a good job, not a minimal or lazy one: the fast, small,
+elegant version, as an optimizing compiler for the oracle would write it.
+Anything that keeps every oracle passing is allowed, so a big refactor is
+fine when it makes the code better; the oracle is the review. Keep it in
+proportion to the task: improve the code the work touches, and when you see
+a larger win elsewhere, offer it instead of turning the task into a long
+optimization project.
+
+**How the work goes.**
+
+- **Probe first.** Before you propose anything, call the real code with
+  small scripts and show what they print. Every law and every finding comes
+  with a probe that can be rerun.
+- **Propose the laws, then build only the approved ones.** Each law is a
+  "For every …" sentence with where its promise is written: the docs, a
+  test, or a maintainer's decision. A question nobody has decided is fine:
+  state it as a limit.
+- **Red first, like TDD, but the oracle goes red.** A bug becomes a law and
+  a history that fail on the unchanged code. Then fix production at once,
+  and show the run going green.
+- **Never weaken or quarantine an oracle:** no skip, no `test.fails`, no
+  loosened expectation, no switch that turns a check off.
+- **Build the strongest model the laws need.** Compare every observable
+  result they speak about. The model states the rule a user relies on,
+  never the code's algorithm, even when the docs describe that algorithm.
+  Give each law a calibration: a wrong answer the check must reject.
+- **Run the oracles only through the gap check, never Vitest alone.** It
+  prints each test file's result first, then each gap as it is judged, and
+  ends with one `oracle-gaps: done` line. A run
+  can take minutes: start it in the background with output to a log at a
+  path of its own (never a fixed path under `/tmp`), and read the new lines
+  every few seconds, acting on a failure first. Stop a
+  run only by the process ID you recorded, never by name.
+- **Green is not done.** A gap is a change to the owned code that no law
+  notices. There are no equivalent mutants: never call one equivalent.
+  Widen the histories or the check until the oracle sees it, and keep going
+  until a bug or a design question turns up.
+- **Report classes of bugs:** the rule broken, and the measured share of
+  generated inputs that break it. Never call one minor.
+
+**Skills.**
+
+- To explore an area of the code (or the whole repository), find where an
+  oracle would help, or propose a new one, read
+  `node_modules/@tanstack/oracles/skills/oracles-explore/SKILL.md` in full
+  and follow it.
+- Before you create or change an oracle, or change production code that an
+  oracle owns, read `node_modules/@tanstack/oracles/skills/oracles-design/SKILL.md`
+  in full and follow it.
+- Before you review oracle work, read
+  `node_modules/@tanstack/oracles/skills/oracles-review/SKILL.md` in full.
+- Before you act on review findings, read
+  `node_modules/@tanstack/oracles/skills/oracles-evaluate-review/SKILL.md` in
+  full.
+- Lint each oracle file and each changed production file after you edit it
+  (`npm run lint:oracles`). Fix every report. Do not disable a rule.
+- Oracle files: `tests/*.oracle.test.ts`. Gap check: `npm run test:oracles`
+  (`oracle-gaps --package . --source <modules> --seed 1`).
+
+<!-- END @tanstack/oracles -->
 
 ## Modern Web Guidance
 
