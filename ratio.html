@@ -65,26 +65,46 @@
                 <tbody>
                     <tr>
                         <th scope="row">長辺 <span class="ratio-how">長さ × 比</span></th>
-                        <td data-result="golden long">—</td>
-                        <td data-result="silver long">—</td>
+                        <td><button type="button" class="ratio-pick" data-result="golden long" aria-controls="ratio-figure" disabled>—</button></td>
+                        <td><button type="button" class="ratio-pick" data-result="silver long" aria-controls="ratio-figure" disabled>—</button></td>
                     </tr>
                     <tr>
                         <th scope="row">短辺 <span class="ratio-how">長さ ÷ 比</span></th>
-                        <td data-result="golden short">—</td>
-                        <td data-result="silver short">—</td>
+                        <td><button type="button" class="ratio-pick" data-result="golden short" aria-controls="ratio-figure" disabled>—</button></td>
+                        <td><button type="button" class="ratio-pick" data-result="silver short" aria-controls="ratio-figure" disabled>—</button></td>
                     </tr>
                     <tr>
                         <th scope="row">大 <span class="ratio-how">長さを比で分けた大きい方</span></th>
-                        <td data-result="golden major">—</td>
-                        <td data-result="silver major">—</td>
+                        <td><button type="button" class="ratio-pick" data-result="golden major" aria-controls="ratio-figure" disabled>—</button></td>
+                        <td><button type="button" class="ratio-pick" data-result="silver major" aria-controls="ratio-figure" disabled>—</button></td>
                     </tr>
                     <tr>
                         <th scope="row">小 <span class="ratio-how">長さを比で分けた小さい方</span></th>
-                        <td data-result="golden minor">—</td>
-                        <td data-result="silver minor">—</td>
+                        <td><button type="button" class="ratio-pick" data-result="golden minor" aria-controls="ratio-figure" disabled>—</button></td>
+                        <td><button type="button" class="ratio-pick" data-result="silver minor" aria-controls="ratio-figure" disabled>—</button></td>
                     </tr>
                 </tbody>
             </table>
+            <p class="ratio-hint hint">数値にマウスを重ねるかフォーカスすると、下に図を表示します。</p>
+            <figure id="ratio-figure" class="ratio-figure" hidden>
+                <figcaption class="ratio-figure__caption"></figcaption>
+                <div class="ratio-rect">
+                    <div class="ratio-rect__shape"></div>
+                    <span class="ratio-label ratio-rect__side"></span>
+                    <span class="ratio-label ratio-rect__bottom"></span>
+                </div>
+                <div class="ratio-split">
+                    <span class="ratio-label ratio-split__total"></span>
+                    <div class="ratio-split__bar">
+                        <span class="ratio-split__part" data-part="major"></span>
+                        <span class="ratio-split__part" data-part="minor"></span>
+                    </div>
+                    <div class="ratio-split__labels">
+                        <span class="ratio-label" data-part="major"></span>
+                        <span class="ratio-label" data-part="minor"></span>
+                    </div>
+                </div>
+            </figure>
             <p id="ratio-status" class="visually-hidden" role="status"></p>
         </section>
     </main>

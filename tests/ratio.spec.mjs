@@ -148,6 +148,74 @@ test('typing after a commit cancels the pending announcement', async ({ page }) 
   expect(await page.locator('#ratio-status').evaluate((el) => el.textContent)).toBe('');
 });
 
+/** 図の見出しとラベル。 */
+function figure(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('ratio-figure');
+    const text = (selector) => {
+      const node = el.querySelector(selector);
+      return node.closest('[hidden]') ? null : node.textContent;
+    };
+    return {
+      hidden: el.hidden,
+      caption: text('.ratio-figure__caption'),
+      side: text('.ratio-rect__side'),
+      bottom: text('.ratio-rect__bottom'),
+      total: text('.ratio-split__total'),
+      major: text('.ratio-split__labels [data-part="major"]'),
+      minor: text('.ratio-split__labels [data-part="minor"]'),
+      active: [...document.querySelectorAll('[data-result][data-active]')].map((b) => b.dataset.result),
+    };
+  });
+}
+
+test('each result is a button that shows its figure on hover', async ({ page }) => {
+  await openApp(page, PAGE);
+  // 最初は黄金比の長辺を示す。
+  expect(await figure(page)).toMatchObject({ hidden: false, caption: '黄金比・長辺', side: '100', bottom: '161.80', total: null, active: ['golden long'] });
+  await expect(page.getByRole('button', { name: '141.42' })).toBeEnabled();
+  // 操作できることは点線の下線で示す。
+  await expect(page.locator('[data-result="silver long"]')).toHaveCSS('text-decoration-style', 'dotted');
+  await expect(page.locator('[data-result="golden long"]')).toHaveCSS('text-decoration-style', 'solid');
+
+  await page.locator('[data-result="silver long"]').hover();
+  expect(await figure(page)).toMatchObject({ caption: '白銀比・長辺', side: '100', bottom: '141.42', active: ['silver long'] });
+  // 長方形は比のとおりの形（長辺が横）。
+  const box = await page.locator('.ratio-rect__shape').boundingBox();
+  expect(box.width / box.height).toBeCloseTo(Math.SQRT2, 1);
+
+  await page.locator('[data-result="golden minor"]').hover();
+  expect(await figure(page)).toMatchObject({ caption: '黄金比・分けた小さい方', side: null, bottom: null, total: '100', major: '61.80', minor: '38.20' });
+  const [major, minor] = await Promise.all(
+    ['major', 'minor'].map((part) => page.locator(`.ratio-split__part[data-part="${part}"]`).boundingBox()),
+  );
+  expect(major.width / minor.width).toBeCloseTo((1 + Math.sqrt(5)) / 2, 1);
+});
+
+test('keyboard focus also shows the figure, and it follows new input', async ({ page }) => {
+  await openApp(page, PAGE);
+  await page.locator('#ratio-decimals').focus();
+  // 長さ → 桁数 → 表の数値（行ごと）。
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-result="silver short"]')).toBeFocused();
+  expect(await figure(page)).toMatchObject({ caption: '白銀比・短辺', side: '70.71', bottom: '100', active: ['silver short'] });
+  await page.locator('#ratio-length').fill('１２０．５');
+  expect(await figure(page)).toMatchObject({ caption: '白銀比・短辺', side: '85.21', bottom: '120.5' });
+});
+
+test('an invalid length hides the figure and disables the results', async ({ page }) => {
+  await openApp(page, PAGE);
+  await page.locator('#ratio-length').fill('abc');
+  await expect(page.locator('#ratio-figure')).toBeHidden();
+  await expect(page.locator('[data-result="golden long"]')).toBeDisabled();
+  await page.locator('#ratio-length').fill('10');
+  await expect(page.locator('#ratio-figure')).toBeVisible();
+  expect(await figure(page)).toMatchObject({ caption: '黄金比・長辺', side: '10', bottom: '16.18' });
+});
+
 test('controls do not autofill and the form carries no input', async ({ page }) => {
   await openApp(page, PAGE);
   const missing = await page.evaluate(() =>
