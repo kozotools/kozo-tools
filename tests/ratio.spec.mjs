@@ -1,0 +1,184 @@
+import { test, expect } from '@playwright/test';
+import { openApp, getViolations } from './helpers/page.mjs';
+
+const PAGE = './ratio.html';
+
+/** 結果の表を { 'golden long': '161.80', ... } で返す。 */
+function results(page) {
+  return page.evaluate(() =>
+    Object.fromEntries([...document.querySelectorAll('[data-result]')].map((el) => [el.dataset.result, el.textContent])),
+  );
+}
+
+const DEFAULT = {
+  'golden long': '161.80',
+  'silver long': '141.42',
+  'golden short': '61.80',
+  'silver short': '70.71',
+  'golden major': '61.80',
+  'silver major': '58.58',
+  'golden minor': '38.20',
+  'silver minor': '41.42',
+};
+const EMPTY = Object.fromEntries(Object.keys(DEFAULT).map((key) => [key, '—']));
+
+test('shows the tool with fixed copy, navigation and the default result', async ({ page }) => {
+  await openApp(page, PAGE);
+  await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
+  await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
+  await expect(page.getByLabel('長さ', { exact: true })).toHaveValue('100');
+  await expect(page.getByLabel('小数点以下の桁数')).toHaveValue('2');
+  expect(await results(page)).toEqual(DEFAULT);
+  // 表の見出しが結果のセルに結び付いている（行と列）。
+  await expect(page.getByRole('columnheader', { name: '白銀比 1 : 1.414（√2）' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: '長辺 長さ × 比' })).toBeVisible();
+
+  const nav = page.getByRole('navigation', { name: 'ツール' });
+  await expect(nav.getByRole('link', { name: 'RATIO KOZO' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'DIFF KOZO' }).click();
+  await expect(page).toHaveTitle('DIFF KOZO - Kozo Tools');
+  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'RATIO KOZO' }).click();
+  await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
+});
+
+test('updates while typing, and accepts full-width digits', async ({ page }) => {
+  await openApp(page, PAGE);
+  const length = page.locator('#ratio-length');
+  await length.fill('1');
+  expect(await results(page)).toMatchObject({ 'golden long': '1.62', 'silver short': '0.71' });
+  await length.fill('１２０．５');
+  expect(await results(page)).toMatchObject({ 'golden major': '74.47', 'golden minor': '46.03', 'silver long': '170.41' });
+  await length.fill(' .5 ');
+  expect(await results(page)).toMatchObject({ 'golden long': '0.81', 'golden minor': '0.19' });
+});
+
+test('changing the number of decimals re-renders without moving focus', async ({ page }) => {
+  await openApp(page, PAGE);
+  const decimals = page.locator('#ratio-decimals');
+  await decimals.focus();
+  await decimals.selectOption('0');
+  expect(await results(page)).toMatchObject({ 'golden long': '162', 'golden minor': '38', 'silver major': '59' });
+  await decimals.selectOption('10');
+  expect(await results(page)).toMatchObject({ 'golden long': '161.8033988750', 'silver minor': '41.4213562373' });
+  await expect(decimals).toBeFocused();
+});
+
+test('long inputs are computed exactly, not in floating point', async ({ page }) => {
+  await openApp(page, PAGE);
+  // (1532705.58558 * φ).toFixed(10) は 2479969.7322152508 になる（正しくは …507）。
+  await page.locator('#ratio-length').fill('1532705.58558');
+  await page.locator('#ratio-decimals').selectOption('10');
+  expect(await results(page)).toMatchObject({ 'golden long': '2479969.7322152507' });
+  await page.locator('#ratio-length').fill('123456789012345678901234567890');
+  await page.locator('#ratio-decimals').selectOption('0');
+  expect(await results(page)).toMatchObject({ 'golden long': '199757280763899870123370692655' });
+});
+
+test('shows an error for text that is not a number, and clears it when fixed', async ({ page }) => {
+  await openApp(page, PAGE);
+  const length = page.locator('#ratio-length');
+  const error = page.locator('#ratio-length-error');
+  await length.fill('1e3');
+  // 入力中はエラーを出さない（:user-invalid）が、結果は消す。
+  await expect(error).toBeHidden();
+  await expect(length).toHaveAttribute('aria-invalid', 'false');
+  expect(await results(page)).toEqual(EMPTY);
+  await length.press('Enter');
+  await expect(error).toBeVisible();
+  await expect(error).toHaveText('⚠ 長さは 120 や 12.5 のように、数字と小数点で入力してください。');
+  await expect(length).toHaveAttribute('aria-invalid', 'true');
+  await expect(length).toHaveAttribute('aria-describedby', 'ratio-length-error');
+  await expect(page.locator('#ratio-status')).toHaveText('長さ: 長さは 120 や 12.5 のように、数字と小数点で入力してください。');
+
+  await length.fill('1000');
+  await expect(error).toBeHidden();
+  await expect(length).toHaveAttribute('aria-invalid', 'false');
+  await expect(length).not.toHaveAttribute('aria-describedby');
+  expect(await results(page)).toMatchObject({ 'golden long': '1618.03' });
+});
+
+test('an empty, whitespace-only or too long value shows its message', async ({ page }) => {
+  await openApp(page, PAGE);
+  const length = page.locator('#ratio-length');
+  for (const [value, message] of [
+    ['', '長さを入力してください。'],
+    ['   ', '長さを入力してください。'],
+    ['1'.repeat(31), '数字は 30 個までにしてください。'],
+  ]) {
+    await length.fill(value);
+    await length.blur();
+    await expect(page.locator('#ratio-length-error'), JSON.stringify(value)).toHaveText(`⚠ ${message}`);
+    await expect(page.locator('#ratio-length-error')).toBeVisible();
+    await expect(length).toHaveAttribute('aria-invalid', 'true');
+    expect(await results(page)).toEqual(EMPTY);
+  }
+  await length.fill('1'.repeat(30));
+  expect(await results(page)).toMatchObject({ 'golden long': '179781554305543872022731870484.89' });
+});
+
+test('announces the result only when a value is committed', async ({ page }) => {
+  await openApp(page, PAGE);
+  const status = page.locator('#ratio-status');
+  const statusText = () => status.evaluate((el) => el.textContent);
+  await expect(status).toHaveRole('status');
+  await page.waitForTimeout(700);
+  expect(await statusText()).toBe('');
+  await page.locator('#ratio-length').fill('10');
+  await page.waitForTimeout(700);
+  expect(await statusText()).toBe('');
+  await page.locator('#ratio-length').press('Enter');
+  const ten = '黄金比: 長辺 16.18、短辺 6.18、大 6.18、小 3.82。白銀比: 長辺 14.14、短辺 7.07、大 5.86、小 4.14。';
+  await expect.poll(statusText).toBe(ten);
+  // 同じ結果でも、もう一度読み上げられるよう文を変える（いったん空にしてから入れ直す）。
+  await page.locator('#ratio-length').press('Enter');
+  await expect.poll(statusText).toBe(`${ten} `);
+  await page.locator('#ratio-decimals').selectOption('1');
+  await expect.poll(statusText).toBe('黄金比: 長辺 16.2、短辺 6.2、大 6.2、小 3.8。白銀比: 長辺 14.1、短辺 7.1、大 5.9、小 4.1。');
+});
+
+test('typing after a commit cancels the pending announcement', async ({ page }) => {
+  await openApp(page, PAGE);
+  const length = page.locator('#ratio-length');
+  await length.fill('10');
+  await length.press('Enter');
+  await length.press('End');
+  await length.pressSequentially('1');
+  expect(await results(page)).toMatchObject({ 'golden long': '163.42' });
+  await page.waitForTimeout(700);
+  expect(await page.locator('#ratio-status').evaluate((el) => el.textContent)).toBe('');
+});
+
+test('controls do not autofill and the form carries no input', async ({ page }) => {
+  await openApp(page, PAGE);
+  const missing = await page.evaluate(() =>
+    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
+  );
+  expect(missing).toEqual([]);
+  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#ratio-form')).entries()]);
+  expect(entries).toEqual([]);
+});
+
+test('input never appears in any request, URL or storage, and Enter submits nothing', async ({ page }) => {
+  const { requests } = await openApp(page, PAGE);
+  const marker = '9876543.21';
+  const length = page.locator('#ratio-length');
+  await length.fill(marker);
+  await length.press('Enter');
+  await page.locator('#ratio-decimals').selectOption('5');
+  expect(await results(page)).toMatchObject({ 'golden long': '15980582.60514' });
+  await page.waitForTimeout(300);
+  for (const request of requests) {
+    expect(decodeURIComponent(request.url())).not.toContain(marker);
+    expect(request.postData() ?? '').not.toContain(marker);
+  }
+  expect(page.url()).toMatch(/ratio\.html$/);
+  const stored = await page.evaluate(async () => [
+    localStorage.length,
+    sessionStorage.length,
+    document.cookie,
+    (await indexedDB.databases()).length,
+  ]);
+  expect(stored).toEqual([0, 0, '', 0]);
+  // Enter による暗黙の送信は取り消すので、form-action 'none' の違反も起きない。
+  expect(await getViolations(page)).toEqual([]);
+});

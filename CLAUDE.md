@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site hosted on GitHub Pages (`https://kozotools.github.io/kozo-tools/`). Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. The site has no build step and no backend.
 
-Currently it provides five tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`), the password generator (PASSWORD KOZO, `password.html`) and the text diff checker (DIFF KOZO, `diff.html`).
+Currently it provides six tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`), the password generator (PASSWORD KOZO, `password.html`), the text diff checker (DIFF KOZO, `diff.html`) and the golden/silver ratio calculator (RATIO KOZO, `ratio.html`).
 
 Design: follow the original site's look; keep pages simple and minimal, with as little explanatory text as possible.
 
@@ -28,12 +28,13 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 ## Architecture
 
-- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`, `diff.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
+- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`, `diff.html`, `ratio.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
 - `index.html`: QR KOZO. Loads `css/site.css` and the `js/main.js` module.
 - `json.html`: JSON KOZO. Loads `css/site.css` and the `js/json.js` module.
 - `contrast.html`: CONTRAST KOZO. Loads `css/site.css` and the `js/contrast.js` module.
 - `password.html`: PASSWORD KOZO. Loads `css/site.css` and the `js/password.js` module.
 - `diff.html`: DIFF KOZO. Loads `css/site.css` and the `js/diff.js` module.
+- `ratio.html`: RATIO KOZO. Loads `css/site.css` and the `js/ratio.js` module.
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
   - Each module is a whole number of device pixels and the CSS size follows from that (at least 250px), so dense codes stay scannable on screen.
@@ -92,11 +93,17 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - At most `MAX_ROWS` (5000) rows are rendered; the rest is summarized in a last row and in the status.
   - The line-number column width comes from `data-digits` mapped in CSS (no `style` attribute). Column headers stay in a visible `<thead>`; only the text inside each `<th>` is `.visually-hidden`, so table semantics survive in every screen reader.
   - Unexpected errors are logged with `console.error` and shown as a generic failure.
+- `js/ratio-calc.js`: DOM-free golden/silver ratio math (unit-tested in Node by `tests/unit/ratio-calc.test.mjs`).
+  - The golden ratio is φ = (1 + √5) / 2; the silver ratio is 1 : √2 (大和比, the A paper ratio), not 1 : (1 + √2).
+  - For each ratio r, a length a gives four results: `long` a × r, `short` a ÷ r, and a split into r : 1, `major` a × r / (1 + r) and `minor` a / (1 + r).
+  - Each result is the **true value** rounded to the chosen decimals (0–`MAX_DECIMALS`, 10), never a floating-point product: `(Number(text) * φ).toFixed(d)` gets the last digit wrong for about 1.6% of inputs. The input is read as a decimal integer and scale, every factor is (p + q√s) / t, and rounding uses a BigInt integer square root. The true value is irrational for a > 0, so it is never exactly halfway.
+  - `parseLength` accepts digits with at most one `.` (full-width digits and `．` are read as ASCII, surrounding whitespace is ignored), at least one and at most `MAX_DIGITS` (30) digits. No sign, exponent or thousands separator. Errors: `empty`, `invalid`, `too-long`.
+- `js/ratio.js`: RATIO KOZO UI. Results update on every `input`; they are announced through a visually hidden `role="status"` only on commit (`change`, Enter, or a decimals change), 500 ms later, and any `input` cancels a pending announcement. Enter's implicit submission (one text field) is cancelled and treated as a commit; change and submit from one Enter announce once. Errors use `setCustomValidity` (fully empty uses `required`) and follow `:user-invalid` via `js/field-feedback.js`.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`, `./diff.html`, `./diff`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`, `./diff.html`, `./diff`, `./ratio.html`, `./ratio`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
   - Answers subresource requests from the cache only when the requesting client is one of its `PAGES`. A page it does not know (e.g. a tool added by a later deploy, before the new SW takes over) gets every file from the network, so it never mixes new HTML with old CSS/JS.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
@@ -169,6 +176,8 @@ Two runners, split by whether a test needs a real browser (plus the oracles, bel
 - `tests/password.spec.mjs`: PASSWORD KOZO UI: generation on load/submit/option change, announcements, each kind and ambiguous exclusion, symbol list, length/symbol/kind errors, copy (native and fallback), `crypto.getRandomValues` only, `autocomplete="off"`, and that passwords never reach any request, URL or storage.
 - `tests/unit/text-diff.test.mjs`: Unit tests of the diff (Vitest): minimality against an LCS on random inputs, the budget fallback, line splitting, final newline, ignoring whitespace, speed on large inputs, word-level changes (English and Japanese).
 - `tests/diff.spec.mjs`: DIFF KOZO UI: navigation, side-by-side and one-column output, changed words, options (re-render from the snapshot without moving focus), ignoring whitespace, folding, identical texts and final newline, empty input, IME composition, large inputs, `autocomplete="off"`, and that input never reaches any request, URL or storage.
+- `tests/unit/ratio-calc.test.mjs`: Unit tests of the ratio math (Vitest): known values against high-precision decimals, a case where floating point rounds wrong, split parts adding up to the input, parsing (full-width digits, rejected forms, `MAX_DIGITS`) and the decimals range.
+- `tests/ratio.spec.mjs`: RATIO KOZO UI: default result, live updates, full-width input, decimals (re-render without moving focus), exact long inputs, invalid/empty/too-long errors (`:user-invalid`, `aria-invalid`/`aria-describedby`), announcements only on commit, Enter submitting nothing, `autocomplete="off"`, and that input never reaches any request, URL or storage.
 - `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version and cache cleanup.
 - `tests/unit/sw-version.test.mjs`: The precache list matches the shipped runtime files and `CACHE_NAME` matches their content hash (Vitest, reads files only).
 - `tests/json-format.oracle.test.ts`: Oracles for `js/json-format.js` (run with Vitest through the gap check, never by `test:unit` or Playwright): it accepts exactly what `JSON.parse` accepts (after one leading BOM, nesting up to 1000) and throws `JSONSyntaxError` otherwise; the error index never points past the first character at which the text stops being readable as JSON, points at the innermost unclosed `{`/`[`/`"` when the input ends and at the comma before a closing bracket (decisions by hiz8, 2026-12-08); the message names the character at the index in the decided form; the output equals the document re-laid-out like `JSON.stringify` with literals, duplicate keys and order kept (keys sorted by UTF-16 code unit, stably, with `sortKeys`); `duplicateKeys`; and `lineColumn`.
@@ -178,7 +187,7 @@ Two runners, split by whether a test needs a real browser (plus the oracles, bel
 
 ### Oracles: scope (decision by hiz8 (GitHub hiz8), 2026-12-08)
 
-- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
+- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, `js/ratio-calc.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
 - Keep each tool's computation in such a module, with pure exported functions and injectable randomness, so it can be owned by an oracle.
 - Oracle files are `tests/*.oracle.test.ts` (TypeScript only for the tests: the site stays plain JavaScript and there is no `tsc` run). `vitest.config.ts` includes only them; `vitest.unit.config.mjs` includes only `tests/unit/*.test.mjs`, and Playwright only matches `*.spec.mjs`.
 - When adding an oracle for a new module, add the module to `--source` in the `test:oracles` script.

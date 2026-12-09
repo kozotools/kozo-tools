@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>RATIO KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/ratio.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html">CONTRAST KOZO</a></li>
+                <li><a href="password.html">PASSWORD KOZO</a></li>
+                <li><a href="diff.html">DIFF KOZO</a></li>
+                <li><a href="ratio.html" aria-current="page">RATIO KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="ratio-heading">
+            <h2 id="ratio-heading">RATIO KOZO</h2>
+            <p class="lead">黄金比・白銀比で長さを計算します。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="ratio-form" class="ratio-form">
+                <div class="ratio-field ratio-field--length">
+                    <label for="ratio-length">長さ</label>
+                    <input id="ratio-length" type="text" value="100" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required data-error="ratio-length-error" aria-invalid="false">
+                    <div id="ratio-length-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text">長さを入力してください。</span></div>
+                </div>
+                <div class="ratio-field">
+                    <label for="ratio-decimals">小数点以下の桁数</label>
+                    <select id="ratio-decimals" autocomplete="off">
+                        <option>0</option>
+                        <option>1</option>
+                        <option selected>2</option>
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                        <option>7</option>
+                        <option>8</option>
+                        <option>9</option>
+                        <option>10</option>
+                    </select>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <table id="ratio-table" class="ratio-table">
+                <caption class="visually-hidden">計算結果</caption>
+                <thead>
+                    <tr>
+                        <td></td>
+                        <th scope="col">黄金比 <span class="ratio-value">1 : 1.618</span></th>
+                        <th scope="col">白銀比 <span class="ratio-value">1 : 1.414（√2）</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">長辺 <span class="ratio-how">長さ × 比</span></th>
+                        <td data-result="golden long">—</td>
+                        <td data-result="silver long">—</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">短辺 <span class="ratio-how">長さ ÷ 比</span></th>
+                        <td data-result="golden short">—</td>
+                        <td data-result="silver short">—</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">大 <span class="ratio-how">長さを比で分けた大きい方</span></th>
+                        <td data-result="golden major">—</td>
+                        <td data-result="silver major">—</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">小 <span class="ratio-how">長さを比で分けた小さい方</span></th>
+                        <td data-result="golden minor">—</td>
+                        <td data-result="silver minor">—</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p id="ratio-status" class="visually-hidden" role="status"></p>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>

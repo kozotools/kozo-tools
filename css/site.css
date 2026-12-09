@@ -1065,3 +1065,94 @@
         background-color: var(--diff-empty-bg);
     }
 }
+
+/* ---------- RATIO KOZO ---------- */
+@layer components {
+    .ratio-form,
+    .ratio-table {
+        max-inline-size: 36rem;
+        margin-inline: auto;
+    }
+
+    .ratio-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        gap: var(--space-m) var(--space-l);
+        margin-block-start: var(--space-m);
+    }
+
+    .ratio-field {
+        display: grid;
+        gap: var(--space-s);
+
+        & > label {
+            font-weight: 600;
+        }
+
+        & :is(input, select) {
+            min-block-size: 48px;
+            padding-inline: 0.75rem;
+            font-size: max(1rem, 1em);
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        & input {
+            font-variant-numeric: tabular-nums;
+        }
+
+        & input:is(:user-invalid, [data-show-error]:invalid) {
+            border: 2px solid var(--color-error);
+        }
+    }
+
+    .ratio-field--length {
+        flex: 1 1 12rem;
+    }
+
+    .ratio-table {
+        inline-size: 100%;
+        margin-block-start: var(--space-l);
+        border-collapse: collapse;
+
+        & :is(th, td) {
+            padding: var(--space-s);
+            border-block-end: 1px solid var(--color-border);
+            text-align: start;
+            vertical-align: top;
+        }
+
+        & thead :is(th, td) {
+            border-block-end-width: 2px;
+        }
+
+        & tbody th {
+            font-weight: 600;
+        }
+
+        /* 桁数がそろうので、右に寄せて小数点の位置をそろえる。長い数は画面からはみ出さないよう、どこでも折り返す。 */
+        & :is(td, thead th) {
+            text-align: end;
+        }
+
+        & td {
+            font-size: 1.25rem;
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+
+        &[data-state="invalid"] td {
+            color: var(--color-muted);
+        }
+    }
+
+    .ratio-value,
+    .ratio-how {
+        display: block;
+        color: var(--color-muted);
+        font-size: 0.875rem;
+        font-weight: 400;
+    }
+}
