@@ -136,6 +136,28 @@ test('the diff page registers the same service worker', async ({ page, baseURL }
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
+test('the SVG tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./svg.html', './svg.html?x=1', './svg']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('SVG KOZO - Kozo Tools');
+  }
+  await page.locator('#svg-input').fill('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
+  await page.getByRole('button', { name: '変換', exact: true }).click();
+  await expect(page.locator('#svg-result')).toHaveValue('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22/%3E');
+  await expect(page.locator('#svg-preview')).toBeVisible();
+});
+
+test('the SVG page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './svg.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);

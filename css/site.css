@@ -1064,4 +1064,42 @@
         font-family: system-ui, sans-serif;
         background-color: var(--diff-empty-bg);
     }
+
+    /* ---------- SVG KOZO（入力・オプション・結果の枠は JSON KOZO と共通） ---------- */
+    .svg-file {
+        margin-inline-start: var(--space-s);
+        max-inline-size: 100%;
+    }
+
+    /* Data URL は 1 行の長い文字列なので、どこででも折り返す。 */
+    .json-result textarea.svg-result {
+        overflow-wrap: anywhere;
+        word-break: break-all;
+    }
+
+    .svg-preview {
+        display: grid;
+        justify-items: start;
+        gap: var(--space-s);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .svg-preview__label {
+        font-weight: 600;
+    }
+
+    /* 透明な部分が分かるよう、市松模様の上に表示する。大きい画像は枠に収める（縦横比は保つ）。 */
+    #svg-preview {
+        max-inline-size: 100%;
+        max-block-size: 20rem;
+        object-fit: contain;
+        border: 1px solid var(--color-border);
+        background-color: #ffffff;
+        background-image: conic-gradient(#d9d9d9 25%, #ffffff 0 50%, #d9d9d9 0 75%, #ffffff 0);
+        background-size: 16px 16px;
+        forced-color-adjust: none;
+    }
 }

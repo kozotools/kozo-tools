@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site hosted on GitHub Pages (`https://kozotools.github.io/kozo-tools/`). Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. The site has no build step and no backend.
 
-Currently it provides five tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`), the password generator (PASSWORD KOZO, `password.html`) and the text diff checker (DIFF KOZO, `diff.html`).
+Currently it provides six tools, one page each: the QR code generator (QR KOZO, `index.html`), the JSON formatter/key sorter (JSON KOZO, `json.html`), the two-color contrast checker (CONTRAST KOZO, `contrast.html`), the password generator (PASSWORD KOZO, `password.html`), the text diff checker (DIFF KOZO, `diff.html`) and the SVG to Data URL converter (SVG KOZO, `svg.html`).
 
 Design: follow the original site's look; keep pages simple and minimal, with as little explanatory text as possible.
 
@@ -20,6 +20,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 - **Never store or transmit input**: no localStorage/sessionStorage/IndexedDB/cookies, no input in URLs (query or fragment) or history; form fields use `autocomplete="off"`.
 - The CSP is a `<meta http-equiv>` tag that must stay the **first child of `<head>`** (GitHub Pages cannot set headers):
   - `default-src 'none'` with only `'self'` for scripts, styles, images and workers.
+  - Exception: `svg.html` has `img-src 'self' data:`, only so its preview `<img>` can show the converted Data URL. An SVG loaded as an image runs no scripts and loads nothing (decision by hiz8, 2026-12-09). Every other page keeps `img-src 'self'`.
   - `connect-src 'none'`: the page never fetches.
   - `form-action 'none'`: a form submission can never send input to a server, even if JS fails.
   - `require-trusted-types-for 'script'; trusted-types kozo-sw`: no HTML string sinks (`innerHTML`, `document.write`, ...); build DOM with `createElement`/`textContent`. `kozo-sw` is the only policy, used to register the Service Worker.
@@ -28,12 +29,13 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 ## Architecture
 
-- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`, `diff.html`), each with the same CSP and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
+- One HTML file per tool at the repository root (`index.html`, `json.html`, `contrast.html`, `password.html`, `diff.html`, `svg.html`), each with the same CSP (except `img-src` on `svg.html`) and a `.site-nav` linking all tools (`aria-current="page"` on its own link). Keeping pages at the root keeps every relative path (`css/`, `js/`, `./sw.js`) identical across pages.
 - `index.html`: QR KOZO. Loads `css/site.css` and the `js/main.js` module.
 - `json.html`: JSON KOZO. Loads `css/site.css` and the `js/json.js` module.
 - `contrast.html`: CONTRAST KOZO. Loads `css/site.css` and the `js/contrast.js` module.
 - `password.html`: PASSWORD KOZO. Loads `css/site.css` and the `js/password.js` module.
 - `diff.html`: DIFF KOZO. Loads `css/site.css` and the `js/diff.js` module.
+- `svg.html`: SVG KOZO. Loads `css/site.css` and the `js/svg.js` module. Reuses the JSON KOZO layout classes (`.json-form`, `.json-options`, `.json-result`, ...).
 - `js/main.js`: ES module. Wires the form and draws the QR code on `#qr-canvas` with lean-qr.
   - Always black on white, with a 4-module quiet zone.
   - Each module is a whole number of device pixels and the CSS size follows from that (at least 250px), so dense codes stay scannable on screen.
@@ -64,7 +66,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Results update on every `input` (text or `<input type="color">`, kept in sync), but are announced through one visually hidden `role="status"` only on `change` (commit) and swap, 500 ms later so they don't talk over focus changes. Any `input` cancels a pending announcement. On an error, the committed field's error is announced first.
   - There is no submit path: two text fields and no submit button block implicit submission, and Enter commits through `change`.
   - The preview is painted with the computed 8-bit colors via custom properties (`style.setProperty`), with `forced-color-adjust: none`. Pass/fail is shown with text and a decorative icon, not color alone.
-- `js/copy-button.js`: Shared copy button (JSON and password tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered). Whenever a tool replaces the target's value it calls `resetCopy(target)`, so a new value never looks copied while the clipboard still holds the old one.
+- `js/copy-button.js`: Shared copy button (JSON, password and SVG tools). `<button command="--copy" commandfor="<id>">` followed by a `.copy-tip` `role="status"`; copies the target's `value` with the Async Clipboard API. Uses Invoker Commands with a click fallback (only one of them is registered). Whenever a tool replaces the target's value it calls `resetCopy(target)`, so a new value never looks copied while the clipboard still holds the old one.
 - `js/password-gen.js`: DOM-free password generator (unit-tested in Node by `tests/unit/password-gen.test.mjs`).
   - Randomness comes only from `crypto.getRandomValues`, never `Math.random`.
   - Characters are picked by rejection sampling (`randomIndex`): 32-bit values at or above the largest multiple of n are redrawn, so there is no modulo bias.
@@ -92,11 +94,22 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - At most `MAX_ROWS` (5000) rows are rendered; the rest is summarized in a last row and in the status.
   - The line-number column width comes from `data-digits` mapped in CSS (no `style` attribute). Column headers stay in a visible `<thead>`; only the text inside each `<th>` is `.visually-hidden`, so table semantics survive in every screen reader.
   - Unexpected errors are logged with `console.error` and shown as a generic failure.
+- `js/svg-data-url.js`: DOM-free SVG to Data URL conversion (unit-tested in Node by `tests/unit/svg-data-url.test.mjs`).
+  - Leading and trailing XML whitespace (space, tab, CR, LF) is removed: whitespace before an XML declaration makes the SVG unreadable. Nothing left → `null`.
+  - The body is UTF-8 (lone surrogates become U+FFFD, as `TextEncoder` does). The MIME type is `image/svg+xml` with no `charset`.
+  - URL encoding keeps only `A–Z a–z 0–9`, space and `-._~!$'()*+,;=:@/?` as is and writes every other character as the `%XX` of its UTF-8 bytes (uppercase hex), so the result can go as is into a double-quoted HTML attribute, a CSS `url("…")` and an HTML `<style>`: `%` and `#` (URL syntax), `"`, `&`, `\`, `<`, `>` (HTML/CSS), tabs, newlines and control characters (removed when a URL is parsed), and all non-ASCII. Quotes are never swapped and whitespace is never collapsed: the Data URL reads back as exactly the trimmed input. Unsafe runs go to `encodeURIComponent` in one `replace`.
+  - Base64 is RFC 4648 (`+/`, padded). The binary string for `btoa` is built in 0x8000-byte pieces (argument count limit).
+  - `cssURL` wraps a Data URL in `url("…")`; the URL never holds `"`, `\` or a newline.
+- `js/svg.js`: SVG KOZO UI.
+  - The submit button or Ctrl/⌘+Enter converts (IME-safe, as in JSON KOZO). A file chosen with the file input is read locally (`File.text()`), put into the textarea and converted at once; the file input is then cleared.
+  - Changing an option re-converts the shown input snapshot, not the edited input, and never moves focus.
+  - The preview is the result's Data URL in an `<img>`. Its `decode()` decides the status: a result that cannot be shown as an image gets a warning (the Data URL is still shown). The status is set once, after the preview settles; an older render that settles late is dropped.
+  - Empty input uses `required`; whitespace-only input is an input error shown in the status (`aria-invalid` + `aria-describedby`), cleared when the input changes.
 - `js/sw-register.js`: Registers `sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts.
 - `sw.js`: Service Worker for offline use.
   - Installs the runtime files as one versioned cache (`CACHE_NAME = kozo-tools-app-<content hash>`), then serves them **cache-first**, so a page never mixes files from two versions.
   - A new version installs in the background, calls `skipWaiting()` and takes over at once.
-  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`, `./diff.html`, `./diff`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
+  - Answers navigations from the cache only for the tool pages listed in `PAGES` (`./`, `./index.html`, `./index`, `./json.html`, `./json`, `./contrast.html`, `./contrast`, `./password.html`, `./password`, `./diff.html`, `./diff`, `./svg.html`, `./svg`); other paths in scope go to the network. Every page is precached, so all tools work offline after visiting any one of them.
   - Answers subresource requests from the cache only when the requesting client is one of its `PAGES`. A page it does not know (e.g. a tool added by a later deploy, before the new SW takes over) gets every file from the network, so it never mixes new HTML with old CSS/JS.
   - On activate it deletes only its own old caches (`/^kozo-tools-app-[0-9a-f]{12}$/`); the origin is shared with other `kozotools.github.io` sites.
 - `scripts/sw-version.mjs`: Dev script that computes `CACHE_NAME` from the runtime files' contents (`npm run update-sw` writes it into `sw.js`).
@@ -169,6 +182,8 @@ Two runners, split by whether a test needs a real browser (plus the oracles, bel
 - `tests/password.spec.mjs`: PASSWORD KOZO UI: generation on load/submit/option change, announcements, each kind and ambiguous exclusion, symbol list, length/symbol/kind errors, copy (native and fallback), `crypto.getRandomValues` only, `autocomplete="off"`, and that passwords never reach any request, URL or storage.
 - `tests/unit/text-diff.test.mjs`: Unit tests of the diff (Vitest): minimality against an LCS on random inputs, the budget fallback, line splitting, final newline, ignoring whitespace, speed on large inputs, word-level changes (English and Japanese).
 - `tests/diff.spec.mjs`: DIFF KOZO UI: navigation, side-by-side and one-column output, changed words, options (re-render from the snapshot without moving focus), ignoring whitespace, folding, identical texts and final newline, empty input, IME composition, large inputs, `autocomplete="off"`, and that input never reaches any request, URL or storage.
+- `tests/unit/svg-data-url.test.mjs`: Unit tests of the SVG conversion (Vitest): which characters are encoded, Base64 padding, trimming, lone surrogates, reading back with `fetch`, the CSS form, large inputs and the 0x8000-byte boundary.
+- `tests/svg.spec.mjs`: SVG KOZO UI: navigation, URL-encoded and Base64/CSS output, the preview (size, `#`/`%`/newlines/Japanese, no scripts or loads), options (re-render from the snapshot without moving focus), the not-an-image warning, empty and whitespace-only input, reading a file, IME composition, copy, `autocomplete="off"`, and that input never reaches any request, URL or storage.
 - `tests/offline.spec.mjs`: Service Worker registration (from every page), offline use of every tool, navigation scope, network-only files for pages it does not know, cache-first serving, takeover by a new version and cache cleanup.
 - `tests/unit/sw-version.test.mjs`: The precache list matches the shipped runtime files and `CACHE_NAME` matches their content hash (Vitest, reads files only).
 - `tests/json-format.oracle.test.ts`: Oracles for `js/json-format.js` (run with Vitest through the gap check, never by `test:unit` or Playwright): it accepts exactly what `JSON.parse` accepts (after one leading BOM, nesting up to 1000) and throws `JSONSyntaxError` otherwise; the error index never points past the first character at which the text stops being readable as JSON, points at the innermost unclosed `{`/`[`/`"` when the input ends and at the comma before a closing bracket (decisions by hiz8, 2026-12-08); the message names the character at the index in the decided form; the output equals the document re-laid-out like `JSON.stringify` with literals, duplicate keys and order kept (keys sorted by UTF-16 code unit, stably, with `sortKeys`); `duplicateKeys`; and `lineColumn`.
@@ -176,9 +191,11 @@ Two runners, split by whether a test needs a real browser (plus the oracles, bel
 - `tests/text-diff.oracle.test.ts`: Oracles for `js/text-diff.js`, called as the UI calls it (`diffLines` with `ignoreWhitespace`, `diffInline` per changed pair): `splitLines`; a line diff that lists every line once, in order, joins only lines with equal keys and is minimal (against an LCS by dynamic programming), with deletes before inserts and the `finalNewlineDiffers` rule; `diffSequences` with a budget (a valid script, `exact` exactly when `cost` stayed within the budget, minimal and identical to an unbudgeted run when exact, work never far past the budget); and word diffs (split at word boundaries, minimal, at least 30% shared, `null` over `INLINE_MAX_LENGTH`, whitespace-only changes unmarked when ignoring whitespace). Pairs that reach `INLINE_BUDGET` are not generated: one such call raises the gap check's per-test work budget so much that every looping mutant takes many minutes.
 - `tests/contrast-ratio.oracle.test.ts`: Oracles for `js/contrast-ratio.js`, called in the UI's order (`parseSRGB` → `toRGB8` → `contrastRatio` → `formatRatio`/`evaluate`/`summarize`, `toHex`): painted colors (clamp, 8-bit channels, 8-bit alpha compositing) and the translucent/out-of-gamut notes; the WCAG 2.x ratio, independent of argument order; the ratio shown truncated to two decimals and every verdict agreeing with the shown value; parsing the browser's `color(srgb …)`/`rgb()`/`rgba()` serializations; and summaries that are equal exactly when the verdicts are.
 
+- `tests/svg-data-url.oracle.test.ts`: Oracles for `js/svg-data-url.js`, called as the UI calls it (`svgToDataURL(text, encoding)`, `cssURL`): the Data URL read back by Node's `fetch` (the Fetch Standard's data: URL processor) is `image/svg+xml` with the UTF-8 of the trimmed input; the exact URL-encoded form (safe characters as is, everything else `%XX` uppercase); the exact Base64 form (RFC 4648, padded, with a work bound and a history at the 0x8000-byte boundary); and the CSS `url("…")` form.
+
 ### Oracles: scope (decision by hiz8 (GitHub hiz8), 2026-12-08)
 
-- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
+- Oracles cover only the **DOM-free computation modules** of each tool (`js/json-format.js`, `js/contrast-ratio.js`, `js/password-gen.js`, `js/text-diff.js`, `js/svg-data-url.js`, and the same kind of module for each new tool). The UI, privacy, offline use and anything that needs a browser stay in Playwright.
 - Keep each tool's computation in such a module, with pure exported functions and injectable randomness, so it can be owned by an oracle.
 - Oracle files are `tests/*.oracle.test.ts` (TypeScript only for the tests: the site stays plain JavaScript and there is no `tsc` run). `vitest.config.ts` includes only them; `vitest.unit.config.mjs` includes only `tests/unit/*.test.mjs`, and Playwright only matches `*.spec.mjs`.
 - When adding an oracle for a new module, add the module to `--source` in the `test:oracles` script.
