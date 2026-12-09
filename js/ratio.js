@@ -9,10 +9,10 @@ const MESSAGES = {
     invalid: '長さは 120 や 12.5 のように、数字と小数点で入力してください。',
     'too-long': `数字は ${MAX_DIGITS} 個までにしてください。`,
     fieldError: (error) => `長さ: ${error}`,
-    summary: (label, r) => `${label}: 長辺 ${r.long}、短辺 ${r.short}、大 ${r.major}、小 ${r.minor}。`,
+    summary: (label, r) => `${label}: 長辺 ${r.long}、短辺 ${r.short}。`,
 };
 const LABELS = { golden: '黄金比', silver: '白銀比' };
-const KIND_LABELS = { long: '長辺', short: '短辺', major: '分けた大きい方', minor: '分けた小さい方' };
+const KIND_LABELS = { long: '長辺', short: '短辺' };
 // 図の形に使う比（見た目だけなので浮動小数点数でよい。表示する数は calculate の結果）。
 const RATIO_VALUES = { golden: (1 + Math.sqrt(5)) / 2, silver: Math.SQRT2 };
 
@@ -62,7 +62,7 @@ function render() {
 
 // ---------- 図 ----------
 // 結果の数値にマウスを重ねるか、フォーカスするか、押すと、その値を図で示す（最後に選んだものを示し続ける）。
-// 長辺・短辺は比の長方形の 2 辺、大・小は長さを比で分けた線分。形の比率はカスタムプロパティで CSS に渡す。
+// 比の長方形を長辺を横にして描き、2 辺に入力と結果を置く。形の比率はカスタムプロパティで CSS に渡す。
 
 /** @type {{ length: string, results: ReturnType<typeof calculate> } | null} */
 let shown = null;
@@ -88,19 +88,9 @@ function drawFigure() {
     figure.dataset.kind = kind;
     figure.style.setProperty('--ratio', String(r));
     part('.ratio-figure__caption').textContent = `${LABELS[ratio]}・${KIND_LABELS[kind]}`;
-    const split = kind === 'major' || kind === 'minor';
-    part('.ratio-rect').hidden = split;
-    part('.ratio-split').hidden = !split;
-    if (split) {
-        part('.ratio-split__total').textContent = shown.length;
-        for (const name of ['major', 'minor']) {
-            figure.querySelector(`.ratio-split__labels [data-part="${name}"]`).textContent = values[name];
-        }
-    } else {
-        // 長辺は横、短辺は縦。入力は長辺なら短辺に、短辺なら長辺に置く。
-        part('.ratio-rect__bottom').textContent = kind === 'long' ? values.long : shown.length;
-        part('.ratio-rect__side').textContent = kind === 'long' ? shown.length : values.short;
-    }
+    // 長辺は横、短辺は縦。入力は長辺を求めるなら短辺に、短辺を求めるなら長辺に置く。
+    part('.ratio-rect__bottom').textContent = kind === 'long' ? values.long : shown.length;
+    part('.ratio-rect__side').textContent = kind === 'long' ? shown.length : values.short;
     figure.hidden = false;
 }
 

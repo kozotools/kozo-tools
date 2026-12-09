@@ -1,11 +1,12 @@
 /*
 この oracle は RATIO KOZO の計算（`js/ratio-calc.js`）が、入力欄の文字列を書かれたとおりの 10 進の長さとして
-読み、その長さを黄金比と白銀比で伸ばし、縮め、分けた真の値を、選んだ桁数に正しく四捨五入して返すという
+読み、その長さを短辺とした長辺と、長辺とした短辺の真の値を、黄金比と白銀比のそれぞれで、選んだ桁数に
+正しく四捨五入して返すという
 約束を、画面と同じ呼び方（parseLength → calculate）の戻り値で確かめる。
 
 ```ts
-calculate(parseLength('100'), 2).golden // → { long: '161.80', short: '61.80', major: '61.80', minor: '38.20' }
-calculate(parseLength('100'), 2).silver // → { long: '141.42', short: '70.71', major: '58.58', minor: '41.42' }
+calculate(parseLength('100'), 2).golden // → { long: '161.80', short: '61.80' }
+calculate(parseLength('100'), 2).silver // → { long: '141.42', short: '70.71' }
 calculate(parseLength('1532705.58558'), 10).golden.long // → '2479969.7322152507'：真の値の四捨五入
 parseLength('１２０．５') // → 120.5。parseLength('1e3') → { error: 'invalid' }
 calculate(length, 11) // → RangeError
@@ -13,8 +14,7 @@ calculate(length, 11) // → RangeError
 
 素朴に (Number(text) * φ).toFixed(d) と書くと、1532705.58558 × φ を 10 桁にした値は …2508 になる。
 真の値は 2479969.73221525074… なので、正しくは …2507 である。入力の 0.1 が 2 進で正確に表せないことと、
-積の丸めの誤差が、四捨五入の境目のそばで最後の桁を動かす。このツールは真の値を丸めるので、桁数を
-入力の小数部以上にすれば、比で分けた大と小の和はいつも入力に等しい（片方が切り上がれば片方は切り捨てられる）。
+積の丸めの誤差が、四捨五入の境目のそばで最後の桁を動かす。
 
 仕組みは 3 つある。書かれた長さ（数字の列と小数点の位置から決まる 10 進の値）、比（黄金比 φ は x² = x + 1 の
 正の解、白銀比は x² = 2 の正の解で 1 : √2。数学でいう 1 : (1 + √2) ではない）、丸め（真の値にいちばん近い、
@@ -22,19 +22,18 @@ calculate(length, 11) // → RangeError
 
 法則は 3 つ。
 - 正しい丸め：受け付けたどの長さ a と、0〜10 のどの桁数 d についても、calculate は golden と silver のそれぞれに
-  long = a × r、short = a ÷ r、major = a × r / (1 + r)、minor = a / (1 + r) の真の値を小数点以下 d 桁に
-  四捨五入した文字列を返す。小数部はちょうど d 桁（d = 0 なら小数点なし）、整数部は余分な 0 を付けず
+  long = a × r と short = a ÷ r の真の値を小数点以下 d 桁に四捨五入した文字列を返し、ほかの結果は返さない。小数部はちょうど d 桁（d = 0 なら小数点なし）、整数部は余分な 0 を付けず
   （1 未満は 0）、指数や桁区切りはない。
 - 読み取り：どの文字列についても、parseLength は、全角の数字と全角の小数点（．）を半角にして前後の空白を
   除いたものが数字と小数点 1 つまでだけでできていて、数字が 1 つ以上あるとき、数字が 30 個以下なら
   書かれた 10 進の値の長さを、31 個以上なら 'too-long' を返す。空になれば 'empty'、それ以外は 'invalid'。
 - 桁数の範囲：calculate は、桁数が 0〜10 の整数でなければ RangeError を投げ、整数なら値を返す。
-根拠は Decision by hiz8 (GitHub hiz8), 2026-12-09 の 3 つ（上の 3 つの法則、白銀比を 1 : √2 とすること、
-大と小はそれぞれを正しく丸めて和を合わせないこと）と、CLAUDE.md の `js/ratio-calc.js` の節。
+根拠は Decision by hiz8 (GitHub hiz8), 2026-12-09（上の 3 つの法則、白銀比を 1 : √2 とすること、結果は
+長辺と短辺だけで、比で分けた大と小は出さないこと）と、CLAUDE.md の `js/ratio-calc.js` の節。
 
 oracle は数字の列（0 だけ、0 始まり、30 個まで）と小数点の位置、桁数を生成して画面と同じ順に呼ぶ。
 モデルは本番の係数の表を使わない。比は上の 2 次式の正の解としてだけ扱い、「a × g(r) が有理数 c より
-大きいか」を、g の逆関数で r と有理数との比較に直し、その比較を 2 次式の符号で正確に決める。check は
+大きいか」を、g（r か 1 / r）の逆関数で r と有理数との比較に直し、その比較を 2 次式の符号で正確に決める。check は
 返った各文字列 v について、v − ½·10^−d < 真の値 < v + ½·10^−d を確かめる。四捨五入した値はこの条件で
 ただ 1 つに決まるので、期待値をそのまま比べるのと同じ強さで、丸めの実装方法には依存しない。
 読み取りは入力欄に書かれうる形（全角、前後の空白、符号、指数、桁区切り、2 つ目の小数点、ほかの数字、
@@ -55,14 +54,13 @@ import { calculate, parseLength } from '../js/ratio-calc.js';
 /** 有理数 n / d（d > 0）。 */
 type Q = { n: bigint; d: bigint };
 const q = (n: bigint, d = 1n): Q => (d < 0n ? { n: -n, d: -d } : { n, d });
-const sub = (x: Q, y: Q) => q(x.n * y.d - y.n * x.d, x.d * y.d);
 const div = (x: Q, y: Q) => q(x.n * y.d, x.d * y.n);
 const ONE = q(1n);
 
 type RatioName = 'golden' | 'silver';
-type Kind = 'long' | 'short' | 'major' | 'minor';
+type Kind = 'long' | 'short';
 const RATIO_NAMES: RatioName[] = ['golden', 'silver'];
-const KIND_NAMES: Kind[] = ['long', 'short', 'major', 'minor'];
+const KIND_NAMES: Kind[] = ['long', 'short'];
 
 /**
  * r > z か。黄金比は x² = x + 1、白銀比は x² = 2 の正の解。z ≥ 0 なら、z が正の解より小さいことは
@@ -73,17 +71,13 @@ function ratioAbove(ratio: RatioName, z: Q) {
   return ratio === 'golden' ? z.n * z.n - z.n * z.d - z.d * z.d < 0n : z.n * z.n < 2n * z.d * z.d;
 }
 
-/** g(r) > y（y ≥ 0）か。g は long = r、short = 1 / r、major = r / (1 + r)、minor = 1 / (1 + r)。 */
+/** g(r) > y（y ≥ 0）か。g は long = r、short = 1 / r。 */
 function factorAbove(ratio: RatioName, kind: Kind, y: Q) {
   switch (kind) {
     case 'long':
       return ratioAbove(ratio, y);
     case 'short': // 1 / r > y ⇔ r < 1 / y
       return y.n === 0n || !ratioAbove(ratio, div(ONE, y));
-    case 'major': // r / (1 + r) は 0〜1 で増える：> y ⇔ r > y / (1 − y)
-      return y.n < y.d && ratioAbove(ratio, div(y, sub(ONE, y)));
-    case 'minor': // 1 / (1 + r) > y ⇔ r < 1 / y − 1
-      return y.n === 0n || !ratioAbove(ratio, sub(div(ONE, y), ONE));
   }
 }
 
@@ -132,8 +126,8 @@ const resultOf = (observations: ReadonlyArray<Observation>) =>
 
 /** 浮動小数点数の積を toFixed で丸めた値（素朴な実装）。真の値の丸めと違う入力を数えるためだけに使う。 */
 const FLOAT_FACTORS: Record<RatioName, Record<Kind, number>> = {
-  golden: { long: (1 + Math.sqrt(5)) / 2, short: 2 / (1 + Math.sqrt(5)), major: 2 / (1 + Math.sqrt(5)), minor: 1 / (1 + (1 + Math.sqrt(5)) / 2) },
-  silver: { long: Math.SQRT2, short: Math.SQRT1_2, major: Math.SQRT2 / (1 + Math.SQRT2), minor: 1 / (1 + Math.SQRT2) },
+  golden: { long: (1 + Math.sqrt(5)) / 2, short: 2 / (1 + Math.sqrt(5)) },
+  silver: { long: Math.SQRT2, short: Math.SQRT1_2 },
 };
 
 /** 文字列 v が、a × g(r) を小数点以下 d 桁に四捨五入した値か。違えば理由を返す。 */
@@ -153,9 +147,9 @@ oracleProperty({
   id: 'ratio-calc/correct-rounding',
   law: {
     statement:
-      '受け付けたどの長さ a（数字 30 個まで、小数点以下は何桁でも）と、0〜10 のどの桁数 d についても、calculate(parseLength(text), d) は golden（r = φ、x² = x + 1 の正の解）と silver（r = √2）のそれぞれに、long = a × r、short = a ÷ r、major = a × r / (1 + r)、minor = a / (1 + r) の真の値を小数点以下 d 桁に四捨五入した文字列を返す。小数部はちょうど d 桁（d = 0 なら小数点なし）、整数部は余分な 0 を付けず（1 未満は 0）、指数や桁区切りはない。',
+      '受け付けたどの長さ a（数字 30 個まで、小数点以下は何桁でも）と、0〜10 のどの桁数 d についても、calculate(parseLength(text), d) は golden（r = φ、x² = x + 1 の正の解）と silver（r = √2）のそれぞれに、long = a × r と short = a ÷ r の真の値を小数点以下 d 桁に四捨五入した文字列を返し、ほかの結果は返さない。小数部はちょうど d 桁（d = 0 なら小数点なし）、整数部は余分な 0 を付けず（1 未満は 0）、指数や桁区切りはない。',
     authority:
-      'Decision by hiz8 (GitHub hiz8), 2026-12-09: 結果は真の値を小数点以下 d 桁に四捨五入したもの、白銀比は 1 : √2（大和比）、比で分けた大と小はそれぞれを正しく丸め、和を入力に合わせることはしない。CLAUDE.md「js/ratio-calc.js」の節。',
+      'Decision by hiz8 (GitHub hiz8), 2026-12-09: 結果は真の値を小数点以下 d 桁に四捨五入したもの、白銀比は 1 : √2（大和比）、結果は長辺と短辺だけ（比で分けた大と小は出さない）。CLAUDE.md「js/ratio-calc.js」の節。',
     limits: '長さは parseLength が受け付けた文字列からだけ作る。桁数 −0 は 0 と同じに扱う。',
   },
   histories: {
@@ -165,9 +159,10 @@ oracleProperty({
     states: ['zero length', 'more decimals than shown', 'no decimals shown', 'ten decimals', 'thirty digits', 'floating point rounds wrong'],
     constructed: [
       { name: 'zero', enters: ['zero length'], build: (g): Rounding => ({ ...g, digits: '000', point: 1 }) },
-      // 20947.2736782 を白銀比で 0 桁に分けると 12271 と 8677（和は 20948、入力を丸めると 20947）。
       { name: 'long fraction', enters: ['more decimals than shown', 'no decimals shown'], build: (): Rounding => ({ digits: '209472736782', point: 5, decimals: 0 }) },
       { name: 'one hundred', enters: [], build: (g): Rounding => ({ ...g, digits: '100', point: null }) },
+      // 100 × φ = 161.80339887…：4 桁に四捨五入すると 161.8034、切り捨てると 161.8033。
+      { name: 'one hundred to four decimals', enters: [], build: (): Rounding => ({ digits: '100', point: null, decimals: 4 }) },
       { name: 'whole numbers', enters: ['no decimals shown'], build: (g): Rounding => ({ ...g, decimals: 0 }) },
       { name: 'thirty digits', enters: ['thirty digits', 'ten decimals'], build: (g): Rounding => ({ ...g, digits: '123456789012345678901234567890', decimals: 10 }) },
       // (1532705.58558 × φ).toFixed(10) は …2508、真の値は 2479969.73221525074…
@@ -205,13 +200,13 @@ oracleProperty({
   },
   check: (_plan, observations, { length, decimals }): Verdict => {
     const results = resultOf(observations);
-    if (!results || 'error' in results) return violation('results', 'the results could not be computed', 'correct rounding', { actual: results, expected: 'eight rounded values' });
+    if (!results || 'error' in results) return violation('results', 'the results could not be computed', 'correct rounding', { actual: results, expected: 'four rounded values' });
     const shape = differs(
       'results',
       'correct rounding',
       Object.fromEntries(Object.entries(results).map(([ratio, kinds]) => [ratio, Object.keys(kinds).sort()])),
       Object.fromEntries(RATIO_NAMES.map((ratio) => [ratio, [...KIND_NAMES].sort()])),
-      'the results are not golden and silver, each with long, short, major and minor',
+      'the results are not golden and silver, each with long and short only',
     );
     if (shape) return shape;
     for (const ratio of RATIO_NAMES) {
@@ -246,25 +241,16 @@ oracleProperty({
         }),
     },
     {
-      name: 'minor made to add up to the input',
+      name: 'truncated instead of rounded',
       law: 'correct rounding',
-      history: { constructed: 'long fraction' },
-      corrupt: (trace, plan) =>
-        trace.map((o) => {
-          if (o.checkpoint !== 'results') return o;
-          const value = o.value as Results;
-          // 小さい方を「入力を丸めた値 − 大きい方」にすると、この入力では最後の桁が 1 ずれる。
-          const d = plan.decimals;
-          const units = (s: string) => BigInt(s.replace('.', ''));
-          const [whole, fraction] = [plan.whole, plan.fraction];
-          const exact = BigInt(whole + fraction) * 10n ** BigInt(d);
-          const den = 10n ** BigInt(fraction.length);
-          const rounded = (2n * exact + den) / (2n * den);
-          const minor = (rounded - units(value.silver.major)).toString().padStart(d + 1, '0');
-          const written = d ? `${minor.slice(0, -d)}.${minor.slice(-d)}` : minor;
-          const alt = written === value.silver.minor ? value.golden.long : written;
-          return { ...o, value: { ...value, silver: { ...value.silver, minor: alt } } };
-        }),
+      history: { constructed: 'one hundred to four decimals' },
+      corrupt: (trace) => trace.map((o) => (o.checkpoint === 'results' ? { ...o, value: { ...(o.value as Results), golden: { ...(o.value as Results).golden, long: '161.8033' } } } : o)),
+    },
+    {
+      name: 'split parts still returned',
+      law: 'correct rounding',
+      history: { constructed: 'one hundred' },
+      corrupt: (trace) => trace.map((o) => (o.checkpoint === 'results' ? { ...o, value: { ...(o.value as Results), golden: { ...(o.value as Results).golden, major: '61.80' } } } : o)),
     },
     {
       name: 'leading zeros',

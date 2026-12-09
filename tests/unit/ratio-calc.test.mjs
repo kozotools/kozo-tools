@@ -7,19 +7,19 @@ const at = (text, decimals) => calculate(parseLength(text), decimals);
 
 test('golden and silver results for 100', () => {
   expect(at('100', 2)).toEqual({
-    golden: { long: '161.80', short: '61.80', major: '61.80', minor: '38.20' },
-    silver: { long: '141.42', short: '70.71', major: '58.58', minor: '41.42' },
+    golden: { long: '161.80', short: '61.80' },
+    silver: { long: '141.42', short: '70.71' },
   });
 });
 
 test('the ratios themselves, to every supported number of decimals', () => {
   expect(at('1', MAX_DECIMALS)).toEqual({
-    golden: { long: '1.6180339887', short: '0.6180339887', major: '0.6180339887', minor: '0.3819660113' },
-    silver: { long: '1.4142135624', short: '0.7071067812', major: '0.5857864376', minor: '0.4142135624' },
+    golden: { long: '1.6180339887', short: '0.6180339887' },
+    silver: { long: '1.4142135624', short: '0.7071067812' },
   });
   expect(at('1', 0)).toEqual({
-    golden: { long: '2', short: '1', major: '1', minor: '0' },
-    silver: { long: '1', short: '1', major: '1', minor: '0' },
+    golden: { long: '2', short: '1' },
+    silver: { long: '1', short: '1' },
   });
 });
 
@@ -33,20 +33,7 @@ test('rounds the true value, where floating point would not', () => {
 });
 
 test('zero gives zeros', () => {
-  expect(at('0', 3).golden).toEqual({ long: '0.000', short: '0.000', major: '0.000', minor: '0.000' });
-});
-
-test('split parts add up to the input when it has no more decimals than shown', () => {
-  // 大 + 小 = 入力（真の値）で、どちらも無理数なので、片方は切り上がり、もう片方は切り捨てられる。
-  const units = (text, decimals) => {
-    const [whole, fraction = ''] = text.split('.');
-    return BigInt(whole + fraction.padEnd(decimals, '0'));
-  };
-  for (const [text, decimals] of [['120.5', 1], ['5', 0], ['20947.27', 2], ['0.1', 4], ['99999.99999', 5]]) {
-    for (const r of Object.values(at(text, decimals))) {
-      expect(units(r.major, decimals) + units(r.minor, decimals), `${text} ${decimals}`).toBe(units(text, decimals));
-    }
-  }
+  expect(at('0', 3).golden).toEqual({ long: '0.000', short: '0.000' });
 });
 
 test('parseLength reads digits with at most one decimal point', () => {

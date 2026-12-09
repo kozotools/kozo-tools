@@ -15,10 +15,6 @@ const DEFAULT = {
   'silver long': '141.42',
   'golden short': '61.80',
   'silver short': '70.71',
-  'golden major': '61.80',
-  'silver major': '58.58',
-  'golden minor': '38.20',
-  'silver minor': '41.42',
 };
 const EMPTY = Object.fromEntries(Object.keys(DEFAULT).map((key) => [key, '—']));
 
@@ -27,11 +23,12 @@ test('shows the tool with fixed copy, navigation and the default result', async 
   await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
   await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
   await expect(page.getByLabel('長さ', { exact: true })).toHaveValue('100');
-  await expect(page.getByLabel('小数点以下の桁数')).toHaveValue('2');
+  await expect(page.getByLabel('小数点以下')).toHaveValue('2');
+  await expect(page.getByLabel('小数点以下').locator('option:checked')).toHaveText('2 桁');
   expect(await results(page)).toEqual(DEFAULT);
   // 表の見出しが結果のセルに結び付いている（行と列）。
   await expect(page.getByRole('columnheader', { name: '白銀比 1 : 1.414（√2）' })).toBeVisible();
-  await expect(page.getByRole('rowheader', { name: '長辺 長さ × 比' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: '長辺', exact: true })).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: 'ツール' });
   await expect(nav.getByRole('link', { name: 'RATIO KOZO' })).toHaveAttribute('aria-current', 'page');
@@ -47,9 +44,9 @@ test('updates while typing, and accepts full-width digits', async ({ page }) => 
   await length.fill('1');
   expect(await results(page)).toMatchObject({ 'golden long': '1.62', 'silver short': '0.71' });
   await length.fill('１２０．５');
-  expect(await results(page)).toMatchObject({ 'golden major': '74.47', 'golden minor': '46.03', 'silver long': '170.41' });
+  expect(await results(page)).toMatchObject({ 'golden long': '194.97', 'golden short': '74.47', 'silver long': '170.41' });
   await length.fill(' .5 ');
-  expect(await results(page)).toMatchObject({ 'golden long': '0.81', 'golden minor': '0.19' });
+  expect(await results(page)).toMatchObject({ 'golden long': '0.81', 'golden short': '0.31' });
 });
 
 test('changing the number of decimals re-renders without moving focus', async ({ page }) => {
@@ -57,9 +54,9 @@ test('changing the number of decimals re-renders without moving focus', async ({
   const decimals = page.locator('#ratio-decimals');
   await decimals.focus();
   await decimals.selectOption('0');
-  expect(await results(page)).toMatchObject({ 'golden long': '162', 'golden minor': '38', 'silver major': '59' });
+  expect(await results(page)).toMatchObject({ 'golden long': '162', 'golden short': '62', 'silver short': '71' });
   await decimals.selectOption('10');
-  expect(await results(page)).toMatchObject({ 'golden long': '161.8033988750', 'silver minor': '41.4213562373' });
+  expect(await results(page)).toMatchObject({ 'golden long': '161.8033988750', 'silver short': '70.7106781187' });
   await expect(decimals).toBeFocused();
 });
 
@@ -127,13 +124,13 @@ test('announces the result only when a value is committed', async ({ page }) => 
   await page.waitForTimeout(700);
   expect(await statusText()).toBe('');
   await page.locator('#ratio-length').press('Enter');
-  const ten = '黄金比: 長辺 16.18、短辺 6.18、大 6.18、小 3.82。白銀比: 長辺 14.14、短辺 7.07、大 5.86、小 4.14。';
+  const ten = '黄金比: 長辺 16.18、短辺 6.18。白銀比: 長辺 14.14、短辺 7.07。';
   await expect.poll(statusText).toBe(ten);
   // 同じ結果でも、もう一度読み上げられるよう文を変える（いったん空にしてから入れ直す）。
   await page.locator('#ratio-length').press('Enter');
   await expect.poll(statusText).toBe(`${ten} `);
   await page.locator('#ratio-decimals').selectOption('1');
-  await expect.poll(statusText).toBe('黄金比: 長辺 16.2、短辺 6.2、大 6.2、小 3.8。白銀比: 長辺 14.1、短辺 7.1、大 5.9、小 4.1。');
+  await expect.poll(statusText).toBe('黄金比: 長辺 16.2、短辺 6.2。白銀比: 長辺 14.1、短辺 7.1。');
 });
 
 test('typing after a commit cancels the pending announcement', async ({ page }) => {
@@ -152,18 +149,12 @@ test('typing after a commit cancels the pending announcement', async ({ page }) 
 function figure(page) {
   return page.evaluate(() => {
     const el = document.getElementById('ratio-figure');
-    const text = (selector) => {
-      const node = el.querySelector(selector);
-      return node.closest('[hidden]') ? null : node.textContent;
-    };
+    const text = (selector) => el.querySelector(selector).textContent;
     return {
       hidden: el.hidden,
       caption: text('.ratio-figure__caption'),
       side: text('.ratio-rect__side'),
       bottom: text('.ratio-rect__bottom'),
-      total: text('.ratio-split__total'),
-      major: text('.ratio-split__labels [data-part="major"]'),
-      minor: text('.ratio-split__labels [data-part="minor"]'),
       active: [...document.querySelectorAll('[data-result][data-active]')].map((b) => b.dataset.result),
     };
   });
@@ -172,7 +163,7 @@ function figure(page) {
 test('each result is a button that shows its figure on hover', async ({ page }) => {
   await openApp(page, PAGE);
   // 最初は黄金比の長辺を示す。
-  expect(await figure(page)).toMatchObject({ hidden: false, caption: '黄金比・長辺', side: '100', bottom: '161.80', total: null, active: ['golden long'] });
+  expect(await figure(page)).toMatchObject({ hidden: false, caption: '黄金比・長辺', side: '100', bottom: '161.80', active: ['golden long'] });
   await expect(page.getByRole('button', { name: '141.42' })).toBeEnabled();
   // 操作できることは点線の下線で示す。
   await expect(page.locator('[data-result="silver long"]')).toHaveCSS('text-decoration-style', 'dotted');
@@ -184,12 +175,10 @@ test('each result is a button that shows its figure on hover', async ({ page }) 
   const box = await page.locator('.ratio-rect__shape').boundingBox();
   expect(box.width / box.height).toBeCloseTo(Math.SQRT2, 1);
 
-  await page.locator('[data-result="golden minor"]').hover();
-  expect(await figure(page)).toMatchObject({ caption: '黄金比・分けた小さい方', side: null, bottom: null, total: '100', major: '61.80', minor: '38.20' });
-  const [major, minor] = await Promise.all(
-    ['major', 'minor'].map((part) => page.locator(`.ratio-split__part[data-part="${part}"]`).boundingBox()),
-  );
-  expect(major.width / minor.width).toBeCloseTo((1 + Math.sqrt(5)) / 2, 1);
+  await page.locator('[data-result="golden short"]').hover();
+  expect(await figure(page)).toMatchObject({ caption: '黄金比・短辺', side: '61.80', bottom: '100', active: ['golden short'] });
+  const golden = await page.locator('.ratio-rect__shape').boundingBox();
+  expect(golden.width / golden.height).toBeCloseTo((1 + Math.sqrt(5)) / 2, 1);
 });
 
 test('keyboard focus also shows the figure, and it follows new input', async ({ page }) => {
