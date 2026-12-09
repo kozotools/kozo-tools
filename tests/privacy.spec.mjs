@@ -1,13 +1,25 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
 
-const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw";
+/** img-src を指定した CSP。 */
+const cspWith = (imgSrc) =>
+  `default-src 'none'; script-src 'self'; style-src 'self'; img-src ${imgSrc}; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw`;
+const CSP = cspWith("'self'");
 
-// 各ツールのページ。
-const PAGES = ['./', './json.html', './contrast.html', './password.html', './diff.html', './url.html', './ratio.html'];
+// 各ツールのページと、その CSP。SVG KOZO だけは、変換結果の Data URL をプレビューの <img> に入れるため
+// img-src に data: を許す（画像として読み込まれた SVG はスクリプトも外部の読み込みも動かさない。Decision by hiz8, 2026-12-09）。
+const PAGES = {
+  './': CSP,
+  './json.html': CSP,
+  './contrast.html': CSP,
+  './password.html': CSP,
+  './diff.html': CSP,
+  './url.html': CSP,
+  './svg.html': cspWith("'self' data:"),
+  './ratio.html': CSP,
+};
 
-for (const path of PAGES) {
+for (const [path, csp] of Object.entries(PAGES)) {
   test(`${path} loads without any cross-origin request`, async ({ page, baseURL }) => {
     const { requests } = await openApp(page, path);
     await page.waitForLoadState('networkidle');
@@ -29,7 +41,7 @@ for (const path of PAGES) {
       return { equiv: el.getAttribute('http-equiv'), content: el.getAttribute('content') };
     });
     expect(meta.equiv).toBe('Content-Security-Policy');
-    expect(meta.content).toBe(CSP);
+    expect(meta.content).toBe(csp);
   });
 }
 

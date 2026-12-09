@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>SVG KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/svg.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html">CONTRAST KOZO</a></li>
+                <li><a href="password.html">PASSWORD KOZO</a></li>
+                <li><a href="diff.html">DIFF KOZO</a></li>
+                <li><a href="url.html">URL KOZO</a></li>
+                <li><a href="svg.html" aria-current="page">SVG KOZO</a></li>
+                <li><a href="ratio.html">RATIO KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="svg-heading">
+            <h2 id="svg-heading">SVG KOZO</h2>
+            <p class="lead">SVG を Data URL に変換します。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="svg-form" class="json-form svg-form">
+                <div class="json-field">
+                    <label for="svg-input">SVG</label>
+                    <textarea id="svg-input" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="svg-input-error" aria-invalid="false" aria-describedby="svg-shortcut"></textarea>
+                    <div id="svg-input-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> SVG を入力してください。</div>
+                </div>
+                <div class="json-options">
+                    <label class="json-option">
+                        ファイルから読み込む
+                        <input id="svg-file" class="svg-file" type="file" accept=".svg,image/svg+xml" autocomplete="off">
+                    </label>
+                </div>
+                <div class="json-options">
+                    <label class="json-option">
+                        エンコード
+                        <select id="svg-encoding" autocomplete="off">
+                            <option value="url" selected>URL エンコード</option>
+                            <option value="base64">Base64</option>
+                        </select>
+                    </label>
+                    <label class="json-option">
+                        形式
+                        <select id="svg-format" autocomplete="off">
+                            <option value="url" selected>Data URL</option>
+                            <option value="css">CSS（url()）</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="json-actions">
+                    <button type="submit">変換</button>
+                    <p id="svg-shortcut" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）でも変換できます。</p>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <div class="json-output">
+                <p id="svg-status" class="json-status" role="status"></p>
+                <div class="json-result" hidden>
+                    <div class="json-result__header">
+                        <label for="svg-result">結果</label>
+                        <span class="copy">
+                            <button type="button" class="copy-button" command="--copy" commandfor="svg-result">コピー</button>
+                            <span class="copy-tip" role="status"></span>
+                        </span>
+                    </div>
+                    <textarea id="svg-result" class="svg-result" rows="6" readonly autocomplete="off" spellcheck="false"></textarea>
+                    <div class="svg-preview" hidden>
+                        <p class="svg-preview__label" aria-hidden="true">プレビュー</p>
+                        <img id="svg-preview" alt="変換した SVG のプレビュー">
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>
