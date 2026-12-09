@@ -51,7 +51,7 @@ export function parseLength(text) {
  * @param {bigint} n
  */
 function isqrt(n) {
-    if (n < 2n) return n;
+    if (!n) return n;
     // 2^⌈bits / 2⌉ ≥ √n から始めるニュートン法は、単調に減って ⌊√n⌋ で止まる。
     let x = 1n << BigInt((n.toString(2).length + 1) >> 1);
     for (let y = (x + n / x) >> 1n; y < x; y = (x + n / x) >> 1n) x = y;
@@ -71,9 +71,8 @@ function scaled({ digits, scale }, s, [p, q, t], decimals) {
     const n = digits * 10n ** BigInt(decimals);
     const d = t * 10n ** BigInt(scale);
     const b = 2n * n * q;
-    const root = isqrt(b * b * s);
-    // b√s は b ≠ 0 なら整数にならない（s は平方数でない）ので、負のときの床は −(⌊|b|√s⌋ + 1)。
-    const floor = b < 0n ? -root - 1n : root;
+    // ⌊b√s⌋。b√s は b ≠ 0 なら整数にならない（s は平方数でない）ので、負のときは −⌈|b|√s⌉ = −(⌊√(b²s − 1)⌋ + 1)。
+    const floor = b < 0n ? -1n - isqrt(b * b * s - 1n) : isqrt(b * b * s);
     const units = ((2n * n * p + d + floor) / (2n * d)).toString().padStart(decimals + 1, '0');
     return decimals ? `${units.slice(0, -decimals)}.${units.slice(-decimals)}` : units;
 }

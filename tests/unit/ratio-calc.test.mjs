@@ -56,14 +56,14 @@ test('parseLength reads digits with at most one decimal point', () => {
   expect(parseLength('5.')).toEqual({ digits: 5n, scale: 0 });
   expect(parseLength('007')).toEqual({ digits: 7n, scale: 0 });
   // 全角の数字と小数点、前後の空白（全角を含む）。
-  expect(parseLength('　１２０．５ ')).toEqual({ digits: 1205n, scale: 1 });
+  expect(parseLength('\u3000１２０．５ ')).toEqual({ digits: 1205n, scale: 1 });
 });
 
 test('parseLength rejects signs, exponents, separators and other text', () => {
   for (const text of ['-1', '+1', '1e3', '1,000', '1.2.3', '.', '1 2', '0x10', 'Infinity', '１２０。５', '٣']) {
     expect(parseLength(text), text).toEqual({ error: 'invalid' });
   }
-  for (const text of ['', '  ', '　']) expect(parseLength(text)).toEqual({ error: 'empty' });
+  for (const text of ['', '  ', '\u3000']) expect(parseLength(text)).toEqual({ error: 'empty' });
 });
 
 test(`parseLength accepts up to ${MAX_DIGITS} digits`, () => {
