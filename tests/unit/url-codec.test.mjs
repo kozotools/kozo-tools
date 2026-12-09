@@ -1,6 +1,8 @@
 // js/url-codec.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 import { test, expect } from 'vitest';
-import { FORMATS, PercentEncodingError, decode, encode } from '../../js/url-codec.js';
+import { PercentEncodingError, decode, encode } from '../../js/url-codec.js';
+
+const FORMATS = ['component', 'uri', 'form'];
 
 /** 変換のエラーを { name, message, index, end } で返す。投げなければ null。 */
 function failure(convert) {

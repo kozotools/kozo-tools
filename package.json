@@ -12,7 +12,7 @@
     "test": "npm run test:unit && npm run test:e2e --",
     "test:unit": "vitest run --config vitest.unit.config.mjs",
     "test:e2e": "playwright test",
-    "test:oracles": "oracle-gaps --package . --source js/json-format.js,js/contrast-ratio.js,js/password-gen.js,js/text-diff.js --seed 1",
+    "test:oracles": "oracle-gaps --package . --source js/json-format.js,js/contrast-ratio.js,js/password-gen.js,js/text-diff.js,js/url-codec.js --seed 1",
     "lint:oracles": "eslint tests/*oracle*.ts js"
   },
   "devDependencies": {
