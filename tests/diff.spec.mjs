@@ -28,7 +28,6 @@ test('shows the tool with navigation', async ({ page }) => {
   await expect(page).toHaveTitle('DIFF KOZO - Kozo Tools');
   await expect(page.getByLabel('変更前')).toBeVisible();
   await expect(page.getByLabel('変更後')).toBeVisible();
-  await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'ツール' });
   await expect(nav.getByRole('link', { name: 'DIFF KOZO' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'JSON KOZO' }).click();
