@@ -463,11 +463,11 @@
         transition: opacity 0.15s;
     }
 
-    .copy-button:is([data-copied], [data-failed]) + .copy-tip {
+    :is(.copy-button, .ratio-pick):is([data-copied], [data-failed]) + .copy-tip {
         opacity: 1;
     }
 
-    .copy-button[data-failed] + .copy-tip {
+    :is(.copy-button, .ratio-pick)[data-failed] + .copy-tip {
         color: var(--color-error);
     }
 
@@ -1122,5 +1122,202 @@
         background-image: conic-gradient(#d9d9d9 25%, #ffffff 0 50%, #d9d9d9 0 75%, #ffffff 0);
         background-size: 16px 16px;
         forced-color-adjust: none;
+    }
+}
+
+/* ---------- RATIO KOZO ---------- */
+@layer components {
+    .ratio-form,
+    .ratio-table {
+        max-inline-size: 36rem;
+        margin-inline: auto;
+    }
+
+    .ratio-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        gap: var(--space-m) var(--space-l);
+        margin-block-start: var(--space-m);
+    }
+
+    .ratio-field {
+        display: grid;
+        gap: var(--space-s);
+
+        & > label {
+            font-weight: 600;
+        }
+
+        & :is(input, select) {
+            min-block-size: 48px;
+            padding-inline: 0.75rem;
+            font-size: max(1rem, 1em);
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        & input {
+            font-variant-numeric: tabular-nums;
+        }
+
+        & input:is(:user-invalid, [data-show-error]:invalid) {
+            border: 2px solid var(--color-error);
+        }
+    }
+
+    .ratio-field--length {
+        flex: 1 1 12rem;
+    }
+
+    .ratio-table {
+        inline-size: 100%;
+        margin-block-start: var(--space-l);
+        border-collapse: collapse;
+
+        & :is(th, td) {
+            padding: var(--space-s);
+            border-block-end: 1px solid var(--color-border);
+            text-align: start;
+            vertical-align: top;
+        }
+
+        & thead :is(th, td) {
+            border-block-end-width: 2px;
+        }
+
+        & tbody th {
+            font-weight: 600;
+        }
+
+        /* 桁数がそろうので、右に寄せて小数点の位置をそろえる。長い数は画面からはみ出さないよう、どこでも折り返す。 */
+        & :is(td, thead th) {
+            text-align: end;
+        }
+
+        & td {
+            font-size: 1.25rem;
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+
+        &[data-state="invalid"] td {
+            color: var(--color-muted);
+        }
+    }
+
+    .ratio-value {
+        display: block;
+        color: var(--color-muted);
+        font-size: 0.875rem;
+        font-weight: 400;
+    }
+
+    /* 図を出せる数値。点線の下線で操作できることを示し、示している値は背景と実線で示す。 */
+    .ratio-pick {
+        padding: 0.125rem 0.375rem;
+        border: 0;
+        border-radius: var(--radius);
+        background-color: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: inherit;
+        text-decoration: underline dotted var(--color-brand);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.25em;
+        cursor: pointer;
+
+        &:hover,
+        &[data-active] {
+            background-color: color-mix(in srgb, var(--color-brand) 15%, transparent);
+        }
+
+        &[data-active] {
+            text-decoration-style: solid;
+        }
+
+        &:disabled {
+            text-decoration: none;
+            cursor: default;
+        }
+    }
+
+    /* 数値を押したときの「コピーしました」。表の幅を変えないよう、数値の左に重ねる。 */
+    .ratio-copy {
+        position: relative;
+        display: inline-block;
+    }
+
+    .ratio-copy-tip {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-end: 100%;
+        z-index: 1;
+        margin-inline-end: var(--space-s);
+        padding: 0.125rem 0.5rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background-color: var(--color-bg);
+        white-space: nowrap;
+        pointer-events: none;
+        translate: 0 -50%;
+    }
+
+    .ratio-figure[hidden] {
+        display: none;
+    }
+
+    .ratio-figure {
+        --figure-size: min(16rem, 60vw);
+
+        display: grid;
+        justify-items: center;
+        gap: var(--space-s);
+        max-inline-size: 36rem;
+        margin: var(--space-m) auto 0;
+    }
+
+    .ratio-figure__caption {
+        font-weight: 600;
+    }
+
+    .ratio-label {
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+    /* いま選んだ値のラベルと辺を強調する。 */
+    .ratio-figure[data-kind="long"] .ratio-rect__bottom,
+    .ratio-figure[data-kind="short"] .ratio-rect__side {
+        color: var(--color-brand);
+        font-weight: 600;
+    }
+
+    /* 比の長方形：長辺を横、短辺を縦に置き、ラベルは下と右。 */
+    .ratio-rect {
+        display: grid;
+        grid-template-columns: var(--figure-size) minmax(0, 8rem);
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .ratio-rect__shape {
+        aspect-ratio: var(--ratio);
+        border: 2px solid var(--color-text);
+        background-color: color-mix(in srgb, var(--color-brand) 10%, transparent);
+    }
+
+    .ratio-figure[data-kind="long"] .ratio-rect__shape {
+        border-block-end: 5px solid var(--color-brand);
+    }
+
+    .ratio-figure[data-kind="short"] .ratio-rect__shape {
+        border-inline-end: 5px solid var(--color-brand);
+    }
+
+    .ratio-rect__bottom {
+        grid-column: 1;
+        text-align: center;
     }
 }

@@ -179,6 +179,26 @@ test('the SVG page registers the same service worker', async ({ page, baseURL })
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
+test('the ratio tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./ratio.html', './ratio.html?x=1', './ratio']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
+  }
+  await page.locator('#ratio-length').fill('10');
+  await expect(page.locator('[data-result="golden long"]')).toHaveText('16.18');
+});
+
+test('the ratio page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './ratio.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);

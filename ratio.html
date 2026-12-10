@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>RATIO KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/ratio.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html">CONTRAST KOZO</a></li>
+                <li><a href="password.html">PASSWORD KOZO</a></li>
+                <li><a href="diff.html">DIFF KOZO</a></li>
+                <li><a href="url.html">URL KOZO</a></li>
+                <li><a href="svg.html">SVG KOZO</a></li>
+                <li><a href="ratio.html" aria-current="page">RATIO KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="ratio-heading">
+            <h2 id="ratio-heading">RATIO KOZO</h2>
+            <p class="lead">黄金比・白銀比で長さを計算します。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
+            <form id="ratio-form" class="ratio-form">
+                <div class="ratio-field ratio-field--length">
+                    <label for="ratio-length">長さ</label>
+                    <input id="ratio-length" type="text" value="100" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required data-error="ratio-length-error" aria-invalid="false">
+                    <div id="ratio-length-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text">長さを入力してください。</span></div>
+                </div>
+                <div class="ratio-field">
+                    <label for="ratio-decimals">小数点以下</label>
+                    <select id="ratio-decimals" autocomplete="off">
+                        <option value="0">0 桁</option>
+                        <option value="1">1 桁</option>
+                        <option value="2" selected>2 桁</option>
+                        <option value="3">3 桁</option>
+                        <option value="4">4 桁</option>
+                        <option value="5">5 桁</option>
+                        <option value="6">6 桁</option>
+                        <option value="7">7 桁</option>
+                        <option value="8">8 桁</option>
+                        <option value="9">9 桁</option>
+                        <option value="10">10 桁</option>
+                    </select>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <table id="ratio-table" class="ratio-table">
+                <caption class="visually-hidden">計算結果</caption>
+                <thead>
+                    <tr>
+                        <td></td>
+                        <th scope="col">黄金比 <span class="ratio-value">1 : 1.618</span></th>
+                        <th scope="col">白銀比 <span class="ratio-value">1 : 1.414（√2）</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">長辺</th>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="golden long" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="silver long" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">短辺</th>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="golden short" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
+                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="silver short" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
+                    </tr>
+                </tbody>
+            </table>
+            <figure id="ratio-figure" class="ratio-figure" hidden>
+                <figcaption class="ratio-figure__caption"></figcaption>
+                <div class="ratio-rect">
+                    <div class="ratio-rect__shape"></div>
+                    <span class="ratio-label ratio-rect__side"></span>
+                    <span class="ratio-label ratio-rect__bottom"></span>
+                </div>
+            </figure>
+            <p id="ratio-copy-note" class="visually-hidden">押すとコピーします。</p>
+            <p id="ratio-status" class="visually-hidden" role="status"></p>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>
