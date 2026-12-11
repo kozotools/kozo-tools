@@ -18,10 +18,9 @@ const DEFAULT = {
 };
 const EMPTY = Object.fromEntries(Object.keys(DEFAULT).map((key) => [key, '—']));
 
-test('shows the tool with fixed copy, navigation and the default result', async ({ page }) => {
+test('shows the tool with navigation and the default result', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
-  await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
   await expect(page.getByLabel('長さ', { exact: true })).toHaveValue('100');
   await expect(page.getByLabel('小数点以下')).toHaveValue('2');
   await expect(page.getByLabel('小数点以下').locator('option:checked')).toHaveText('2 桁');

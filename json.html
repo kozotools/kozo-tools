@@ -29,11 +29,10 @@
     <main class="contents">
         <section class="tool" aria-labelledby="json-heading">
             <h2 id="json-heading">JSON KOZO</h2>
-            <p class="lead">JSON を整形し、キーを並べ替えます。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
             <form id="json-form" class="json-form">
                 <div class="json-field">
                     <label for="json-input">JSON</label>
-                    <textarea id="json-input" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="json-input-error" aria-invalid="false" aria-describedby="json-shortcut"></textarea>
+                    <textarea id="json-input" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="json-input-error" aria-invalid="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
                     <div id="json-input-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> JSON を入力してください。</div>
                 </div>
                 <div class="json-options">
@@ -53,7 +52,6 @@
                 </div>
                 <div class="json-actions">
                     <button type="submit">整形</button>
-                    <p id="json-shortcut" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）でも整形できます。</p>
                 </div>
             </form>
             <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>

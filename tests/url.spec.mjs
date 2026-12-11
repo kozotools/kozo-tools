@@ -13,11 +13,10 @@ async function convert(page, text, via = 'click') {
   }
 }
 
-test('shows the tool with fixed copy and navigation', async ({ page }) => {
+test('shows the tool with navigation', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page).toHaveTitle('URL KOZO - Kozo Tools');
   await expect(page.getByLabel('テキスト', { exact: true })).toBeVisible();
-  await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'ツール' });
   await expect(nav.getByRole('link', { name: 'URL KOZO' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'DIFF KOZO' }).click();

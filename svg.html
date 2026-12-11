@@ -29,11 +29,10 @@
     <main class="contents">
         <section class="tool" aria-labelledby="svg-heading">
             <h2 id="svg-heading">SVG KOZO</h2>
-            <p class="lead">SVG を Data URL に変換します。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
             <form id="svg-form" class="json-form svg-form">
                 <div class="json-field">
                     <label for="svg-input">SVG</label>
-                    <textarea id="svg-input" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="svg-input-error" aria-invalid="false" aria-describedby="svg-shortcut"></textarea>
+                    <textarea id="svg-input" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="svg-input-error" aria-invalid="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
                     <div id="svg-input-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> SVG を入力してください。</div>
                 </div>
                 <div class="json-options">
@@ -60,7 +59,6 @@
                 </div>
                 <div class="json-actions">
                     <button type="submit">変換</button>
-                    <p id="svg-shortcut" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）でも変換できます。</p>
                 </div>
             </form>
             <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>

@@ -29,11 +29,10 @@
     <main class="contents">
         <section class="tool" aria-labelledby="url-heading">
             <h2 id="url-heading">URL KOZO</h2>
-            <p class="lead">URL エンコード・デコードを行います。入力内容はこの端末の中だけで処理され、どこにも送信されません。</p>
             <form id="url-form" class="url-form">
                 <div class="url-field">
                     <label for="url-input">テキスト</label>
-                    <textarea id="url-input" rows="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="url-input-error" aria-invalid="false" aria-describedby="url-shortcut" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
+                    <textarea id="url-input" rows="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required data-error="url-input-error" aria-invalid="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
                     <div id="url-input-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> テキストを入力してください。</div>
                 </div>
                 <div class="url-options">
@@ -55,7 +54,6 @@
                 </div>
                 <div class="url-actions">
                     <button type="submit">変換</button>
-                    <p id="url-shortcut" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）でも変換できます。</p>
                 </div>
             </form>
             <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>

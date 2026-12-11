@@ -53,14 +53,11 @@ test('legacy tools and loader are gone', async ({ page }) => {
   await expect(page.getByText('Cookie KOZO')).toHaveCount(0);
 });
 
-test('shows the form with fixed copy', async ({ page }) => {
+test('shows the form', async ({ page }) => {
   await openApp(page);
   await expect(page).toHaveTitle('QR KOZO - Kozo Tools');
   await expect(page.getByLabel('URL またはテキスト')).toBeVisible();
   await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
-  await expect(
-    page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。'),
-  ).toBeVisible();
 });
 
 test('a native form submission would carry no input', async ({ page }) => {

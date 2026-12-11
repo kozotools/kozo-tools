@@ -17,12 +17,11 @@ async function setColor(page, field, value) {
   await input.press('Enter');
 }
 
-test('shows the tool with fixed copy and navigation', async ({ page }) => {
+test('shows the tool with navigation', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page).toHaveTitle('CONTRAST KOZO - Kozo Tools');
   await expect(page.getByLabel('文字色', { exact: true })).toHaveValue('#767676');
   await expect(page.getByLabel('背景色', { exact: true })).toHaveValue('#ffffff');
-  await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'ツール' });
   await expect(nav.getByRole('link', { name: 'CONTRAST KOZO' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'JSON KOZO' }).click();
@@ -81,9 +80,12 @@ test('updates while typing and accepts any CSS color syntax', async ({ page }) =
 test('a translucent text color is composited over the background', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page.locator('#note-translucent')).toBeHidden();
+  // 出す注記がないときは、注記の欄ごと出さない。
+  await expect(page.locator('#contrast-notes')).toBeHidden();
   await setColor(page, 'fg', 'rgb(0 0 0 / 50%)');
   await expect(page.locator('#contrast-colors')).toHaveText('計算に使った色: 文字色 #7f7f7f、背景色 #ffffff');
   await expect(page.locator('#note-translucent')).toBeVisible();
+  await expect(page.locator('#contrast-notes')).toBeVisible();
   await expect(page.locator('#contrast-preview')).toHaveCSS('color', 'rgb(127, 127, 127)');
   // カラーピッカーには透明度を除いた色を出す。
   await expect(page.locator('#fg-picker')).toHaveValue('#000000');
@@ -105,7 +107,7 @@ test('the background color must be opaque', async ({ page }) => {
   await expect(page.locator('#bg-error')).toBeVisible();
   await expect(page.locator('#bg-error')).toHaveText('⚠ 背景色には不透明な色を入力してください。');
   await expect(bg).toHaveAttribute('aria-invalid', 'true');
-  await expect(bg).toHaveAttribute('aria-describedby', 'color-format bg-error');
+  await expect(bg).toHaveAttribute('aria-describedby', 'bg-error');
   await expect(page.locator('#contrast-ratio')).toHaveText('—');
   expect(Object.values(await verdicts(page))).toEqual(['—', '—', '—', '—', '—']);
   await expect(page.locator('#contrast-preview')).toBeHidden();
@@ -124,13 +126,13 @@ test('shows an error for text that is not a color, and clears it when fixed', as
   await expect(page.locator('#fg-error')).toBeVisible();
   await expect(page.locator('#fg-error')).toContainText('文字色として読み取れません。');
   await expect(fg).toHaveAttribute('aria-invalid', 'true');
-  await expect(fg).toHaveAttribute('aria-describedby', 'color-format fg-error');
+  await expect(fg).toHaveAttribute('aria-describedby', 'fg-error');
   await expect(page.locator('#contrast-status')).toHaveText(/^文字色: 文字色として読み取れません。/);
 
   await fg.pressSequentially('3');
   await expect(page.locator('#fg-error')).toBeHidden();
   await expect(fg).toHaveAttribute('aria-invalid', 'false');
-  await expect(fg).toHaveAttribute('aria-describedby', 'color-format');
+  await expect(fg).not.toHaveAttribute('aria-describedby');
   await expect(page.locator('#contrast-ratio')).toHaveText('16.14:1');
 });
 
@@ -220,7 +222,7 @@ test('an error moved in by swapping is shown', async ({ page }) => {
   await expect(page.locator('#bg-error')).toBeVisible();
   await expect(page.locator('#bg-error')).toHaveText('⚠ 背景色には不透明な色を入力してください。');
   await expect(bg).toHaveAttribute('aria-invalid', 'true');
-  await expect(bg).toHaveAttribute('aria-describedby', 'color-format bg-error');
+  await expect(bg).toHaveAttribute('aria-describedby', 'bg-error');
   await expect(page.locator('#fg-error')).toBeHidden();
   // 入れ替えて戻すと、エラーも消える。
   await page.getByRole('button', { name: '入れ替える' }).click();

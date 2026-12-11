@@ -21,11 +21,10 @@ function previewSize(page) {
   return page.locator('#svg-preview').evaluate((img) => ({ width: img.naturalWidth, height: img.naturalHeight }));
 }
 
-test('shows the tool with fixed copy and navigation', async ({ page }) => {
+test('shows the tool with navigation', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page).toHaveTitle('SVG KOZO - Kozo Tools');
   await expect(page.getByLabel('SVG', { exact: true })).toBeVisible();
-  await expect(page.getByText('入力内容はこの端末の中だけで処理され、どこにも送信されません。')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'ツール' });
   await expect(nav.getByRole('link', { name: 'SVG KOZO' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'DIFF KOZO' }).click();
