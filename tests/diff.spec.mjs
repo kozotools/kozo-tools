@@ -46,6 +46,7 @@ test('every page links to every tool in the same order', async ({ page }) => {
     ['URL KOZO', 'url.html'],
     ['SVG KOZO', 'svg.html'],
     ['RATIO KOZO', 'ratio.html'],
+    ['TIMESTAMP KOZO', 'timestamp.html'],
   ];
   for (const [current, path] of tools) {
     await openApp(page, path);
