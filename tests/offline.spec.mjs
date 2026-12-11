@@ -199,6 +199,27 @@ test('the ratio page registers the same service worker', async ({ page, baseURL 
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
+test('the timestamp tool works offline after visiting any page', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const path of ['./timestamp.html', './timestamp.html?x=1', './timestamp']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('TIMESTAMP KOZO - Kozo Tools');
+  }
+  await page.locator('#timestamp-zone').selectOption('utc');
+  await page.locator('#timestamp-value').fill('1700000000');
+  await expect(page.locator('#timestamp-date')).toHaveValue('2023-11-14 22:13:20');
+});
+
+test('the timestamp page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './timestamp.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
+});
+
 test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <title>TIMESTAMP KOZO - Kozo Tools</title>
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/timestamp.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <h1>Kozo Tools<span>(仮)</span></h1>
+        <nav class="site-nav" aria-label="ツール">
+            <ul>
+                <li><a href="./">QR KOZO</a></li>
+                <li><a href="json.html">JSON KOZO</a></li>
+                <li><a href="contrast.html">CONTRAST KOZO</a></li>
+                <li><a href="password.html">PASSWORD KOZO</a></li>
+                <li><a href="diff.html">DIFF KOZO</a></li>
+                <li><a href="url.html">URL KOZO</a></li>
+                <li><a href="svg.html">SVG KOZO</a></li>
+                <li><a href="ratio.html">RATIO KOZO</a></li>
+                <li><a href="timestamp.html" aria-current="page">TIMESTAMP KOZO</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="contents">
+        <section class="tool" aria-labelledby="timestamp-heading">
+            <h2 id="timestamp-heading">TIMESTAMP KOZO</h2>
+            <form id="timestamp-form" class="timestamp-form">
+                <div class="timestamp-row">
+                    <div class="timestamp-field timestamp-field--value">
+                        <label for="timestamp-value">タイムスタンプ</label>
+                        <input id="timestamp-value" type="text" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-value-error" aria-invalid="false">
+                        <div id="timestamp-value-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text"></span></div>
+                    </div>
+                    <div class="timestamp-field">
+                        <label for="timestamp-unit">単位</label>
+                        <select id="timestamp-unit" autocomplete="off">
+                            <option value="s" selected>秒</option>
+                            <option value="ms">ミリ秒</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="timestamp-row">
+                    <div class="timestamp-field timestamp-field--value">
+                        <label for="timestamp-date">日時</label>
+                        <input id="timestamp-date" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-date-error" aria-invalid="false">
+                        <div id="timestamp-date-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text"></span></div>
+                    </div>
+                    <div class="timestamp-field">
+                        <label for="timestamp-zone">タイムゾーン</label>
+                        <select id="timestamp-zone" autocomplete="off">
+                            <option value="local" selected>この端末</option>
+                            <option value="utc">UTC</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="timestamp-actions">
+                    <button type="button" id="timestamp-now">現在時刻</button>
+                </div>
+            </form>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <p id="timestamp-status" class="visually-hidden" role="status"></p>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>

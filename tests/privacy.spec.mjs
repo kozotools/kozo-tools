@@ -17,6 +17,7 @@ const PAGES = {
   './url.html': CSP,
   './svg.html': cspWith("'self' data:"),
   './ratio.html': CSP,
+  './timestamp.html': CSP,
 };
 
 for (const [path, csp] of Object.entries(PAGES)) {

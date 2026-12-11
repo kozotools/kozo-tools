@@ -1317,3 +1317,65 @@
         text-align: center;
     }
 }
+
+/* ---------- TIMESTAMP KOZO ---------- */
+@layer components {
+    .timestamp-form {
+        display: grid;
+        gap: var(--space-m);
+        max-inline-size: 36rem;
+        margin: var(--space-m) auto 0;
+    }
+
+    /* 入力欄と選択肢を 1 行に並べ、狭い画面では折り返す。どちらの行も同じ伸び方なので、上下の入力欄の幅がそろう。 */
+    .timestamp-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        gap: var(--space-m);
+    }
+
+    .timestamp-field {
+        display: grid;
+        flex: 1 1 11rem;
+        gap: var(--space-s);
+
+        & > label {
+            font-weight: 600;
+        }
+
+        & :is(input, select) {
+            box-sizing: border-box;
+            min-block-size: 48px;
+            padding-inline: 0.75rem;
+            font-size: max(1rem, 1em);
+            background-color: var(--color-field);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+
+        & input {
+            min-inline-size: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        & input:is(:user-invalid, [data-show-error]:invalid) {
+            border: 2px solid var(--color-error);
+        }
+    }
+
+    .timestamp-field--value {
+        flex: 3 1 16rem;
+    }
+
+    .timestamp-actions button {
+        min-block-size: 48px;
+        padding-inline: var(--space-m);
+        border: 1px solid var(--color-brand);
+        border-radius: var(--radius);
+        background-color: transparent;
+        color: var(--color-brand);
+        font-weight: 600;
+        cursor: pointer;
+    }
+}
