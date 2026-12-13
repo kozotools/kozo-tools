@@ -2,32 +2,47 @@ import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
 import { decodeQR, decodeDisplayedQR, generateVia } from './helpers/qr.mjs';
 
-const SUCCESS = 'QR コードを生成しました。';
-const TOO_LONG = 'エラー: テキストが長すぎるため、QR コードを生成できません。';
+const QR = './qr.html';
+const SUCCESS = 'QR コードを作りました。';
+const TOO_LONG = '⚠ テキストが長すぎるため、QR コードを作れません。';
 
 for (const text of ['https://kozotools.github.io/kozo-tools/', 'こんにちは、世界', '𠮷野家で🍣']) {
   test(`round-trips ${text}`, async ({ page }) => {
-    await openApp(page);
+    await openApp(page, QR);
     await generateVia(page, text, 'enter');
     await expect(page.locator('#qr-canvas')).toBeVisible();
     const { text: decoded, bytes } = await decodeQR(page);
     expect(decoded).toBe(text);
     expect(bytes.slice(0, 3)).not.toEqual([0xef, 0xbb, 0xbf]);
-    await expect(page.locator('#qr-status')).toHaveText(SUCCESS);
+    await expect(page.locator('#qr-status')).toHaveText('');
   });
 }
 
-test('button click generates and does not navigate', async ({ page }) => {
-  await openApp(page);
+test('draws while typing, with no button, and does not navigate', async ({ page }) => {
+  await openApp(page, QR);
   const url = page.url();
-  await generateVia(page, 'abc', 'click');
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await page.locator('#qr-text').pressSequentially('abc');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('abc');
+  await page.locator('#qr-text').press('Enter');
   expect(page.url()).toBe(url);
 });
 
+test('announces the result only when the input is committed', async ({ page }) => {
+  await openApp(page, QR);
+  await generateVia(page, 'abc');
+  await expect(page.locator('#qr-canvas')).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(page.locator('#qr-announce')).toHaveText('');
+  await page.locator('#qr-text').press('Enter');
+  await expect(page.locator('#qr-announce')).toHaveText(SUCCESS);
+  await page.locator('#qr-text').pressSequentially('d');
+  await expect(page.locator('#qr-announce')).toHaveText('');
+});
+
 test('input never appears in any request', async ({ page }) => {
-  const { requests } = await openApp(page);
+  const { requests } = await openApp(page, QR);
   const marker = 'kozo-secret-7f3a';
   await generateVia(page, marker, 'enter');
   await expect(page.locator('#qr-canvas')).toBeVisible();
@@ -40,7 +55,7 @@ test('input never appears in any request', async ({ page }) => {
 });
 
 test('nothing is stored', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, QR);
   await generateVia(page, 'store-check', 'enter');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   const stored = await page.evaluate(async () => [
@@ -53,64 +68,55 @@ test('nothing is stored', async ({ page }) => {
 });
 
 test('trims surrounding whitespace', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, QR);
   await generateVia(page, '  https://example.com/  ', 'enter');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('https://example.com/');
 });
 
 for (const value of ['', '   ']) {
-  test(`whitespace-only input is treated as empty (${JSON.stringify(value)})`, async ({ page }) => {
-    await openApp(page);
-    await generateVia(page, 'before', 'enter');
+  test(`empty or whitespace-only input shows nothing and no error (${JSON.stringify(value)})`, async ({ page }) => {
+    await openApp(page, QR);
+    await generateVia(page, 'before');
     await expect(page.locator('#qr-canvas')).toBeVisible();
-    await generateVia(page, value, 'click');
+    await generateVia(page, value, 'enter');
     await expect(page.locator('#qr-canvas')).toBeHidden();
     await expect(page.locator('#qr-status')).toHaveText('');
-    await expect(page.locator('#qr-text')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#qr-text')).toHaveAttribute('aria-describedby', /qr-text-error/);
-    await expect(page.locator('#qr-text-error')).toBeVisible();
-    await expect(page.locator('#qr-text-error')).toContainText('URL またはテキストを入力してください。');
+    await expect(page.locator('#qr-text')).toHaveAttribute('aria-invalid', 'false');
   });
 }
 
-test('fixing the input clears the error state', async ({ page }) => {
-  await openApp(page);
-  await generateVia(page, '', 'click');
-  await expect(page.locator('#qr-text')).toHaveAttribute('aria-invalid', 'true');
-  await generateVia(page, 'fixed', 'enter');
-  await expect(page.locator('#qr-text')).toHaveAttribute('aria-invalid', 'false');
-  await expect(page.locator('#qr-text')).not.toHaveAttribute('aria-describedby', /qr-text-error/);
-  await expect(page.locator('#qr-text-error')).toBeHidden();
-  expect((await decodeQR(page)).text).toBe('fixed');
-});
-
-test('overflow clears previous QR and recovers', async ({ page }) => {
-  await openApp(page);
-  await generateVia(page, 'first', 'enter');
+test('overflow clears previous QR, shows an input error and recovers', async ({ page }) => {
+  await openApp(page, QR);
+  await generateVia(page, 'first');
   await expect(page.locator('#qr-canvas')).toBeVisible();
-  await generateVia(page, 'あ'.repeat(3000), 'enter');
+  await generateVia(page, 'あ'.repeat(3000));
   await expect(page.locator('#qr-canvas')).toBeHidden();
   await expect(page.locator('#qr-status')).toHaveText(TOO_LONG);
-  await generateVia(page, 'second', 'enter');
+  await expect(page.locator('#qr-status')).toBeVisible();
+  await expect(page.locator('#qr-text')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#qr-text')).toHaveAttribute('aria-describedby', 'qr-status');
+  await generateVia(page, 'second');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('second');
-  await expect(page.locator('#qr-status')).toHaveText(SUCCESS);
+  await expect(page.locator('#qr-status')).toHaveText('');
+  await expect(page.locator('#qr-text')).toHaveAttribute('aria-invalid', 'false');
 });
 
 test('regenerating replaces the previous QR', async ({ page }) => {
-  await openApp(page);
-  await generateVia(page, 'A', 'enter');
+  await openApp(page, QR);
+  await generateVia(page, 'A');
   await expect(page.locator('#qr-canvas')).toBeVisible();
-  await generateVia(page, 'B', 'enter');
+  await generateVia(page, 'B');
   await expect(page.locator('canvas')).toHaveCount(1);
   await expect.poll(async () => (await decodeQR(page)).text).toBe('B');
 });
 
-test('QR stays black on white in dark mode', async ({ page }) => {
+test('stays light with a black-on-white QR when the system prefers dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await openApp(page);
-  await generateVia(page, 'dark', 'enter');
+  await openApp(page, QR);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await generateVia(page, 'dark');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('dark');
   const corner = await page.evaluate(() =>
@@ -120,7 +126,7 @@ test('QR stays black on white in dark mode', async ({ page }) => {
 });
 
 test('no CSP violations while generating', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, QR);
   await generateVia(page, '𠮷野家で🍣', 'enter');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect(await getViolations(page)).toEqual([]);
@@ -136,8 +142,8 @@ for (const deviceScaleFactor of [1, 2]) {
       const context = await browser.newContext({ deviceScaleFactor, viewport: { width: 1280, height: 900 } });
       const page = await context.newPage();
       try {
-        await openApp(page);
-        await generateVia(page, text, 'enter');
+        await openApp(page, QR);
+        await generateVia(page, text);
         await expect(page.locator('#qr-canvas')).toBeVisible();
         expect(await decodeDisplayedQR(page)).toBe(text);
       } finally {
