@@ -227,6 +227,38 @@
         }
     }
 
+    /* ToolWords：トップページのツール一覧。名前だけを左詰めに並べ、説明は指したときだけ下に出す（js/home.js）。 */
+    .k-shell__main--home {
+        margin-block-start: 64px;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    .k-words {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-6);
+    }
+
+    .k-words__link {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 32px;
+        font-size: 1.25rem;
+        font-weight: 300;
+        line-height: 1.3;
+    }
+
+    .k-words__desc {
+        min-block-size: 1.6em;
+        font-size: 0.875rem;
+        color: var(--muted);
+    }
+
     /* 縦に積む区画 */
     .k-stack {
         display: flex;

@@ -20,7 +20,7 @@ const fields = (page) => ({
 });
 
 /** タイムゾーンの切り替え（「この端末（…）」または「UTC」）。 */
-const zoneButton = (page, name) => page.getByRole('group', { name: 'タイムゾーン' }).getByRole('button', { name });
+const zoneButton = (page, name) => page.getByRole('group', { name: 'タイムゾーン' }).getByRole('button', { name, exact: name === 'UTC' });
 
 test('shows the tool with the current time', async ({ page }) => {
   await open(page);
