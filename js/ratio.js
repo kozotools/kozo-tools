@@ -1,4 +1,4 @@
-// RATIO KOZO: 黄金比・白銀比で長さを計算する（ES モジュール）。
+// Ratio: 黄金比・白銀比で長さを計算する（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { MAX_DIGITS, calculate, parseLength } from './ratio-calc.js';
 import { bindFieldFeedback } from './field-feedback.js';
@@ -6,10 +6,10 @@ import { copyText, resetCopyButton } from './copy-button.js';
 import './sw-register.js';
 
 const MESSAGES = {
-    empty: '長さを入力してください。',
     invalid: '長さは 120 や 12.5 のように、数字と小数点で入力してください。',
     'too-long': `数字は ${MAX_DIGITS} 個までにしてください。`,
     fieldError: (error) => `長さ: ${error}`,
+    decimalsError: '小数点以下: 0〜10 の整数を入力してください。',
     summary: (label, r) => `${label}: 長辺 ${r.long}、短辺 ${r.short}。`,
 };
 const LABELS = { golden: '黄金比', silver: '白銀比' };
@@ -20,7 +20,7 @@ const RATIO_VALUES = { golden: (1 + Math.sqrt(5)) / 2, silver: Math.SQRT2 };
 const form = document.getElementById('ratio-form');
 const input = document.getElementById('ratio-length');
 const decimals = document.getElementById('ratio-decimals');
-const errorText = document.querySelector('#ratio-length-error .error-msg__text');
+const errorText = document.querySelector('#ratio-length-error .k-error__text');
 const table = document.getElementById('ratio-table');
 const cells = [...table.querySelectorAll('[data-result]')].map((cell) => {
     const [ratio, kind] = cell.dataset.result.split(' ');
@@ -28,19 +28,24 @@ const cells = [...table.querySelectorAll('[data-result]')].map((cell) => {
 });
 const figure = document.getElementById('ratio-figure');
 const sync = bindFieldFeedback(input);
+const syncDecimals = bindFieldFeedback(decimals);
 
 /**
  * いまの入力で結果を表示する。
- * @returns {{ error: string } | { summary: string }}
+ * @returns {{ error: string | null } | { summary: string }}
+ *   error が null なら小数点以下の桁数の誤り。長さが空なら summary は空文字列。
  */
 function render() {
     const length = parseLength(input.value);
-    const error = 'error' in length ? MESSAGES[length.error] : '';
-    // 完全な空欄は required が無効にする。空白だけの値やそれ以外のエラーは、独自の検証メッセージで無効にする。
-    input.setCustomValidity(input.value === '' ? '' : error);
+    // 空欄（空白だけ）はエラーにしない（結果を出さないだけ）。
+    const empty = 'error' in length && length.error === 'empty';
+    const error = 'error' in length && !empty ? MESSAGES[length.error] : '';
+    input.setCustomValidity(error);
     if (error) errorText.textContent = error;
     sync();
-    if (error) {
+    syncDecimals();
+    const decimalsOk = decimals.checkValidity();
+    if (empty || error || !decimalsOk) {
         table.dataset.state = 'invalid';
         for (const { cell } of cells) {
             setValue(cell, '—');
@@ -48,7 +53,8 @@ function render() {
         }
         shown = null;
         figure.hidden = true;
-        return { error };
+        if (error) return { error };
+        return decimalsOk ? { summary: '' } : { error: null };
     }
     delete table.dataset.state;
     const results = calculate(length, Number(decimals.value));
@@ -144,10 +150,12 @@ function cancelAnnouncement() {
 
 function renderAndAnnounce() {
     const result = render();
-    const message = 'error' in result ? MESSAGES.fieldError(result.error) : result.summary;
+    let message = 'summary' in result ? result.summary : MESSAGES.decimalsError;
+    if ('error' in result && result.error) message = MESSAGES.fieldError(result.error);
     if (message === pending) return;
     cancelAnnouncement();
     status.textContent = '';
+    if (!message) return;
     // 同じ文が続くと読み上げない支援技術があるため、ノーブレークスペースで変える。
     const text = message === lastAnnouncement ? `${message}\u00A0` : message;
     lastAnnouncement = text;
@@ -160,17 +168,23 @@ function renderAndAnnounce() {
 
 // ---------- イベント ----------
 
-input.addEventListener('input', () => {
-    render();
-    cancelAnnouncement();
-});
+for (const field of [input, decimals]) {
+    field.addEventListener('input', () => {
+        render();
+        cancelAnnouncement();
+    });
+}
 input.addEventListener('change', renderAndAnnounce);
 decimals.addEventListener('change', renderAndAnnounce);
-// テキスト欄が 1 つなので、Enter でフォームが送信される（暗黙の送信、IME の確定では起きない）。
-// 送信先はないので取り消し、確定として扱う。値が無効なら送信の前に invalid になり、エラーを示す。
-form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    renderAndAnnounce();
-});
+// 欄が 2 つなので Enter での暗黙の送信は起きない。値を変えずに Enter を押しても確定として扱い、読み上げる。
+// IME の変換中は何もしない（Modern Web Guidance: ime-safe-enter-submit。Safari 向けに keyCode 229 も見る）。
+for (const field of [input, decimals]) {
+    field.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+        renderAndAnnounce();
+    });
+}
+// フォームは送信しない（念のため）。
+form.addEventListener('submit', (event) => event.preventDefault());
 
 render();

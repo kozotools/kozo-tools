@@ -4,63 +4,42 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="light">
     <meta name="referrer" content="no-referrer">
-    <title>RATIO KOZO - Kozo Tools</title>
+    <title>Ratio - Kozo Tools</title>
     <link rel="stylesheet" href="css/site.css">
     <script type="module" src="js/ratio.js"></script>
 </head>
-<body>
-    <header class="site-header">
-        <h1>Kozo Tools<span>(仮)</span></h1>
-        <nav class="site-nav" aria-label="ツール">
-            <ul>
-                <li><a href="./">QR KOZO</a></li>
-                <li><a href="json.html">JSON KOZO</a></li>
-                <li><a href="contrast.html">CONTRAST KOZO</a></li>
-                <li><a href="password.html">PASSWORD KOZO</a></li>
-                <li><a href="diff.html">DIFF KOZO</a></li>
-                <li><a href="url.html">URL KOZO</a></li>
-                <li><a href="svg.html">SVG KOZO</a></li>
-                <li><a href="ratio.html" aria-current="page">RATIO KOZO</a></li>
-                <li><a href="timestamp.html">TIMESTAMP KOZO</a></li>
-            </ul>
-        </nav>
+<body class="k-shell">
+    <header class="k-shell__header">
+        <a class="k-shell__home" href="./">Kozo Tools</a>
+        <h1 class="k-shell__title">Ratio</h1>
     </header>
-    <main class="contents">
-        <section class="tool" aria-labelledby="ratio-heading">
-            <h2 id="ratio-heading">RATIO KOZO</h2>
-            <form id="ratio-form" class="ratio-form">
-                <div class="ratio-field ratio-field--length">
-                    <label for="ratio-length">長さ</label>
-                    <input id="ratio-length" type="text" value="100" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required data-error="ratio-length-error" aria-invalid="false">
-                    <div id="ratio-length-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text">長さを入力してください。</span></div>
+    <main class="k-shell__main ratio">
+        <form id="ratio-form" class="ratio-form">
+            <div class="k-field ratio-length">
+                <label class="k-label" for="ratio-length">長さ</label>
+                <input id="ratio-length" class="k-input k-input--number" type="text" value="100" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="ratio-length-error" aria-invalid="false">
+                <p id="ratio-length-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
+            <div class="k-field ratio-decimals">
+                <label class="k-label" for="ratio-decimals">小数点以下</label>
+                <div class="k-field__control">
+                    <input id="ratio-decimals" class="k-input k-input--number" type="number" min="0" max="10" step="1" value="2" inputmode="numeric" enterkeyhint="done" autocomplete="off" required data-error="ratio-decimals-error" aria-describedby="ratio-decimals-unit" aria-invalid="false">
+                    <span id="ratio-decimals-unit" class="k-field__suffix">桁</span>
                 </div>
-                <div class="ratio-field">
-                    <label for="ratio-decimals">小数点以下</label>
-                    <select id="ratio-decimals" autocomplete="off">
-                        <option value="0">0 桁</option>
-                        <option value="1">1 桁</option>
-                        <option value="2" selected>2 桁</option>
-                        <option value="3">3 桁</option>
-                        <option value="4">4 桁</option>
-                        <option value="5">5 桁</option>
-                        <option value="6">6 桁</option>
-                        <option value="7">7 桁</option>
-                        <option value="8">8 桁</option>
-                        <option value="9">9 桁</option>
-                        <option value="10">10 桁</option>
-                    </select>
-                </div>
-            </form>
-            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+                <p id="ratio-decimals-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> 0〜10 の整数を入力してください。</p>
+            </div>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+        <div class="ratio-output">
             <table id="ratio-table" class="ratio-table">
                 <caption class="visually-hidden">計算結果</caption>
                 <thead>
                     <tr>
                         <td></td>
-                        <th scope="col">黄金比 <span class="ratio-value">1 : 1.618</span></th>
-                        <th scope="col">白銀比 <span class="ratio-value">1 : 1.414（√2）</span></th>
+                        <th scope="col">黄金比 1 : 1.618</th>
+                        <th scope="col">白銀比 1 : √2</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -84,11 +63,11 @@
                     <span class="ratio-label ratio-rect__bottom"></span>
                 </div>
             </figure>
-            <p id="ratio-copy-note" class="visually-hidden">押すとコピーします。</p>
-            <p id="ratio-status" class="visually-hidden" role="status"></p>
-        </section>
+        </div>
+        <p id="ratio-copy-note" class="visually-hidden">押すとコピーします。</p>
+        <p id="ratio-status" class="visually-hidden" role="status"></p>
     </main>
-    <footer class="site-footer">
+    <footer class="k-shell__footer">
         <small>©2014 Kozo Tools / hiz.</small>
     </footer>
 </body>

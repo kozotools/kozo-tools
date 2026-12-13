@@ -18,23 +18,26 @@ const DEFAULT = {
 };
 const EMPTY = Object.fromEntries(Object.keys(DEFAULT).map((key) => [key, '—']));
 
-test('shows the tool with navigation and the default result', async ({ page }) => {
+/** 小数点以下の桁数を入れて確定する（change）。フォーカスは動かさない。 */
+async function setDecimals(page, value) {
+  const decimals = page.locator('#ratio-decimals');
+  await decimals.fill(value);
+  await decimals.dispatchEvent('change');
+}
+
+test('shows the tool and the default result', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
+  await expect(page).toHaveTitle('Ratio - Kozo Tools');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ratio');
   await expect(page.getByLabel('長さ', { exact: true })).toHaveValue('100');
   await expect(page.getByLabel('小数点以下')).toHaveValue('2');
-  await expect(page.getByLabel('小数点以下').locator('option:checked')).toHaveText('2 桁');
+  await expect(page.getByLabel('小数点以下')).toHaveAccessibleDescription('桁');
   expect(await results(page)).toEqual(DEFAULT);
   // 表の見出しが結果のセルに結び付いている（行と列）。
-  await expect(page.getByRole('columnheader', { name: '白銀比 1 : 1.414（√2）' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: '白銀比 1 : √2' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: '長辺', exact: true })).toBeVisible();
-
-  const nav = page.getByRole('navigation', { name: 'ツール' });
-  await expect(nav.getByRole('link', { name: 'RATIO KOZO' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: 'DIFF KOZO' }).click();
-  await expect(page).toHaveTitle('DIFF KOZO - Kozo Tools');
-  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'RATIO KOZO' }).click();
-  await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
+  await page.getByRole('link', { name: 'Kozo Tools' }).click();
+  await expect(page).toHaveTitle('Kozo Tools');
 });
 
 test('updates while typing, and accepts full-width digits', async ({ page }) => {
@@ -52,9 +55,11 @@ test('changing the number of decimals re-renders without moving focus', async ({
   await openApp(page, PAGE);
   const decimals = page.locator('#ratio-decimals');
   await decimals.focus();
-  await decimals.selectOption('0');
+  await setDecimals(page, '0');
   expect(await results(page)).toMatchObject({ 'golden long': '162', 'golden short': '62', 'silver short': '71' });
-  await decimals.selectOption('10');
+  await decimals.press('ArrowUp');
+  expect(await results(page)).toMatchObject({ 'golden long': '161.8' });
+  await setDecimals(page, '10');
   expect(await results(page)).toMatchObject({ 'golden long': '161.8033988750', 'silver short': '70.7106781187' });
   await expect(decimals).toBeFocused();
 });
@@ -63,10 +68,10 @@ test('long inputs are computed exactly, not in floating point', async ({ page })
   await openApp(page, PAGE);
   // (1532705.58558 * φ).toFixed(10) は 2479969.7322152508 になる（正しくは …507）。
   await page.locator('#ratio-length').fill('1532705.58558');
-  await page.locator('#ratio-decimals').selectOption('10');
+  await setDecimals(page, '10');
   expect(await results(page)).toMatchObject({ 'golden long': '2479969.7322152507' });
   await page.locator('#ratio-length').fill('123456789012345678901234567890');
-  await page.locator('#ratio-decimals').selectOption('0');
+  await setDecimals(page, '0');
   expect(await results(page)).toMatchObject({ 'golden long': '199757280763899870123370692655' });
 });
 
@@ -93,14 +98,39 @@ test('shows an error for text that is not a number, and clears it when fixed', a
   expect(await results(page)).toMatchObject({ 'golden long': '1618.03' });
 });
 
-test('an empty, whitespace-only or too long value shows its message', async ({ page }) => {
+test('an empty or whitespace-only value shows no result and no error', async ({ page }) => {
   await openApp(page, PAGE);
   const length = page.locator('#ratio-length');
-  for (const [value, message] of [
-    ['', '長さを入力してください。'],
-    ['   ', '長さを入力してください。'],
-    ['1'.repeat(31), '数字は 30 個までにしてください。'],
-  ]) {
+  for (const value of ['', '   ']) {
+    await length.fill(value);
+    await length.blur();
+    await expect(page.locator('#ratio-length-error'), JSON.stringify(value)).toBeHidden();
+    await expect(length).toHaveAttribute('aria-invalid', 'false');
+    expect(await results(page)).toEqual(EMPTY);
+    await expect(page.locator('#ratio-figure')).toBeHidden();
+  }
+});
+
+test('the number of decimals must be an integer from 0 to 10', async ({ page }) => {
+  await openApp(page, PAGE);
+  const decimals = page.locator('#ratio-decimals');
+  for (const value of ['11', '-1', '1.5', '']) {
+    await decimals.fill(value);
+    await decimals.blur();
+    await expect(page.locator('#ratio-decimals-error'), value).toBeVisible();
+    await expect(decimals).toHaveAttribute('aria-invalid', 'true');
+    expect(await results(page)).toEqual(EMPTY);
+  }
+  await expect(page.locator('#ratio-status')).toHaveText('小数点以下: 0〜10 の整数を入力してください。');
+  await decimals.fill('3');
+  await expect(decimals).toHaveAttribute('aria-invalid', 'false');
+  expect(await results(page)).toMatchObject({ 'golden long': '161.803' });
+});
+
+test('a too long value shows its message', async ({ page }) => {
+  await openApp(page, PAGE);
+  const length = page.locator('#ratio-length');
+  for (const [value, message] of [['1'.repeat(31), '数字は 30 個までにしてください。']]) {
     await length.fill(value);
     await length.blur();
     await expect(page.locator('#ratio-length-error'), JSON.stringify(value)).toHaveText(`⚠ ${message}`);
@@ -128,7 +158,7 @@ test('announces the result only when a value is committed', async ({ page }) => 
   // 同じ結果でも、もう一度読み上げられるよう文を変える（いったん空にしてから入れ直す）。
   await page.locator('#ratio-length').press('Enter');
   await expect.poll(statusText).toBe(`${ten} `);
-  await page.locator('#ratio-decimals').selectOption('1');
+  await setDecimals(page, '1');
   await expect.poll(statusText).toBe('黄金比: 長辺 16.2、短辺 6.2。白銀比: 長辺 14.1、短辺 7.1。');
 });
 
@@ -256,7 +286,7 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   const length = page.locator('#ratio-length');
   await length.fill(marker);
   await length.press('Enter');
-  await page.locator('#ratio-decimals').selectOption('5');
+  await setDecimals(page, '5');
   expect(await results(page)).toMatchObject({ 'golden long': '15980582.60514' });
   await page.waitForTimeout(300);
   for (const request of requests) {
