@@ -24,6 +24,11 @@
         padding: 0;
     }
 
+    /* 部品の display より hidden 属性を優先する。 */
+    [hidden] {
+        display: none !important;
+    }
+
     :where(input, button, select, textarea) {
         font: inherit;
         color: inherit;
@@ -448,16 +453,27 @@
         }
     }
 
-    /* Copy：結果は文の 1 つの合図だけで示す（js/copy-button.js） */
+    /* Copy：結果は文の 1 つの合図だけで示す（js/copy-button.js）。
+       合図はボタンの下に重ねて出し、まわりの配置を動かさない。 */
     .k-copy {
+        position: relative;
         display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
     }
 
     .copy-tip {
+        position: absolute;
+        inset-block-start: calc(100% + var(--space-1));
+        inset-inline-end: 0;
+        z-index: 1;
+        padding: 0 var(--space-1);
         font-size: 0.875rem;
         font-weight: 400;
+        white-space: nowrap;
+        background: var(--bg);
+
+        &:empty {
+            display: none;
+        }
     }
 
     button[data-failed] + .copy-tip {
@@ -686,6 +702,18 @@
         }
     }
 
+    /* 状態の文と、それに添える押せる文字（「エラーの位置へ」など）。文が空なら行ごと出さない。 */
+    .k-status-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-2);
+
+        &:has(> .k-status:empty) {
+            display: none;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .k-disclosure > summary::before {
             transition: none;
@@ -718,5 +746,12 @@
         max-inline-size: 100%;
         block-size: auto;
         image-rendering: pixelated;
+    }
+
+    /* ---------- JSON ---------- */
+    @media (width >= 48rem) {
+        .json-area {
+            min-block-size: 27.5rem;
+        }
     }
 }
