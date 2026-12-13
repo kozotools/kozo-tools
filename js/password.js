@@ -1,14 +1,14 @@
-// PASSWORD KOZO: パスワードの生成（ES モジュール）。
+// Password: パスワードの生成（ES モジュール）。
 // 乱数は crypto.getRandomValues だけを使い、偏りなく文字を選ぶ（js/password-gen.js）。
 // 作ったパスワードはこのページの中だけにあり、送信も保存もしない。
 import { STRENGTHS, buildCharsets, entropyBits, generatePassword, parseSymbols, strengthLabel } from './password-gen.js';
 import { bindFieldFeedback } from './field-feedback.js';
 import { resetCopy } from './copy-button.js';
+import { createAnnouncer } from './announce.js';
 import './sw-register.js';
 
 const MESSAGES = {
-    strength: (label, bits) => `${label}（約 ${bits} ビット）`,
-    generated: (length, strength) => `${length} 文字のパスワードを生成しました。強さ: ${strength}`,
+    generated: (length, strength) => `${length} 文字のパスワードを作りました。強さ: ${strength}`,
     symbolsEmpty: '使う記号を入力してください。',
     symbolsInvalid: (chars) => `ASCII の記号以外は使えません: ${chars}`,
     setsEmpty: '使う文字を 1 種類以上選んでください。',
@@ -38,12 +38,13 @@ const symbolMessage = document.querySelector('.pw-symbol-list-message');
 const excludeAmbiguous = document.getElementById('pw-exclude-ambiguous');
 const requireEach = document.getElementById('pw-require-each');
 const setsError = document.getElementById('pw-sets-error');
-const setsGroup = setsError.closest('fieldset');
+const setsGroup = document.querySelector('.pw-sets');
 const result = document.getElementById('pw-result');
-const resultBox = result.closest('.pw-result');
+const resultRow = result.parentElement;
+const strengthRow = document.querySelector('.k-strength');
 const meter = document.getElementById('pw-meter');
 const strengthText = document.getElementById('pw-strength-text');
-const status = document.getElementById('pw-status');
+const announcer = createAnnouncer(document.getElementById('pw-status'));
 
 const SET_BOXES = [upper, lower, digits, symbols];
 
@@ -58,15 +59,13 @@ function fitResult() {
     result.style.blockSize = `${result.scrollHeight + borders}px`;
 }
 
-let announceTimer;
-
 function clearOutput() {
     resetCopy(result);
-    resultBox.hidden = true;
     result.value = '';
+    fitResult();
+    strengthRow.hidden = true;
     strengthText.textContent = '';
-    clearTimeout(announceTimer);
-    status.textContent = '';
+    announcer.cancel();
 }
 
 const syncLength = bindFieldFeedback(lengthInput, { onInvalid: clearOutput });
@@ -98,19 +97,8 @@ function validateSets() {
     return ok;
 }
 
-let lastAnnounced = '';
-
-/** 読み上げ。続けて生成したときは最後の 1 回だけを、少し待ってから伝える。 */
-function announce(message) {
-    clearTimeout(announceTimer);
-    status.textContent = '';
-    // VoiceOver は直前と同じメッセージを読み上げないため、ノーブレークスペースで変える。
-    const text = message === lastAnnounced ? `${message}\u00A0` : message;
-    lastAnnounced = text;
-    announceTimer = setTimeout(() => {
-        status.textContent = text;
-    }, 300);
-}
+/** 読み上げ。続けて作ったときは最後の 1 回だけを、少し待ってから伝える。 */
+const announce = (message) => announcer.later(message);
 
 /**
  * 設定の誤りのうち、最初のものの説明。誤りがなければ空文字列。
@@ -148,11 +136,12 @@ function generate({ announce: speak = true } = {}) {
     resetCopy(result);
     result.value = generatePassword(sets, length, { requireEach: each });
     // 強さは小さい方に丸め、実際より強く見せない。
+    // ビット数は表示せず、メーターの値にだけ使う。
     const bits = Math.floor(entropyBits(sets, length, each));
-    const strength = MESSAGES.strength(strengthLabel(bits), bits);
+    const strength = strengthLabel(bits);
     meter.value = bits;
     strengthText.textContent = strength;
-    resultBox.hidden = false;
+    strengthRow.hidden = false;
     fitResult();
     if (speak) announce(MESSAGES.generated(length, strength));
     return true;
@@ -213,5 +202,5 @@ if (!FITS_CONTENT) {
         if (entry.contentRect.width === width) return;
         width = entry.contentRect.width;
         fitResult();
-    }).observe(resultBox);
+    }).observe(resultRow);
 }
