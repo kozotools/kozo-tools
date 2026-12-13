@@ -1161,4 +1161,68 @@
             min-block-size: 15rem;
         }
     }
+
+    /* ---------- SVG ---------- */
+    /* 左に SVG、右にプレビューと結果。プレビューの枠の上端を SVG の欄の上端に、結果の下端を SVG の欄の下端にそろえる。 */
+    .svg-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-6);
+
+        & > * {
+            flex: 1 1 24rem;
+            min-inline-size: 0;
+        }
+    }
+
+    .svg-source > .svg-area {
+        flex: 1;
+    }
+
+    .svg-output {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+    }
+
+    .svg-preview {
+        block-size: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--space-4);
+        box-sizing: border-box;
+        background: var(--surface-result);
+        border-radius: var(--radius);
+
+        & img {
+            max-inline-size: 100%;
+            max-block-size: 100%;
+        }
+    }
+
+    .svg-result-field {
+        flex: 1;
+
+        & > .svg-area {
+            flex: 1;
+        }
+    }
+
+    /* Data URL は 1 行の長い文字列なので、どこででも折り返す。 */
+    .svg-result {
+        overflow-wrap: anywhere;
+        word-break: break-all;
+    }
+
+    @media (width >= 48rem) {
+        .svg-preview {
+            /* SVG の欄の見出しの高さと間の分だけ下げる。 */
+            margin-block-start: calc(var(--size-control-s) + var(--space-2));
+        }
+
+        .svg-area {
+            min-block-size: 15rem;
+        }
+    }
 }
