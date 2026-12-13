@@ -1,6 +1,10 @@
-// DIFF KOZO: 2 つのテキストの差分（ES モジュール）。
+// Diff: 2 つのテキストの差分（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { diffInline, diffLines } from './text-diff.js';
+import { bindSegmented } from './segmented.js';
+import { createAnnouncer } from './announce.js';
+import { liveUpdate } from './live-update.js';
+import { autoHeight } from './auto-height.js';
 import './sw-register.js';
 
 /** 省略するときに、変更の前後に残す変更のない行の数。 */
@@ -13,11 +17,12 @@ const INLINE_TOTAL = 1_000_000;
 const MESSAGES = {
     same: '違いはありません。',
     finalNewlineOnly: '末尾の改行の有無だけが違います。',
-    counts: (added, removed) => `追加 ${added} 行、削除 ${removed} 行。`,
+    counts: (added, removed) => `削除 ${removed} 行・追加 ${added} 行`,
+    announce: (counts, notes) => `${counts}。${notes}`,
     finalNewline: '末尾の改行の有無も違います。',
     inexact: '変更が多いため、最小の差分になっていない箇所があります。',
     truncated: (count) => `先頭の ${count.toLocaleString('ja-JP')} 行だけを表示しています。`,
-    failed: 'エラー: 比較できませんでした。',
+    failed: '⚠ 比較できませんでした。',
     folded: (count) => `${count} 行省略`,
     rest: (count) => `以降の ${count.toLocaleString('ja-JP')} 行は表示していません`,
 };
@@ -36,11 +41,16 @@ const LABELS = {
 const form = document.getElementById('diff-form');
 const beforeInput = document.getElementById('diff-before');
 const afterInput = document.getElementById('diff-after');
-const viewSelect = document.getElementById('diff-view');
 const ignoreSpace = document.getElementById('diff-ignore-space');
 const collapse = document.getElementById('diff-collapse');
+const output = document.getElementById('diff-output');
+const count = document.getElementById('diff-count');
 const status = document.getElementById('diff-status');
 const resultBox = document.getElementById('diff-result');
+const announcer = createAnnouncer(document.getElementById('diff-announce'));
+const view = bindSegmented(document.getElementById('diff-view'), rerender);
+// 狭い画面では左右に並べず、いつも 1 列で表示する（css/site.css の切り替えボタンを隠す条件と同じ）。
+const NARROW = matchMedia('(width < 48rem)');
 
 /** @type {{ before: string, after: string } | null} 表示中の結果の入力（オプションの変更で比較し直す）。 */
 let snapshot = null;
@@ -58,11 +68,20 @@ function showStatus(message, state) {
     }
 }
 
+/** 想定外のエラー（メモリ不足など）を示す。 */
+function showFailure() {
+    clearOutput();
+    output.hidden = false;
+    showStatus(MESSAGES.failed, 'error');
+}
+
 function clearOutput() {
     snapshot = null;
     result = null;
+    output.hidden = true;
     resultBox.hidden = true;
     resultBox.replaceChildren();
+    count.textContent = '';
     showStatus('');
 }
 
@@ -78,10 +97,10 @@ function clearOutput() {
 /**
  * 差分を表示する行に並べる。変更のまとまりの中で、同じ順番の削除行と追加行を対応させる。
  * 行の中の差分は、描画する行についてだけ後で求める（inlineFor）。
- * @param {'split' | 'unified'} view
+ * @param {'split' | 'unified'} layout
  * @returns {Row[]}
  */
-function buildRows(view) {
+function buildRows(layout) {
     const { entries } = result;
     /** @type {Row[]} */
     const rows = [];
@@ -97,7 +116,7 @@ function buildRows(view) {
         const inserted = [];
         while (index < entries.length && entries[index].type === 'delete') deleted.push(entries[index++].before);
         while (index < entries.length && entries[index].type === 'insert') inserted.push(entries[index++].after);
-        if (view === 'split') {
+        if (layout === 'split') {
             for (let k = 0; k < Math.max(deleted.length, inserted.length); k += 1) {
                 rows.push({ changed: true, before: deleted[k] ?? null, after: inserted[k] ?? null });
             }
@@ -255,26 +274,28 @@ function colgroup(groups) {
 
 function render() {
     const { added, removed, exact, finalNewlineDiffers } = result;
+    output.hidden = false;
     if (added === 0 && removed === 0) {
         resultBox.hidden = true;
         resultBox.replaceChildren();
+        count.textContent = '';
         showStatus(finalNewlineDiffers ? MESSAGES.finalNewlineOnly : MESSAGES.same);
         return;
     }
 
-    const view = viewSelect.value === 'unified' ? 'unified' : 'split';
-    const rows = buildRows(view);
+    const layout = view.value === 'unified' || NARROW.matches ? 'unified' : 'split';
+    const rows = buildRows(layout);
     const all = collapse.checked ? foldRows(rows) : rows;
     const shown = all.length > MAX_ROWS ? all.slice(0, MAX_ROWS) : all;
-    const columns = view === 'split' ? 6 : 4;
+    const columns = layout === 'split' ? 6 : 4;
 
     const table = document.createElement('table');
-    table.className = `diff-table diff-table--${view}`;
+    table.className = `diff-table diff-table--${layout}`;
     table.setAttribute('aria-label', '差分');
     // 行番号の列の幅（桁数）。style 属性は使わず、CSS で data-digits に対応させる。
     table.dataset.digits = String(String(Math.max(result.before.length, result.after.length, 1)).length);
     const thead = document.createElement('thead');
-    if (view === 'split') {
+    if (layout === 'split') {
         table.append(colgroup(2));
         thead.append(headerRow([LABELS.beforeLine, LABELS.type, LABELS.before, LABELS.afterLine, LABELS.type, LABELS.after]));
     } else {
@@ -290,7 +311,7 @@ function render() {
             const td = cell('diff-fold', MESSAGES.folded(row.folded));
             td.colSpan = columns;
             tr.append(td);
-        } else if (view === 'split') {
+        } else if (layout === 'split') {
             tr.append(...side(row, 'before'), ...side(row, 'after'));
         } else if (!row.changed) {
             tr.append(
@@ -338,7 +359,8 @@ function render() {
     resultBox.replaceChildren(table);
     resultBox.hidden = false;
 
-    const notes = [MESSAGES.counts(added, removed)];
+    count.textContent = MESSAGES.counts(added, removed);
+    const notes = [];
     if (finalNewlineDiffers) notes.push(MESSAGES.finalNewline);
     if (!exact) notes.push(MESSAGES.inexact);
     if (shown.length < all.length) notes.push(MESSAGES.truncated(MAX_ROWS));
@@ -354,43 +376,60 @@ function compareShown() {
     } catch (error) {
         // メモリ不足などの想定外のエラー。ブラウザによって型が違うため、まとめて扱う（原因はコンソールに残す）。
         console.error(error);
-        clearOutput();
-        showStatus(MESSAGES.failed, 'error');
+        showFailure();
     }
 }
 
-form.addEventListener('submit', (event) => {
-    // 送信はせず、この端末の中で比較する。
-    event.preventDefault();
+/** いまの入力を比較する。2 つとも空なら何も出さない。 */
+function update() {
+    if (!beforeInput.value && !afterInput.value) {
+        clearOutput();
+        return;
+    }
     snapshot = { before: beforeInput.value, after: afterInput.value };
     compareShown();
-});
+}
 
-// Ctrl / ⌘ + Enter でも比較する。Enter 単体は改行のまま。
-// IME の変換中は何もしない（Modern Web Guidance: ime-safe-enter-submit。Safari 向けに keyCode 229 も見る）。
+const live = liveUpdate(update);
+
+/** いまの結果を一文で（読み上げ用）。 */
+function summary() {
+    if (output.hidden) return '';
+    return count.textContent ? MESSAGES.announce(count.textContent, status.textContent) : status.textContent;
+}
+
 for (const input of [beforeInput, afterInput]) {
-    input.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
-        if (event.isComposing || event.keyCode === 229) return;
-        event.preventDefault();
-        form.requestSubmit();
+    input.addEventListener('input', () => {
+        announcer.cancel();
+        live.schedule(beforeInput.value.length + afterInput.value.length);
+    });
+    // 結果の読み上げは確定したとき（change）だけ。
+    input.addEventListener('change', () => {
+        live.flush();
+        announcer.later(summary());
     });
 }
 
-// 結果を表示している間は、オプションを変えるとすぐに表示し直す。
-// 入力欄の今の内容ではなく、比較したときの内容を使う。フォーカスは動かさない。
+// フォームは送信しない（ボタンがないので暗黙の送信も起きないが、念のため）。
+form.addEventListener('submit', (event) => event.preventDefault());
+
+// オプションを変えたら、比較した内容から表示し直す（入力欄の編集途中の内容は使わない。フォーカスは動かさない）。
 ignoreSpace.addEventListener('change', () => {
     if (snapshot) compareShown();
 });
-for (const control of [viewSelect, collapse]) {
-    control.addEventListener('change', () => {
-        if (!result) return;
-        try {
-            render();
-        } catch (error) {
-            console.error(error);
-            clearOutput();
-            showStatus(MESSAGES.failed, 'error');
-        }
-    });
+
+function rerender() {
+    if (!result) return;
+    try {
+        render();
+    } catch (error) {
+        console.error(error);
+        showFailure();
+    }
 }
+collapse.addEventListener('change', rerender);
+NARROW.addEventListener('change', rerender);
+
+autoHeight(beforeInput, afterInput);
+// 戻る操作などで値が残っていれば、その値で比較する。
+if (beforeInput.value || afterInput.value) live.now();
