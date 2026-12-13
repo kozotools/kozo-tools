@@ -17,27 +17,38 @@ const fields = (page) => ({
   value: page.locator('#timestamp-value'),
   unit: page.locator('#timestamp-unit'),
   date: page.locator('#timestamp-date'),
-  zone: page.locator('#timestamp-zone'),
 });
 
-test('shows the tool with the current time and navigation', async ({ page }) => {
-  await open(page);
-  await expect(page).toHaveTitle('TIMESTAMP KOZO - Kozo Tools');
-  await expect(page.getByLabel('タイムスタンプ')).toHaveValue('1796969821');
-  await expect(page.getByLabel('単位')).toHaveValue('s');
-  await expect(page.getByLabel('日時')).toHaveValue('2026-12-11 15:17:01');
-  await expect(page.getByLabel('タイムゾーン')).toHaveValue('local');
-  // 端末のタイムゾーンの名前を示す。
-  await expect(page.getByLabel('タイムゾーン').locator('option:checked')).toHaveText('Asia/Tokyo');
-  // 説明文は置かない。
-  await expect(page.locator('main p:not(.visually-hidden, .notice)')).toHaveCount(0);
+/** タイムゾーンの切り替え（「この端末（…）」または「UTC」）。 */
+const zoneButton = (page, name) => page.getByRole('group', { name: 'タイムゾーン' }).getByRole('button', { name, exact: name === 'UTC' });
 
-  const nav = page.getByRole('navigation', { name: 'ツール' });
-  await expect(nav.getByRole('link', { name: 'TIMESTAMP KOZO' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: 'RATIO KOZO' }).click();
-  await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
-  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'TIMESTAMP KOZO' }).click();
-  await expect(page).toHaveTitle('TIMESTAMP KOZO - Kozo Tools');
+test('shows the tool with the current time', async ({ page }) => {
+  await open(page);
+  await expect(page).toHaveTitle('Timestamp - Kozo Tools');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Timestamp');
+  await expect(page.getByLabel('タイムスタンプ')).toHaveValue('1796969821');
+  // 単位は桁数から見分けて、欄の中に示す。
+  await expect(page.getByLabel('タイムスタンプ')).toHaveAccessibleDescription('秒');
+  await expect(page.getByLabel('日時')).toHaveValue('2026-12-11 15:17:01');
+  // 端末のタイムゾーンの名前を示す。
+  await expect(zoneButton(page, 'この端末（Asia/Tokyo）')).toHaveAttribute('aria-pressed', 'true');
+  await expect(zoneButton(page, 'UTC')).toHaveAttribute('aria-pressed', 'false');
+  // 説明文は置かない。
+  await expect(page.locator('main p:not(.visually-hidden, .notice, .k-error)')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Kozo Tools' }).click();
+  await expect(page).toHaveTitle('Kozo Tools');
+});
+
+test('the two fields sit side by side, and stack on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const { value, date } = fields(page);
+  let [a, b] = [await value.boundingBox(), await date.boundingBox()];
+  expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+  expect(b.x).toBeGreaterThan(a.x + a.width);
+  await page.setViewportSize({ width: 375, height: 800 });
+  [a, b] = [await value.boundingBox(), await date.boundingBox()];
+  expect(b.y).toBeGreaterThan(a.y + a.height);
 });
 
 test('a timestamp becomes a date while typing', async ({ page }) => {
@@ -51,9 +62,24 @@ test('a timestamp becomes a date while typing', async ({ page }) => {
   await expect(date).toHaveValue('1970-01-01 08:59:58.5');
   await value.fill('　１７００００００００　');
   await expect(date).toHaveValue('2023-11-15 07:13:20');
-  await unit.selectOption('ms');
+  await expect(unit).toHaveText('秒');
+  // 整数部が 12〜14 桁ならミリ秒として読む。
   await value.fill('1700000000123');
   await expect(date).toHaveValue('2023-11-15 07:13:20.123');
+  await expect(unit).toHaveText('ミリ秒');
+  await value.fill('99999999999');
+  await expect(date).toHaveValue('5138-11-16 18:46:39');
+  await expect(unit).toHaveText('秒');
+});
+
+test('the unit cannot be told apart past 14 integer digits', async ({ page }) => {
+  await open(page);
+  const { value, unit, date } = fields(page);
+  await value.fill('100000000000000');
+  await value.blur();
+  await expect(page.locator('#timestamp-value-error')).toHaveText('⚠ 桁が多すぎて、秒かミリ秒かを見分けられません（整数部は 14 桁まで）。');
+  await expect(date).toHaveValue('');
+  await expect(unit).toHaveText('');
 });
 
 test('a date becomes a timestamp while typing', async ({ page }) => {
@@ -74,48 +100,35 @@ test('a date becomes a timestamp while typing', async ({ page }) => {
   await expect(value).toHaveValue('1699974000');
   await date.fill('2023-11-15 07:13:20.5');
   await expect(value).toHaveValue('1700000000.5');
-  await unit.selectOption('ms');
+  await expect(unit).toHaveText('秒');
+  // 日時からは、最後にタイムスタンプの欄で見分けた単位で書く。
+  await value.fill('1700000000000');
+  await date.fill('2023-11-15 07:13:20.5');
   await expect(value).toHaveValue('1700000000500');
+  await expect(unit).toHaveText('ミリ秒');
 });
 
-test('the unit reformats the current time, or rereads a typed timestamp', async ({ page }) => {
+test('the time zone reformats the current time', async ({ page }) => {
   await open(page);
-  const { value, unit, date } = fields(page);
-  // 「現在時刻」のままなら、同じ時刻を新しい単位で書く。
-  await unit.focus();
-  await unit.selectOption('ms');
-  await expect(value).toHaveValue('1796969821250');
-  await expect(date).toHaveValue('2026-12-11 15:17:01.25');
-  await expect(unit).toBeFocused();
-  await unit.selectOption('s');
+  const { value, date } = fields(page);
+  await zoneButton(page, 'UTC').click();
   await expect(value).toHaveValue('1796969821');
-  await expect(date).toHaveValue('2026-12-11 15:17:01');
-
-  // 入力したタイムスタンプは、その数を新しい単位で読み直す。
-  await value.fill('1700000000000');
-  await value.blur();
-  await expect(page.locator('#timestamp-value-error')).toHaveText('⚠ 0001〜9999 年の範囲を超えています。');
-  await expect(date).toHaveValue('');
-  await unit.selectOption('ms');
-  await expect(value).toHaveValue('1700000000000');
-  await expect(date).toHaveValue('2023-11-15 07:13:20');
-  await expect(page.locator('#timestamp-value-error')).toBeHidden();
-  await expect(value).toHaveAttribute('aria-invalid', 'false');
+  await expect(date).toHaveValue('2026-12-11 06:17:01');
+  await expect(zoneButton(page, 'UTC')).toBeFocused();
 });
 
 test('the time zone rewrites the other field from the one that was typed', async ({ page }) => {
   await open(page);
-  const { value, date, zone } = fields(page);
+  const { value, date } = fields(page);
   await value.fill('1700000000');
-  await zone.focus();
-  await zone.selectOption('utc');
+  await zoneButton(page, 'UTC').click();
   await expect(value).toHaveValue('1700000000');
   await expect(date).toHaveValue('2023-11-14 22:13:20');
-  await expect(zone).toBeFocused();
+  await expect(zoneButton(page, 'UTC')).toBeFocused();
 
   await date.fill('2023-11-14 22:13:20');
   await expect(value).toHaveValue('1700000000');
-  await zone.selectOption('local');
+  await zoneButton(page, 'この端末').click();
   await expect(date).toHaveValue('2023-11-14 22:13:20');
   await expect(value).toHaveValue('1699967600');
   // 日時に UTC との差を書いたときは、タイムゾーンの選択より優先する。
@@ -136,18 +149,17 @@ test('errors are shown after the value is committed, and cleared when fixed', as
   await expect(valueError).toBeVisible();
   await expect(valueError).toHaveText('⚠ タイムスタンプは 1700000000 や -1.5 のように数字で入力してください。');
   await expect(value).toHaveAttribute('aria-invalid', 'true');
-  await expect(value).toHaveAttribute('aria-describedby', 'timestamp-value-error');
+  await expect(value).toHaveAttribute('aria-describedby', 'timestamp-unit timestamp-value-error');
   await expect(page.locator('#timestamp-status')).toHaveText(
     'タイムスタンプ: タイムスタンプは 1700000000 や -1.5 のように数字で入力してください。',
   );
   await value.fill('1');
   await expect(valueError).toBeHidden();
   await expect(value).toHaveAttribute('aria-invalid', 'false');
-  await expect(value).not.toHaveAttribute('aria-describedby');
+  await expect(value).toHaveAttribute('aria-describedby', 'timestamp-unit');
   await expect(date).toHaveValue('1970-01-01 09:00:01');
 
   for (const [text, message] of [
-    ['', '日時を入力してください。'],
     ['2026-02-30', '存在しない日時です。'],
     ['2026-12-11 25:00', '存在しない日時です。'],
     ['昨日', '日時は 2026-12-11 15:30:00 のように入力してください。'],
@@ -168,40 +180,57 @@ test('errors are shown after the value is committed, and cleared when fixed', as
   await expect(date).toHaveAttribute('aria-invalid', 'false');
 });
 
-test('timestamp errors for precision and range follow the unit', async ({ page }) => {
+test('timestamp precision errors follow the detected unit', async ({ page }) => {
   await open(page);
-  const { value, unit } = fields(page);
+  const { value } = fields(page);
   const error = page.locator('#timestamp-value-error');
   await value.fill('1.0000000001');
   await value.blur();
   await expect(error).toHaveText('⚠ 小数点以下は 9 桁（ナノ秒）までにしてください。');
-  await unit.selectOption('ms');
+  await value.fill('1700000000000.0000001');
+  await value.blur();
   await expect(error).toHaveText('⚠ 小数点以下は 6 桁（ナノ秒）までにしてください。');
+});
+
+test('an empty field empties the other one and shows no error', async ({ page }) => {
+  await open(page);
+  const { value, unit, date } = fields(page);
   await value.fill('');
   await value.blur();
-  await expect(error).toHaveText('⚠ タイムスタンプを入力してください。');
+  await expect(date).toHaveValue('');
+  await expect(page.locator('#timestamp-value-error')).toBeHidden();
+  await expect(value).toHaveAttribute('aria-invalid', 'false');
+  await expect(unit).toHaveText('');
+  await date.fill('2000-01-01');
+  await date.fill('  ');
+  await date.blur();
+  await expect(value).toHaveValue('');
+  await expect(page.locator('#timestamp-date-error')).toBeHidden();
 });
 
 test('the current time button sets both fields again', async ({ page }) => {
   await open(page);
   const { value, unit, date } = fields(page);
+  await value.fill('1700000000000');
   await date.fill('2000-01-01');
-  await unit.selectOption('ms');
   await page.clock.setFixedTime(new Date('2027-01-01T00:00:00.500Z'));
   await page.getByRole('button', { name: '現在時刻' }).click();
+  // 現在時刻は、いまの単位（最後に見分けた単位）で書く。
   await expect(value).toHaveValue('1798761600500');
   await expect(date).toHaveValue('2027-01-01 09:00:00.5');
+  await expect(unit).toHaveText('ミリ秒');
   await expect.poll(() => page.locator('#timestamp-status').evaluate((el) => el.textContent)).toBe(
-    'タイムスタンプ 1798761600500、日時 2027-01-01 09:00:00.5',
+    'タイムスタンプ 1798761600500 ミリ秒、日時 2027-01-01 09:00:00.5',
   );
-  // その後の単位の切り替えは、同じ時刻を書き直す。
-  await unit.selectOption('s');
-  await expect(value).toHaveValue('1798761600');
+  // その後のタイムゾーンの切り替えは、同じ時刻を書き直す。
+  await zoneButton(page, 'UTC').click();
+  await expect(value).toHaveValue('1798761600500');
+  await expect(date).toHaveValue('2027-01-01 00:00:00.5');
 });
 
 test('announces the result only when a value is committed', async ({ page }) => {
   await open(page);
-  const { value, date, zone } = fields(page);
+  const { value, date } = fields(page);
   const status = page.locator('#timestamp-status');
   const statusText = () => status.evaluate((el) => el.textContent);
   await expect(status).toHaveRole('status');
@@ -212,11 +241,11 @@ test('announces the result only when a value is committed', async ({ page }) => 
   expect(await statusText()).toBe('');
   await value.press('Enter');
   await expect.poll(statusText).toBe('日時 2023-11-15 07:13:20');
-  await zone.selectOption('utc');
+  await zoneButton(page, 'UTC').click();
   await expect.poll(statusText).toBe('日時 2023-11-14 22:13:20');
   await date.fill('2023-11-14 22:13:21');
   await date.press('Enter');
-  await expect.poll(statusText).toBe('タイムスタンプ 1700000001');
+  await expect.poll(statusText).toBe('タイムスタンプ 1700000001 秒');
   // 入力を続けると、待っている読み上げは取り消す。
   await date.fill('2023-11-14 22:13:22');
   await date.press('Enter');
@@ -232,7 +261,7 @@ test.describe('in a time zone with daylight saving time', () => {
   test('local dates follow the offset of their own date', async ({ page }) => {
     await open(page);
     const { value, date } = fields(page);
-    await expect(page.getByLabel('タイムゾーン').locator('option:checked')).toHaveText('America/New_York');
+    await expect(zoneButton(page, 'この端末（America/New_York）')).toHaveAttribute('aria-pressed', 'true');
     await expect(date).toHaveValue('2026-12-11 01:17:01');
     await value.fill('1690000000');
     await expect(date).toHaveValue('2023-07-22 00:26:40');

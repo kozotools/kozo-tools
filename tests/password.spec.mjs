@@ -5,29 +5,33 @@ import { AMBIGUOUS, CHARSETS, MAX_LENGTH, MIN_LENGTH, STRENGTHS } from '../js/pa
 const PAGE = './password.html';
 
 const result = (page) => page.locator('#pw-result');
-const generateButton = (page) => page.getByRole('button', { name: '生成', exact: true });
+const generateButton = (page) => page.getByRole('button', { name: '作り直す', exact: true });
 
-test('shows the tool with navigation and a password on load', async ({ page }) => {
+/** 詳細設定を開く。 */
+async function openDetails(page) {
+  await page.getByText('詳細設定').click();
+}
+
+test('shows the tool and a password on load', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('PASSWORD KOZO - Kozo Tools');
-  const nav = page.getByRole('navigation', { name: 'ツール' });
-  await expect(nav.getByRole('link', { name: 'PASSWORD KOZO' })).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveTitle('Password - Kozo Tools');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Password');
   await expect(result(page)).toHaveValue(/^[\x21-\x7e]{20}$/);
-  await expect(page.locator('#pw-strength-text')).toHaveText(/^とても強い（約 130 ビット）$/);
+  // 強さは言葉だけで示す（ビット数は出さない）。
+  await expect(page.locator('#pw-strength-text')).toHaveText('とても強い');
+  await expect(page.locator('#pw-meter')).toHaveJSProperty('value', 128); // 130 ビット（max で頭打ち）
   // 開いたときは読み上げない。
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
   await expect(page.locator('#pw-status')).toHaveText('');
-  await nav.getByRole('link', { name: 'JSON KOZO' }).click();
-  await expect(page).toHaveTitle('JSON KOZO - Kozo Tools');
-  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'PASSWORD KOZO' }).click();
-  await expect(page).toHaveTitle('PASSWORD KOZO - Kozo Tools');
+  // 詳細設定はふだん畳んでおく。
+  await expect(page.locator('#pw-symbol-list')).toBeHidden();
+  await page.getByRole('link', { name: 'Kozo Tools' }).click();
+  await expect(page).toHaveTitle('Kozo Tools');
 });
 
-test('every page links to the password tool', async ({ page }) => {
-  for (const path of ['./', './json.html']) {
-    await page.goto(path);
-    await expect(page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'PASSWORD KOZO' })).toHaveAttribute('href', 'password.html');
-  }
+test('the top page links to the password tool', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('link', { name: 'Password' })).toHaveAttribute('href', 'password.html');
 });
 
 test('the form limits match the generator', async ({ page }) => {
@@ -46,7 +50,7 @@ test('generate makes a new password and announces it', async ({ page }) => {
   const first = await result(page).inputValue();
   await generateButton(page).click();
   await expect(result(page)).not.toHaveValue(first);
-  const message = '20 文字のパスワードを生成しました。強さ: とても強い（約 130 ビット）';
+  const message = '20 文字のパスワードを作りました。強さ: とても強い';
   await expect(page.locator('#pw-status')).toHaveText(message);
   expect(page.url()).toMatch(/password\.html$/);
   // 同じ文面が続くと読み上げないスクリーンリーダーがあるため、2 回目は末尾を変える。
@@ -65,7 +69,7 @@ test('changing options regenerates with the new settings', async ({ page }) => {
   await page.getByLabel('記号', { exact: true }).uncheck();
   await expect(page.locator('#pw-symbol-list')).toBeDisabled();
   await expect(result(page)).toHaveValue(/^[a-z0-9]{8}$/);
-  await expect(page.locator('#pw-strength-text')).toHaveText(/^弱い（約 \d+ ビット）$/);
+  await expect(page.locator('#pw-strength-text')).toHaveText('弱い');
   await page.getByLabel('英小文字').uncheck();
   await page.locator('#pw-length').fill('64');
   await page.locator('#pw-length').blur();
@@ -75,6 +79,7 @@ test('changing options regenerates with the new settings', async ({ page }) => {
 test('each selected kind appears and ambiguous characters can be excluded', async ({ page }) => {
   await openApp(page, PAGE);
   await page.locator('#pw-length').fill('4');
+  await openDetails(page);
   await page.getByLabel(/紛らわしい文字/).check();
   for (let i = 0; i < 20; i += 1) {
     await generateButton(page).click();
@@ -92,6 +97,7 @@ test('the symbol list limits the symbols used', async ({ page }) => {
   await page.getByLabel('英大文字').uncheck();
   await page.getByLabel('英小文字').uncheck();
   await page.getByLabel('数字').uncheck();
+  await openDetails(page);
   await page.locator('#pw-symbol-list').fill('-_');
   await page.locator('#pw-symbol-list').press('Enter');
   await expect(result(page)).toHaveValue(/^[-_]{20}$/);
@@ -99,6 +105,7 @@ test('the symbol list limits the symbols used', async ({ page }) => {
 
 test('invalid symbols are reported on the field', async ({ page }) => {
   await openApp(page, PAGE);
+  await openDetails(page);
   const field = page.locator('#pw-symbol-list');
   await field.fill('!a あ');
   await field.blur();
@@ -106,15 +113,17 @@ test('invalid symbols are reported on the field', async ({ page }) => {
   await expect(page.locator('#pw-symbol-list-error')).toBeVisible();
   await expect(page.locator('#pw-symbol-list-error')).toContainText('ASCII の記号以外は使えません: a U+0020 あ');
   await expect(field).toHaveAttribute('aria-describedby', 'pw-symbol-list-error');
-  await expect(page.locator('.pw-result')).toBeHidden();
+  await expect(result(page)).toHaveValue('');
+  await expect(page.locator('.k-strength')).toBeHidden();
   await field.fill('!');
   await expect(field).toHaveAttribute('aria-invalid', 'false');
   await generateButton(page).click();
-  await expect(result(page)).toBeVisible();
+  await expect(result(page)).not.toHaveValue('');
 });
 
 test('invisible or look-alike characters in the symbol list are shown as code points', async ({ page }) => {
   await openApp(page, PAGE);
+  await openDetails(page);
   const field = page.locator('#pw-symbol-list');
   await field.fill('!-\u200B\u3000 \u3000\u0301');
   await field.blur();
@@ -123,17 +132,18 @@ test('invisible or look-alike characters in the symbol list are shown as code po
 
 test('an emptied symbol list is required and restored when symbols are turned back on', async ({ page }) => {
   await openApp(page, PAGE);
+  await openDetails(page);
   const field = page.locator('#pw-symbol-list');
   await field.fill('');
   await generateButton(page).click();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#pw-symbol-list-error')).toContainText('使う記号を入力してください。');
-  await expect(page.locator('.pw-result')).toBeHidden();
+  await expect(result(page)).toHaveValue('');
   await page.getByLabel('記号', { exact: true }).uncheck();
-  await expect(result(page)).toBeVisible();
+  await expect(result(page)).not.toHaveValue('');
   await page.getByLabel('記号', { exact: true }).check();
   await expect(field).toHaveValue(CHARSETS.symbols);
-  await expect(result(page)).toBeVisible();
+  await expect(result(page)).not.toHaveValue('');
 });
 
 test('an out-of-range length shows an error and clears the password', async ({ page }) => {
@@ -144,7 +154,6 @@ test('an out-of-range length shows an error and clears the password', async ({ p
     await generateButton(page).click();
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#pw-length-error')).toBeVisible();
-    await expect(page.locator('.pw-result')).toBeHidden();
     await expect(result(page)).toHaveValue('');
   }
   await field.fill('12');
@@ -164,7 +173,7 @@ test('at least one kind of character is required', async ({ page }) => {
   await expect(page.locator('#pw-sets-error')).toBeVisible();
   await expect(page.getByRole('group', { name: '使う文字' })).toHaveAccessibleDescription(/使う文字を 1 種類以上選んでください。/);
   await expect(page.getByLabel('英大文字')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.locator('.pw-result')).toBeHidden();
+  await expect(result(page)).toHaveValue('');
   // フォーカスはチェックボックスに残るため、エラーを読み上げで伝える。
   await expect(page.locator('#pw-status')).toHaveText('使う文字を 1 種類以上選んでください。');
   await generateButton(page).click();
@@ -174,6 +183,19 @@ test('at least one kind of character is required', async ({ page }) => {
   await expect(page.getByLabel('英大文字')).toHaveAttribute('aria-invalid', 'false');
   await expect(group).toHaveAccessibleDescription('');
   await expect(result(page)).toHaveValue(/^[0-9]{20}$/);
+});
+
+test('chips show their state with a check mark and the whole chip toggles', async ({ page }) => {
+  await openApp(page, PAGE);
+  const chip = page.locator('.k-chip', { has: page.getByLabel('数字') });
+  const mark = () => chip.evaluate((el) => getComputedStyle(el, '::before').color);
+  await expect(chip).toHaveText('0–9');
+  const on = await mark();
+  await chip.click();
+  await expect(page.getByLabel('数字')).not.toBeChecked();
+  expect(await mark()).toBe('rgba(0, 0, 0, 0)');
+  expect(on).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(result(page)).toHaveValue(/^[^0-9]{20}$/);
 });
 
 test('every control has autocomplete off', async ({ page }) => {
@@ -295,6 +317,5 @@ test('the password fits without field-sizing support', async ({ browser }) => {
   await expect(result(page)).toHaveValue(/^.{128}$/);
   const size = await result(page).evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
   expect(size.client).toBeGreaterThanOrEqual(size.scroll);
-  expect(await result(page).evaluate((el) => getComputedStyle(el).resize)).toBe('vertical');
   await context.close();
 });

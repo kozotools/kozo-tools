@@ -17,26 +17,26 @@ async function setColor(page, field, value) {
   await input.press('Enter');
 }
 
-test('shows the tool with navigation', async ({ page }) => {
+test('shows the tool with a link to the top page', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('CONTRAST KOZO - Kozo Tools');
+  await expect(page).toHaveTitle('Contrast - Kozo Tools');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contrast');
   await expect(page.getByLabel('文字色', { exact: true })).toHaveValue('#767676');
   await expect(page.getByLabel('背景色', { exact: true })).toHaveValue('#ffffff');
-  const nav = page.getByRole('navigation', { name: 'ツール' });
-  await expect(nav.getByRole('link', { name: 'CONTRAST KOZO' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: 'JSON KOZO' }).click();
-  await expect(page).toHaveTitle('JSON KOZO - Kozo Tools');
-  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'CONTRAST KOZO' }).click();
-  await expect(page).toHaveTitle('CONTRAST KOZO - Kozo Tools');
-  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'QR KOZO' }).click();
-  await page.getByRole('navigation', { name: 'ツール' }).getByRole('link', { name: 'CONTRAST KOZO' }).click();
-  await expect(page).toHaveTitle('CONTRAST KOZO - Kozo Tools');
+  await page.getByRole('link', { name: 'Kozo Tools' }).click();
+  await expect(page).toHaveTitle('Kozo Tools');
 });
 
 test('shows the ratio and judgments for the default colors', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page.locator('#contrast-ratio')).toHaveText('4.54:1');
-  await expect(page.locator('#contrast-summary')).toHaveText('通常の文字は AA に適合します。AAA に適合するのは大きな文字だけです。');
+  // 比の下には通常の文字の AA と AAA を、記号（読み上げない）と読み上げる文字で示す。
+  await expect(page.locator('#contrast-summary li')).toHaveText(['通常の文字 AA: 適合', '通常の文字 AAA: 不適合']);
+  await expect(page.locator('#contrast-summary li').first()).toHaveAttribute('data-pass', 'true');
+  // 判定の内訳はふだん畳んでおく。
+  await expect(page.locator('.contrast-table')).toBeHidden();
+  await page.getByText('判定の内訳（WCAG 2.x）').click();
+  await expect(page.locator('.contrast-table')).toBeVisible();
   expect(await verdicts(page)).toEqual({
     'text-aa': '適合',
     'text-aaa': '不適合',
@@ -48,7 +48,7 @@ test('shows the ratio and judgments for the default colors', async ({ page }) =>
   await expect(page.locator('#contrast-preview')).toHaveCSS('color', 'rgb(118, 118, 118)');
   await expect(page.locator('#contrast-preview')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   // 適否は色だけでなく文字でも示し、記号は読み上げない。
-  await expect(page.getByRole('cell', { name: '不適合 7:1 以上' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '不適合（7:1 以上）' })).toBeVisible();
 });
 
 test('updates while typing and accepts any CSS color syntax', async ({ page }) => {
@@ -74,7 +74,7 @@ test('updates while typing and accepts any CSS color syntax', async ({ page }) =
     'large-aaa': '不適合',
     'ui-aa': '不適合',
   });
-  await expect(page.locator('#contrast-summary')).toHaveText('どの基準にも適合しません。');
+  await expect(page.locator('#contrast-summary li')).toHaveText(['通常の文字 AA: 不適合', '通常の文字 AAA: 不適合']);
 });
 
 test('a translucent text color is composited over the background', async ({ page }) => {
@@ -83,7 +83,7 @@ test('a translucent text color is composited over the background', async ({ page
   // 出す注記がないときは、注記の欄ごと出さない。
   await expect(page.locator('#contrast-notes')).toBeHidden();
   await setColor(page, 'fg', 'rgb(0 0 0 / 50%)');
-  await expect(page.locator('#contrast-colors')).toHaveText('計算に使った色: 文字色 #7f7f7f、背景色 #ffffff');
+  await expect(page.locator('#note-translucent')).toHaveText('文字色が半透明なので、背景色に重ねた色（#7f7f7f）で計算しています。');
   await expect(page.locator('#note-translucent')).toBeVisible();
   await expect(page.locator('#contrast-notes')).toBeVisible();
   await expect(page.locator('#contrast-preview')).toHaveCSS('color', 'rgb(127, 127, 127)');
@@ -179,16 +179,38 @@ test('works in forced colors mode', async ({ page }) => {
   await expect(page.locator('#contrast-ratio')).toHaveText('21.00:1');
 });
 
-test('an empty or whitespace-only field shows the required message', async ({ page }) => {
+test('an empty or whitespace-only field shows no result and no error', async ({ page }) => {
   await openApp(page, PAGE);
   for (const value of ['', '   ']) {
     await setColor(page, 'bg', value);
     await page.locator('#fg-text').focus();
-    await expect(page.locator('#bg-error'), JSON.stringify(value)).toHaveText('⚠ 背景色を入力してください。');
-    await expect(page.locator('#bg-error')).toBeVisible();
-    await expect(page.locator('#bg-text')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#bg-error'), JSON.stringify(value)).toBeHidden();
+    await expect(page.locator('#bg-text')).toHaveAttribute('aria-invalid', 'false');
     await expect(page.locator('#contrast-ratio')).toHaveText('—');
+    await expect(page.locator('#contrast-preview')).toBeHidden();
   }
+  await setColor(page, 'bg', 'white');
+  await expect(page.locator('#contrast-ratio')).toHaveText('4.54:1');
+});
+
+test('the swap button sits between the fields, and to their right on a phone', async ({ page }) => {
+  await openApp(page, PAGE);
+  const box = (selector) => page.locator(selector).boundingBox();
+  let [fg, swap, bg] = await Promise.all([box('#fg-text'), box('#color-swap'), box('#bg-picker')]);
+  expect(swap.x).toBeGreaterThan(fg.x + fg.width);
+  expect(bg.x).toBeGreaterThan(swap.x + swap.width);
+  expect(Math.abs(swap.y - fg.y)).toBeLessThan(1);
+  // 見本と比は横に並べる。
+  const preview = await box('#contrast-preview');
+  const ratio = await box('#contrast-ratio');
+  expect(ratio.x).toBeGreaterThan(preview.x + preview.width);
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  [fg, swap, bg] = await Promise.all([box('#fg-text'), box('#color-swap'), box('#bg-text')]);
+  expect(bg.y).toBeGreaterThan(fg.y + fg.height);
+  expect(swap.x).toBeGreaterThan(fg.x + fg.width);
+  expect(swap.y).toBeGreaterThan(fg.y);
+  expect(swap.y + swap.height).toBeLessThan(bg.y + bg.height);
 });
 
 test('the color picker and the text field stay in sync', async ({ page }) => {

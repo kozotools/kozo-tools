@@ -1,4 +1,4 @@
-// CONTRAST KOZO: 2 色のコントラスト比と WCAG 2.x の判定（ES モジュール）。
+// Contrast: 2 色のコントラスト比と WCAG 2.x の判定（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import {
     CRITERIA,
@@ -13,20 +13,26 @@ import {
     toRGB8,
 } from './contrast-ratio.js';
 import { bindFieldFeedback } from './field-feedback.js';
+import { createAnnouncer } from './announce.js';
 import './sw-register.js';
 
 const MESSAGES = {
-    empty: (label) => `${label}を入力してください。`,
     invalid: (label) => `${label}として読み取れません。#1a1a1a や rgb(26 26 26) のように入力してください。`,
     contextual: (label) =>
         `${label}には、環境によって変わらない色を入力してください。var()、currentcolor、light-dark()、システムカラーなどは使えません。`,
     translucent: () => '背景色には不透明な色を入力してください。',
-    colors: (fg, bg) => `計算に使った色: 文字色 ${fg}、背景色 ${bg}`,
+    translucentNote: (color) => `文字色が半透明なので、背景色に重ねた色（${color}）で計算しています。`,
     result: (ratio, summary) => `コントラスト比 ${ratio}。${summary}`,
     fieldError: (label, error) => `${label}: ${error}`,
     pass: '適合',
     fail: '不適合',
 };
+
+// 比の下に添える判定（通常の文字の AA と AAA）。
+const HEADLINE = [
+    { id: 'text-aa', label: '通常の文字 AA' },
+    { id: 'text-aaa', label: '通常の文字 AAA' },
+];
 
 // ---------- 色の解釈 ----------
 // 色の書式の解釈はブラウザに任せる。非表示の要素（probe）に色を指定し、sRGB に変換した算出値を読む。
@@ -104,11 +110,12 @@ function resolveIn(probe, value) {
 /**
  * CSS の色の文字列を sRGB の色にする。
  * @param {string} text
- * @returns {{ color: import('./contrast-ratio.js').SRGBColor } | { error: 'empty' | 'invalid' | 'contextual' }}
+ * @returns {{ color: import('./contrast-ratio.js').SRGBColor } | { error: 'invalid' | 'contextual' } | null}
+ *   空（空白だけ）なら null。
  */
 function resolveColor(text) {
     const value = text.trim();
-    if (!value) return { error: 'empty' };
+    if (!value) return null;
     if (!CSS.supports('color', value)) return { error: 'invalid' };
     if (CSS_WIDE_KEYWORD.test(value) || CONTEXT_DEPENDENT.test(unescapeCSS(value))) return { error: 'contextual' };
     const [a, b] = probes.map((probe) => resolveIn(probe, value));
@@ -143,7 +150,7 @@ function colorField(name, label, opaqueOnly) {
         label,
         text,
         picker: document.getElementById(`${name}-picker`),
-        errorText: document.querySelector(`#${name}-error .error-msg__text`),
+        errorText: document.querySelector(`#${name}-error .k-error__text`),
         sync: bindFieldFeedback(text),
         opaqueOnly,
         color: null,
@@ -160,21 +167,21 @@ const fields = [colorField('fg', '文字色', false), colorField('bg', '背景�
 function readField(field) {
     const resolved = resolveColor(field.text.value);
     let error = '';
-    if ('error' in resolved) {
+    if (resolved && 'error' in resolved) {
         error = MESSAGES[resolved.error](field.label);
-    } else if (field.opaqueOnly && !isOpaque(resolved.color)) {
+    } else if (resolved && field.opaqueOnly && !isOpaque(resolved.color)) {
         error = MESSAGES.translucent(field.label);
     }
-    field.color = error ? null : resolved.color;
+    field.color = error || !resolved ? null : resolved.color;
     field.error = error;
-    // 完全な空欄は required が無効にする。空白だけの値やそれ以外のエラーは、独自の検証メッセージで無効にする。
-    field.text.setCustomValidity(field.text.value === '' ? '' : error);
+    // 空欄はエラーにしない（結果を出さないだけ）。それ以外のエラーは独自の検証メッセージで無効にする。
+    field.text.setCustomValidity(error);
     if (error) {
         field.errorText.textContent = error;
     } else {
         field.text.removeAttribute('data-show-error');
     }
-    if ('color' in resolved) field.picker.value = toHex(toRGB8(resolved.color));
+    if (resolved && 'color' in resolved) field.picker.value = toHex(toRGB8(resolved.color));
     field.sync();
 }
 
@@ -183,8 +190,7 @@ function readField(field) {
 const output = document.querySelector('.contrast-output');
 const preview = document.getElementById('contrast-preview');
 const ratioText = document.getElementById('contrast-ratio');
-const summaryText = document.getElementById('contrast-summary');
-const colorsText = document.getElementById('contrast-colors');
+const summaryList = document.getElementById('contrast-summary');
 const noteTranslucent = document.getElementById('note-translucent');
 const noteGamut = document.getElementById('note-gamut');
 const verdicts = new Map(
@@ -200,8 +206,7 @@ function render() {
     if (!fg || !bg) {
         output.dataset.state = 'invalid';
         ratioText.textContent = '—';
-        summaryText.textContent = '';
-        colorsText.textContent = '';
+        summaryList.replaceChildren();
         noteTranslucent.hidden = true;
         noteGamut.hidden = true;
         for (const verdict of verdicts.values()) {
@@ -222,8 +227,19 @@ function render() {
     preview.style.setProperty('--preview-fg', toHex(front));
     preview.style.setProperty('--preview-bg', toHex(back));
     ratioText.textContent = formatted;
-    summaryText.textContent = summary;
-    colorsText.textContent = MESSAGES.colors(toHex(front), toHex(back));
+    summaryList.replaceChildren(
+        ...HEADLINE.map(({ id, label }) => {
+            // 適否は記号（読み上げない）と、読み上げる文字で示す（色だけに頼らない）。
+            const item = document.createElement('li');
+            item.dataset.pass = String(passes[id]);
+            const hidden = document.createElement('span');
+            hidden.className = 'visually-hidden';
+            hidden.textContent = `: ${passes[id] ? MESSAGES.pass : MESSAGES.fail}`;
+            item.append(label, hidden);
+            return item;
+        }),
+    );
+    noteTranslucent.textContent = MESSAGES.translucentNote(toHex(front));
     noteTranslucent.hidden = isOpaque(fg);
     noteGamut.hidden = !isOutOfGamut(fg) && !isOutOfGamut(bg);
     for (const { id } of CRITERIA) {
@@ -238,14 +254,7 @@ function render() {
 // 入力中やカラーピッカーのドラッグ中は読み上げず、値が確定したとき（change）と入れ替えたときだけ伝える。
 // 次にフォーカスした欄の読み上げと重ならないよう、少し待ってから入れる。
 
-const status = document.getElementById('contrast-status');
-let announceTimer;
-let lastAnnouncement = '';
-
-/** 予約した読み上げを取り消す（その後に値が変わり、内容が古くなったとき）。 */
-function cancelAnnouncement() {
-    clearTimeout(announceTimer);
-}
+const announcer = createAnnouncer(document.getElementById('contrast-status'));
 
 /**
  * 結果を表示し、読み上げる。エラーがあれば、確定した欄（なければ最初の欄）のエラーを読み上げる。
@@ -254,16 +263,7 @@ function cancelAnnouncement() {
 function renderAndAnnounce(committed) {
     const result = render();
     const invalid = [committed, ...fields].find((field) => field?.error);
-    const message = invalid ? MESSAGES.fieldError(invalid.label, invalid.error) : result;
-    cancelAnnouncement();
-    status.textContent = '';
-    if (!message) return;
-    // 同じ文が続くと読み上げない支援技術があるため、ノーブレークスペースで変える。
-    const text = message === lastAnnouncement ? `${message}\u00A0` : message;
-    lastAnnouncement = text;
-    announceTimer = setTimeout(() => {
-        status.textContent = text;
-    }, 500);
+    announcer.later(invalid ? MESSAGES.fieldError(invalid.label, invalid.error) : result);
 }
 
 // ---------- イベント ----------
@@ -276,7 +276,7 @@ for (const field of fields) {
         field.text.removeAttribute('data-show-error');
         readField(field);
         render();
-        cancelAnnouncement();
+        announcer.cancel();
     });
     field.text.addEventListener('change', () => {
         readField(field);
@@ -286,7 +286,7 @@ for (const field of fields) {
         field.text.value = field.picker.value;
         readField(field);
         render();
-        cancelAnnouncement();
+        announcer.cancel();
     });
     field.picker.addEventListener('change', () => {
         field.text.value = field.picker.value;

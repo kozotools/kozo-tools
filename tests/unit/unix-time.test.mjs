@@ -4,6 +4,7 @@ import {
   LOCAL,
   UTC,
   dateTimeToTimestamp,
+  detectUnit,
   formatTimestamp,
   nowTimestamp,
   parseDateTime,
@@ -171,4 +172,23 @@ test('local times that repeat or are skipped resolve like Date (and Temporal "co
     const expected = new Date(y, mo - 1, d, h, mi, s ?? 0, text.endsWith('.5') ? 500 : 0).getTime();
     expect(toTimestamp(text, 'ms', LOCAL), text).toEqual({ text: String(expected) });
   }
+});
+
+test('the unit is told apart by the number of integer digits', () => {
+  // 11 桁までは秒、12〜14 桁はミリ秒（先頭の 0、符号、小数、全角、前後の空白は桁に数えない）。
+  for (const text of ['0', '1700000000', '-1.5', '.5', '99999999999', '000000000001700000000', ' １７００００００００ ']) {
+    expect(detectUnit(text), text).toBe('s');
+  }
+  for (const text of ['100000000000', '1700000000000', '1700000000000.5', '-99999999999999', '+１７０００００００００００']) {
+    expect(detectUnit(text), text).toBe('ms');
+  }
+  expect(detectUnit('100000000000000')).toBe('unknown');
+  expect(detectUnit('1e3')).toBeNull();
+  expect(detectUnit('1,000')).toBeNull();
+  // 空は秒とみなす（何も変換しないので、どちらでもよい）。
+  expect(detectUnit('')).toBe('s');
+  // 見分けた単位で、その範囲の時刻を読める。
+  expect(toDate('1700000000', detectUnit('1700000000'))).toEqual({ text: '2023-11-14 22:13:20' });
+  expect(toDate('1700000000000', detectUnit('1700000000000'))).toEqual({ text: '2023-11-14 22:13:20' });
+  expect(toDate('99999999999', 's')).toEqual({ text: '5138-11-16 09:46:39' });
 });

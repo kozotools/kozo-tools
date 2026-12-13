@@ -4,72 +4,47 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="light">
     <meta name="referrer" content="no-referrer">
-    <title>DIFF KOZO - Kozo Tools</title>
+    <title>Diff - Kozo Tools</title>
     <link rel="stylesheet" href="css/site.css">
     <script type="module" src="js/diff.js"></script>
 </head>
-<body>
-    <header class="site-header">
-        <h1>Kozo Tools<span>(仮)</span></h1>
-        <nav class="site-nav" aria-label="ツール">
-            <ul>
-                <li><a href="./">QR KOZO</a></li>
-                <li><a href="json.html">JSON KOZO</a></li>
-                <li><a href="contrast.html">CONTRAST KOZO</a></li>
-                <li><a href="password.html">PASSWORD KOZO</a></li>
-                <li><a href="diff.html" aria-current="page">DIFF KOZO</a></li>
-                <li><a href="url.html">URL KOZO</a></li>
-                <li><a href="svg.html">SVG KOZO</a></li>
-                <li><a href="ratio.html">RATIO KOZO</a></li>
-                <li><a href="timestamp.html">TIMESTAMP KOZO</a></li>
-            </ul>
-        </nav>
+<body class="k-shell">
+    <header class="k-shell__header">
+        <a class="k-shell__home" href="./">Kozo Tools</a>
+        <h1 class="k-shell__title">Diff</h1>
     </header>
-    <main class="contents">
-        <section class="tool" aria-labelledby="diff-heading">
-            <h2 id="diff-heading">DIFF KOZO</h2>
-            <form id="diff-form" class="diff-form">
-                <div class="diff-fields">
-                    <div class="diff-field">
-                        <label for="diff-before">変更前</label>
-                        <textarea id="diff-before" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
-                    </div>
-                    <div class="diff-field">
-                        <label for="diff-after">変更後</label>
-                        <textarea id="diff-after" rows="8" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
-                    </div>
+    <main class="k-shell__main k-shell__main--wide">
+        <form id="diff-form" class="diff-form">
+            <div class="k-columns">
+                <div class="k-field">
+                    <label class="k-label" for="diff-before">変更前</label>
+                    <textarea id="diff-before" class="k-input k-input--code diff-input" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
                 </div>
-                <div class="diff-options">
-                    <label class="diff-option">
-                        表示
-                        <select id="diff-view" autocomplete="off">
-                            <option value="split" selected>左右に並べる</option>
-                            <option value="unified">1 列</option>
-                        </select>
-                    </label>
-                    <label class="diff-option">
-                        <input id="diff-ignore-space" type="checkbox" autocomplete="off">
-                        空白の違いを無視
-                    </label>
-                    <label class="diff-option">
-                        <input id="diff-collapse" type="checkbox" checked autocomplete="off">
-                        変更のない行を省略
-                    </label>
+                <div class="k-field">
+                    <label class="k-label" for="diff-after">変更後</label>
+                    <textarea id="diff-after" class="k-input k-input--code diff-input" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
                 </div>
-                <div class="diff-actions">
-                    <button type="submit">比較</button>
-                </div>
-            </form>
-            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
-            <div class="diff-output">
-                <p id="diff-status" class="diff-status" role="status"></p>
-                <div id="diff-result" class="diff-result" hidden></div>
             </div>
-        </section>
+            <section id="diff-output" class="diff-output" aria-labelledby="diff-heading" hidden>
+                <div class="k-result-head">
+                    <h2 id="diff-heading" class="k-result-head__title">結果 <span id="diff-count" class="k-result-head__count"></span></h2>
+                    <div id="diff-view" class="k-segmented diff-view" role="group" aria-label="表示">
+                        <button type="button" data-value="split" aria-pressed="true">左右</button>
+                        <button type="button" data-value="unified" aria-pressed="false">1 列</button>
+                    </div>
+                    <label class="k-check"><input id="diff-ignore-space" type="checkbox" autocomplete="off">空白を無視</label>
+                    <label class="k-check"><input id="diff-collapse" type="checkbox" checked autocomplete="off">同じ行を省略</label>
+                </div>
+                <p id="diff-status" class="k-status"></p>
+                <div id="diff-result" class="diff-result" hidden></div>
+            </section>
+            <p id="diff-announce" class="visually-hidden" role="status"></p>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
     </main>
-    <footer class="site-footer">
+    <footer class="k-shell__footer">
         <small>©2014 Kozo Tools / hiz.</small>
     </footer>
 </body>

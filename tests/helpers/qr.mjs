@@ -36,19 +36,15 @@ export async function decodeQR(page) {
 }
 
 /**
- * 入力欄にテキストを入れ、Enter かボタンで送信する。
+ * 入力欄にテキストを入れる（入力に合わせて描かれる）。how が 'enter' なら、続けて Enter で確定する。
  * @param {import('@playwright/test').Page} page
  * @param {string} text
- * @param {'enter' | 'click'} how
+ * @param {'type' | 'enter'} [how]
  */
-export async function generateVia(page, text, how) {
+export async function generateVia(page, text, how = 'type') {
   const input = page.locator('#qr-text');
   await input.fill(text);
-  if (how === 'enter') {
-    await input.press('Enter');
-  } else {
-    await page.getByRole('button', { name: '生成' }).click();
-  }
+  if (how === 'enter') await input.press('Enter');
 }
 
 /**

@@ -1,15 +1,14 @@
-// QR KOZO: フォームでの QR 生成（ES モジュール）。
+// QR: 入力に合わせた QR コードの生成（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { generate } from './vendor/lean-qr.js';
-import { bindFieldFeedback } from './field-feedback.js';
 import './sw-register.js';
 
 const MESSAGES = {
-    success: 'QR コードを生成しました。',
-    tooLong: 'エラー: テキストが長すぎるため、QR コードを生成できません。',
+    success: 'QR コードを作りました。',
+    tooLong: '⚠ テキストが長すぎるため、QR コードを作れません。',
 };
 
-// 読み取りアプリとの相性のため、ダークモードでも白地に黒で描く。
+// 読み取りアプリとの相性のため、いつも白地に黒で描く。
 const QR_COLORS = { on: '#000', off: '#fff' };
 const QUIET_ZONE = 4;
 // 表示サイズの下限（CSS px）。密な QR ほど大きく表示する。
@@ -51,34 +50,63 @@ const form = document.getElementById('qr-form');
 const input = document.getElementById('qr-text');
 const canvas = document.getElementById('qr-canvas');
 const status = document.getElementById('qr-status');
+const announcer = document.getElementById('qr-announce');
 
-function showStatus(message, state) {
+let announceTimer;
+
+function showError(message) {
     status.textContent = message;
-    if (state) {
-        status.dataset.state = state;
+    if (message) {
+        status.dataset.state = 'error';
     } else {
         delete status.dataset.state;
     }
+    input.setAttribute('aria-invalid', String(!!message));
 }
 
-function clearOutput() {
-    canvas.hidden = true;
-    showStatus('');
-}
-
-const syncAria = bindFieldFeedback(input, { onInvalid: clearOutput });
-
-form.addEventListener('submit', (event) => {
-    // 送信はせず、この端末の中で生成する。Enter はブラウザ標準の暗黙送信に任せる
-    // （IME の変換確定では送信されない。Modern Web Guidance: ime-safe-enter-submit）。
-    event.preventDefault();
-    syncAria();
+/**
+ * 入力に合わせて QR コードを描き直す。空（空白だけ）なら何も出さない（エラーにもしない）。
+ * @returns {boolean} QR コードを表示したら true
+ */
+function update() {
+    const text = input.value.trim();
+    if (!text) {
+        canvas.hidden = true;
+        showError('');
+        return false;
+    }
     try {
-        renderQR(canvas, input.value.trim());
+        renderQR(canvas, text);
         canvas.hidden = false;
-        showStatus(MESSAGES.success);
+        showError('');
+        return true;
     } catch {
         canvas.hidden = true;
-        showStatus(MESSAGES.tooLong, 'error');
+        showError(MESSAGES.tooLong);
+        return false;
     }
+}
+
+input.addEventListener('input', () => {
+    clearTimeout(announceTimer);
+    announcer.textContent = '';
+    update();
 });
+
+// 結果の読み上げは確定したとき（change）だけ、少し待ってから（入力のたびには読み上げない）。
+input.addEventListener('change', () => {
+    clearTimeout(announceTimer);
+    if (!update()) return;
+    announceTimer = setTimeout(() => {
+        announcer.textContent = MESSAGES.success;
+    }, 500);
+});
+
+// フォームは送信しない（Enter の暗黙送信も、この端末の中で描き直すだけにする）。
+form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    update();
+});
+
+// 戻る操作などで値が残っていれば、その値で描く。
+update();

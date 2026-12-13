@@ -39,7 +39,12 @@ test('works offline after the first visit', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);
   await page.reload();
-  await generateVia(page, 'オフライン', 'enter');
+  await expect(page).toHaveTitle('Kozo Tools');
+  for (const path of ['./qr.html', './qr.html?x=1', './qr']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('QR - Kozo Tools');
+  }
+  await generateVia(page, 'オフライン');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('オフライン');
 });
@@ -48,7 +53,8 @@ test('offline navigation with query string serves the app', async ({ page, conte
   await openControlled(page);
   await context.setOffline(true);
   await page.goto('./?utm_source=x');
-  await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
+  await expect(page).toHaveTitle('Kozo Tools');
+  await expect(page.getByRole('link', { name: 'QR' })).toBeVisible();
 });
 
 test('the JSON tool works offline after visiting any page', async ({ page, context }) => {
@@ -57,10 +63,9 @@ test('the JSON tool works offline after visiting any page', async ({ page, conte
   await context.setOffline(true);
   for (const path of ['./json.html', './json.html?x=1', './json']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('JSON KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('JSON - Kozo Tools');
   }
   await page.locator('#json-input').fill('{"b":1,"a":2}');
-  await page.getByRole('button', { name: '整形', exact: true }).click();
   await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
 });
 
@@ -69,7 +74,7 @@ test('the contrast tool works offline after visiting any page', async ({ page, c
   await context.setOffline(true);
   for (const path of ['./contrast.html', './contrast.html?x=1', './contrast']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('CONTRAST KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('Contrast - Kozo Tools');
   }
   await page.locator('#fg-text').fill('#000');
   await expect(page.locator('#contrast-ratio')).toHaveText('21.00:1');
@@ -89,11 +94,11 @@ test('the password tool works offline after visiting any page', async ({ page, c
   await context.setOffline(true);
   for (const path of ['./password.html', './password.html?x=1', './password']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('PASSWORD KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('Password - Kozo Tools');
     await expect(page.locator('#pw-result')).toHaveValue(/^.{20}$/);
   }
-  await page.getByRole('button', { name: '生成', exact: true }).click();
-  await expect(page.locator('#pw-status')).toContainText('パスワードを生成しました');
+  await page.getByRole('button', { name: '作り直す', exact: true }).click();
+  await expect(page.locator('#pw-status')).toContainText('パスワードを作りました');
 });
 
 test('the password page registers the same service worker', async ({ page, baseURL }) => {
@@ -119,12 +124,11 @@ test('the diff tool works offline after visiting any page', async ({ page, conte
   await context.setOffline(true);
   for (const path of ['./diff.html', './diff.html?x=1', './diff']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('DIFF KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('Diff - Kozo Tools');
   }
   await page.locator('#diff-before').fill('a\nb');
   await page.locator('#diff-after').fill('a\nc');
-  await page.getByRole('button', { name: '比較', exact: true }).click();
-  await expect(page.locator('#diff-status')).toHaveText('追加 1 行、削除 1 行。');
+  await expect(page.locator('#diff-count')).toHaveText('削除 1 行・追加 1 行');
 });
 
 test('the diff page registers the same service worker', async ({ page, baseURL }) => {
@@ -141,11 +145,10 @@ test('the URL tool works offline after visiting any page', async ({ page, contex
   await context.setOffline(true);
   for (const path of ['./url.html', './url.html?x=1', './url']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('URL KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('URL - Kozo Tools');
   }
-  await page.locator('#url-input').fill('a b');
-  await page.getByRole('button', { name: '変換', exact: true }).click();
-  await expect(page.locator('#url-result')).toHaveValue('a%20b');
+  await page.locator('#url-text').fill('a b');
+  await expect(page.locator('#url-encoded')).toHaveValue('a%20b');
 });
 
 test('the URL page registers the same service worker', async ({ page, baseURL }) => {
@@ -162,10 +165,9 @@ test('the SVG tool works offline after visiting any page', async ({ page, contex
   await context.setOffline(true);
   for (const path of ['./svg.html', './svg.html?x=1', './svg']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('SVG KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('SVG - Kozo Tools');
   }
   await page.locator('#svg-input').fill('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
-  await page.getByRole('button', { name: '変換', exact: true }).click();
   await expect(page.locator('#svg-result')).toHaveValue('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22/%3E');
   await expect(page.locator('#svg-preview')).toBeVisible();
 });
@@ -184,7 +186,7 @@ test('the ratio tool works offline after visiting any page', async ({ page, cont
   await context.setOffline(true);
   for (const path of ['./ratio.html', './ratio.html?x=1', './ratio']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('RATIO KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('Ratio - Kozo Tools');
   }
   await page.locator('#ratio-length').fill('10');
   await expect(page.locator('[data-result="golden long"]')).toHaveText('16.18');
@@ -204,9 +206,9 @@ test('the timestamp tool works offline after visiting any page', async ({ page, 
   await context.setOffline(true);
   for (const path of ['./timestamp.html', './timestamp.html?x=1', './timestamp']) {
     await page.goto(path);
-    await expect(page).toHaveTitle('TIMESTAMP KOZO - Kozo Tools');
+    await expect(page).toHaveTitle('Timestamp - Kozo Tools');
   }
-  await page.locator('#timestamp-zone').selectOption('utc');
+  await page.getByRole('button', { name: 'UTC', exact: true }).click();
   await page.locator('#timestamp-value').fill('1700000000');
   await expect(page.locator('#timestamp-date')).toHaveValue('2023-11-14 22:13:20');
 });
@@ -220,11 +222,20 @@ test('the timestamp page registers the same service worker', async ({ page, base
   expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
-test('offline navigation to the extensionless index serves the QR tool', async ({ page, context }) => {
+test('offline navigation to the extensionless index serves the top page', async ({ page, context }) => {
   await openControlled(page);
   await context.setOffline(true);
   await page.goto('./index');
-  await expect(page.getByRole('button', { name: '生成' })).toBeVisible();
+  await expect(page).toHaveTitle('Kozo Tools');
+});
+
+test('the QR page registers the same service worker', async ({ page, baseURL }) => {
+  await openApp(page, './qr.html');
+  const registration = await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.ready;
+    return { scope: ready.scope, script: ready.active.scriptURL };
+  });
+  expect(registration).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
 test('pages it does not know get their files from the network', async ({ page, context }) => {
@@ -245,14 +256,14 @@ test('pages it does not know get their files from the network', async ({ page, c
   // この版のページは引き続きキャッシュから読み込む。
   await page.goto('./');
   await expect(page.locator('h1')).not.toHaveCSS('color', 'rgb(1, 2, 3)');
-  await expect(page.locator('.site-nav')).toHaveCSS('display', 'block');
+  await expect(page.locator('.k-shell')).toHaveCSS('display', 'flex');
 });
 
 test('does not hijack navigation to other paths in scope', async ({ page }) => {
   await openControlled(page);
   const response = await page.goto('./CLAUDE.md');
   expect(response.status()).toBe(200);
-  await expect(page.getByRole('button', { name: '生成' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Kozo Tools' })).toHaveCount(0);
 });
 
 test('keeps only the current cache', async ({ page }) => {
@@ -263,7 +274,8 @@ test('keeps only the current cache', async ({ page }) => {
 test('serves the precached version until a new service worker is installed', async ({ page, context }) => {
   // sw.js を変えずにファイルだけ変わっても、読み込むたびに版が混ざらないこと（キャッシュ優先）。
   await openControlled(page);
-  await context.route('**/js/main.js', (route) =>
+  await page.goto('./qr.html');
+  await context.route('**/js/qr.js', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: "document.documentElement.dataset.servedFromNetwork = 'yes';",
@@ -274,7 +286,7 @@ test('serves the precached version until a new service worker is installed', asy
     await page.waitForTimeout(500);
   }
   expect(await page.evaluate(() => document.documentElement.dataset.servedFromNetwork)).toBeUndefined();
-  await generateVia(page, 'cached', 'enter');
+  await generateVia(page, 'cached');
   await expect(page.locator('#qr-canvas')).toBeVisible();
 });
 
