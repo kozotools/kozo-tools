@@ -189,6 +189,10 @@
 
     .k-shell__main--pair {
         max-inline-size: calc(var(--measure-compact) * 2 + var(--space-6));
+    }
+
+    /* 2 つの欄を左右に並べる（狭い画面では縦に積む）。 */
+    .k-pair {
         display: flex;
         flex-wrap: wrap;
         align-content: flex-start;

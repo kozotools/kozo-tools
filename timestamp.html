@@ -4,70 +4,46 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="light">
     <meta name="referrer" content="no-referrer">
-    <title>TIMESTAMP KOZO - Kozo Tools</title>
+    <title>Timestamp - Kozo Tools</title>
     <link rel="stylesheet" href="css/site.css">
     <script type="module" src="js/timestamp.js"></script>
 </head>
-<body>
-    <header class="site-header">
-        <h1>Kozo Tools<span>(仮)</span></h1>
-        <nav class="site-nav" aria-label="ツール">
-            <ul>
-                <li><a href="./">QR KOZO</a></li>
-                <li><a href="json.html">JSON KOZO</a></li>
-                <li><a href="contrast.html">CONTRAST KOZO</a></li>
-                <li><a href="password.html">PASSWORD KOZO</a></li>
-                <li><a href="diff.html">DIFF KOZO</a></li>
-                <li><a href="url.html">URL KOZO</a></li>
-                <li><a href="svg.html">SVG KOZO</a></li>
-                <li><a href="ratio.html">RATIO KOZO</a></li>
-                <li><a href="timestamp.html" aria-current="page">TIMESTAMP KOZO</a></li>
-            </ul>
-        </nav>
+<body class="k-shell">
+    <header class="k-shell__header">
+        <a class="k-shell__home" href="./">Kozo Tools</a>
+        <h1 class="k-shell__title">Timestamp</h1>
     </header>
-    <main class="contents">
-        <section class="tool" aria-labelledby="timestamp-heading">
-            <h2 id="timestamp-heading">TIMESTAMP KOZO</h2>
-            <form id="timestamp-form" class="timestamp-form">
-                <div class="timestamp-row">
-                    <div class="timestamp-field timestamp-field--value">
-                        <label for="timestamp-value">タイムスタンプ</label>
-                        <input id="timestamp-value" type="text" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-value-error" aria-invalid="false">
-                        <div id="timestamp-value-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text"></span></div>
-                    </div>
-                    <div class="timestamp-field">
-                        <label for="timestamp-unit">単位</label>
-                        <select id="timestamp-unit" autocomplete="off">
-                            <option value="s" selected>秒</option>
-                            <option value="ms">ミリ秒</option>
-                        </select>
+    <main class="k-shell__main k-shell__main--pair">
+        <form id="timestamp-form" class="k-pair">
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="timestamp-value">タイムスタンプ</label>
+                    <button type="button" id="timestamp-now" class="k-button k-button--text">現在時刻</button>
+                </div>
+                <div class="k-field__control">
+                    <input id="timestamp-value" class="k-input k-input--number k-input--with-suffix" type="text" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-value-error" aria-describedby="timestamp-unit" aria-invalid="false">
+                    <span id="timestamp-unit" class="k-field__suffix"></span>
+                </div>
+                <p id="timestamp-value-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="timestamp-date">日時</label>
+                    <div id="timestamp-zone" class="k-segmented k-segmented--quiet" role="group" aria-label="タイムゾーン">
+                        <button type="button" data-value="local" aria-pressed="true">この端末</button>
+                        <button type="button" data-value="utc" aria-pressed="false">UTC</button>
                     </div>
                 </div>
-                <div class="timestamp-row">
-                    <div class="timestamp-field timestamp-field--value">
-                        <label for="timestamp-date">日時</label>
-                        <input id="timestamp-date" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-date-error" aria-invalid="false">
-                        <div id="timestamp-date-error" class="error-msg"><span role="img" aria-label="エラー">⚠</span> <span class="error-msg__text"></span></div>
-                    </div>
-                    <div class="timestamp-field">
-                        <label for="timestamp-zone">タイムゾーン</label>
-                        <select id="timestamp-zone" autocomplete="off">
-                            <option value="local" selected>この端末</option>
-                            <option value="utc">UTC</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="timestamp-actions">
-                    <button type="button" id="timestamp-now">現在時刻</button>
-                </div>
-            </form>
-            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+                <input id="timestamp-date" class="k-input k-input--number" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-date-error" aria-invalid="false">
+                <p id="timestamp-date-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
             <p id="timestamp-status" class="visually-hidden" role="status"></p>
-        </section>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
     </main>
-    <footer class="site-footer">
+    <footer class="k-shell__footer">
         <small>©2014 Kozo Tools / hiz.</small>
     </footer>
 </body>

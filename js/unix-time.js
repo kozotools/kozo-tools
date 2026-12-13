@@ -1,4 +1,4 @@
-// TIMESTAMP KOZO の変換（DOM を使わない）。Unix タイムスタンプと日時を相互に変換する。
+// Timestamp の変換（DOM を使わない）。Unix タイムスタンプと日時を相互に変換する。
 //
 // - 時刻は 1970-01-01T00:00:00Z からのナノ秒（BigInt）で正確に扱う。浮動小数点数は使わないので、
 //   小数のタイムスタンプ（1700000000.123456）も、桁を失わずに日時との間を行き来する。
@@ -87,6 +87,24 @@ export function parseTimestamp(text, unit) {
     // 小数点以下を digits 桁にそろえると、ちょうどナノ秒の数になる。
     const ns = BigInt(`${match[1] === '-' ? '-' : ''}${whole || '0'}${fraction.padEnd(digits, '0')}`);
     return ns <= -NS_LIMIT || ns >= NS_LIMIT ? { error: 'range' } : { ns };
+}
+
+/** 単位を見分ける、整数部の桁数の上限（先頭の 0 は数えない）。11 桁までは秒、14 桁まではミリ秒。 */
+export const SECONDS_MAX_DIGITS = 11;
+export const MILLISECONDS_MAX_DIGITS = 14;
+
+/**
+ * タイムスタンプの単位を、整数部の桁数から見分ける（秒は 5138 年まで 11 桁、ミリ秒は 1973〜5138 年が 12〜14 桁）。
+ * 数として読めない文字列は null（単位を決めず、parseTimestamp にエラーを任せる）。15 桁以上は 'unknown'。
+ * @param {string} text
+ * @returns {typeof UNITS[number] | 'unknown' | null}
+ */
+export function detectUnit(text) {
+    const match = /^[+-]?([0-9]*)(?:\.[0-9]*)?$/.exec(normalize(text));
+    if (!match) return null;
+    const digits = match[1].replace(/^0+/, '').length;
+    if (digits <= SECONDS_MAX_DIGITS) return 's';
+    return digits <= MILLISECONDS_MAX_DIGITS ? 'ms' : 'unknown';
 }
 
 /**
