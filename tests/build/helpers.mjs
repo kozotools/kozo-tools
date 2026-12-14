@@ -16,3 +16,8 @@ export async function distFiles() {
 export function readDist(path) {
   return readFile(DIST + path, 'utf8');
 }
+
+/** dist の中のファイルをバイト列で読む。 */
+export function readDistBytes(path) {
+  return readFile(DIST + path);
+}
