@@ -57,16 +57,10 @@
   - 表示名と一行説明は、今の `index.html` の文言どおりにする。
 - **oracle の規則:** oracle のファイル、または oracle が対象にする計算モジュールに触れる前に、`node_modules/@tanstack/oracles/skills/oracles-design/SKILL.md` を全部読み、それに従う。対象は Task 6 の `import` のパスと `--source` の変更、Task 7 の gap check。
 - **実行環境:** 実装は claude.ai のクラウドのセッション（Claude Code on the web）で行う。
-  - hiz8 のローカルにあるスキル（`commit`、`create-branch` など）とグローバルの指示はない。必要なものは、この計画書と実行のプロンプトに書く。
+  - `commit` スキルと superpowers のスキルは、クラウドのセッションでも使える。
   - Cloudflare へのログインとデプロイ（`wrangler login`、`wrangler deploy`）と、ダッシュボードの操作は、hiz8 がローカルで行う。
   - 外部への通信（Playwright のブラウザの取得、`*.workers.dev`、`github.io`）が環境のネットワーク設定で止められたら、回避せずに hiz8 に報告する。その確認は hiz8 がローカルで行う。
-- **コミット:** タスクごとに、次の規約でコミットする。
-  - 1 行目は `<種別>: <タイトル>`。種別は `feat`・`fix`・`docs`・`refactor`・`test`・`chore` のどれか。1 行目は 72 文字以内。
-  - 空行のあとに、内容を箇条書きで書く。理由（Why）を先に、変更（What）を後に書く。
-  - 1 行の表示幅は 80 桁以内（全角は 2 桁）。
-  - 文末は体言止めか現在形にする。テストの結果、ファイル名の網羅的な列挙、commit hash は書かない。
-  - `Co-Authored-By:` のトレーラーは付けない。
-  - メッセージはファイルに書き、`git commit -F` で渡す。
+- **コミット:** タスクごとに `commit` スキルで行う（`Co-Authored-By:` のトレーラーは付けない）。
 - **ブランチ:** 作業は 1 本のブランチ `refactor/astro-cloudflare` で進める。`master` には push しない。このブランチへの push は、そのつど hiz8 の承認を得てから行う。
 
 ## Review Focus
