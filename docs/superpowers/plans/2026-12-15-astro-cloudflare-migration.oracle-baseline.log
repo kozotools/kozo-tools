@@ -1,0 +1,139 @@
+
+> test:oracles
+> oracle-gaps --package . --source js/json-format.js,js/contrast-ratio.js,js/password-gen.js,js/text-diff.js,js/url-codec.js,js/svg-data-url.js,js/ratio-calc.js --seed 1
+
+oracle-gaps: note log /tmp/oracle-gaps-df88c071d537/out/2026-12-14T15-59-17-150Z-0693cfe6/stream.log
+oracle-gaps: note log /tmp/oracle-gaps-df88c071d537/out/2026-12-14T15-59-17-150Z-0693cfe6/stream.log
+oracle-gaps: config vitest.config.ts
+oracle-gaps: baseline pass tests/contrast-ratio.oracle.test.ts: 107 tests
+oracle-gaps: baseline pass tests/json-format.oracle.test.ts: 167 tests
+oracle-gaps: baseline pass tests/password-gen.oracle.test.ts: 118 tests
+oracle-gaps: baseline pass tests/ratio-calc.oracle.test.ts: 81 tests
+oracle-gaps: baseline pass tests/svg-data-url.oracle.test.ts: 85 tests
+oracle-gaps: baseline pass tests/text-diff.oracle.test.ts: 70 tests
+oracle-gaps: baseline pass tests/url-codec.oracle.test.ts: 126 tests
+oracle-gaps: baseline all 7 oracle files pass
+oracle-gaps: progress unmutated: 754 tests in 3.4s and 3.3s; nondeterministic: 0
+oracle-gaps: progress judged 25 of 984 mutants: 0 gaps so far, 25 not gaps
+oracle-gaps: progress judged 50 of 984 mutants: 0 gaps so far, 50 not gaps
+oracle-gaps: progress judged 75 of 984 mutants: 0 gaps so far, 75 not gaps
+oracle-gaps: gap not-judged L102 js/json-format.js:M70 ` char === "'" ` → ` false `
+oracle-gaps: gap not-judged L102 js/json-format.js:M72 ` this.fail('文字列はダブルクォート（"）で囲んでください。'); ` → ` ; `
+oracle-gaps: progress judged 100 of 984 mutants: 2 gaps so far, 98 not gaps
+oracle-gaps: gap not-judged L129 js/json-format.js:M110 ` this.peek() === "'" ` → ` false `
+oracle-gaps: gap not-judged L129 js/json-format.js:M112 ` this.peek() ` → ` undefined `
+oracle-gaps: gap not-judged L129 js/json-format.js:M113 ` this.fail('キーはダブルクォート（"）で囲んでください。'); ` → ` ; `
+oracle-gaps: gap not-judged L130 js/json-format.js:M114 ` this.pos >= this.text.length ` → ` true `
+oracle-gaps: gap not-judged L131 js/json-format.js:M118 `` this.fail(`キーがありません（キーは "..." の形で書きます）。予期しない${describeCha... `` → ` ; `
+oracle-gaps: progress judged 125 of 984 mutants: 7 gaps so far, 118 not gaps
+oracle-gaps: gap not-judged L138 js/json-format.js:M131 ` this.pos >= this.text.length ` → ` true `
+oracle-gaps: progress judged 150 of 984 mutants: 8 gaps so far, 142 not gaps
+oracle-gaps: gap not-judged L153 js/json-format.js:M158 ` next !== undefined ` → ` false `
+oracle-gaps: gap not-judged L154 js/json-format.js:M160 `` this.fail(`カンマ（,）か } が必要です。予期しない${describeChar(this.text,... `` → ` ; `
+oracle-gaps: progress judged 175 of 984 mutants: 10 gaps so far, 165 not gaps
+oracle-gaps: gap not-judged L183 js/json-format.js:M195 ` next !== undefined ` → ` false `
+oracle-gaps: gap not-judged L184 js/json-format.js:M197 `` this.fail(`カンマ（,）か ] が必要です。予期しない${describeChar(this.text,... `` → ` ; `
+oracle-gaps: progress judged 200 of 984 mutants: 12 gaps so far, 188 not gaps
+oracle-gaps: progress judged 225 of 984 mutants: 12 gaps so far, 213 not gaps
+oracle-gaps: gap not-judged L224 js/json-format.js:M246 ` String.fromCodePoint(text.codePointAt(i + 1)) ` → ` undefined `
+oracle-gaps: gap not-judged L224 js/json-format.js:M248 ` + ` → ` - `
+oracle-gaps: progress judged 250 of 984 mutants: 14 gaps so far, 236 not gaps
+oracle-gaps: gap not-judged L239 js/json-format.js:M254 ` || ` → ` && `
+oracle-gaps: gap not-judged L239 js/json-format.js:M258 ` /[0-9.eE+\-]/.test(next) ` → ` undefined `
+oracle-gaps: progress judged 275 of 984 mutants: 16 gaps so far, 259 not gaps
+oracle-gaps: progress judged 300 of 984 mutants: 16 gaps so far, 284 not gaps
+oracle-gaps: progress judged 325 of 984 mutants: 16 gaps so far, 309 not gaps
+oracle-gaps: progress judged 350 of 984 mutants: 16 gaps so far, 334 not gaps
+oracle-gaps: progress judged 375 of 984 mutants: 16 gaps so far, 359 not gaps
+oracle-gaps: progress judged 400 of 984 mutants: 16 gaps so far, 384 not gaps
+oracle-gaps: progress judged 425 of 984 mutants: 16 gaps so far, 409 not gaps
+oracle-gaps: progress judged 450 of 984 mutants: 16 gaps so far, 434 not gaps
+oracle-gaps: progress judged 475 of 984 mutants: 16 gaps so far, 459 not gaps
+oracle-gaps: progress judged 500 of 984 mutants: 16 gaps so far, 484 not gaps
+oracle-gaps: progress judged 525 of 984 mutants: 16 gaps so far, 509 not gaps
+oracle-gaps: gap not-infected L158 js/password-gen.js:M100 ` > ` → ` >= `
+oracle-gaps: progress judged 550 of 984 mutants: 17 gaps so far, 533 not gaps
+oracle-gaps: progress judged 575 of 984 mutants: 17 gaps so far, 558 not gaps
+oracle-gaps: gap not-observed L87 js/text-diff.js:M33 ` + ` → ` - `
+oracle-gaps: gap not-judged L108 js/text-diff.js:M47 ` aLo < aHi && bLo < bHi && a[aHi - 1] === b[bHi - 1] ` → ` false `
+oracle-gaps: progress judged 600 of 984 mutants: 19 gaps so far, 581 not gaps
+oracle-gaps: gap not-judged L149 js/text-diff.js:M84 ` + ` → ` - `
+oracle-gaps: progress judged 625 of 984 mutants: 20 gaps so far, 605 not gaps
+oracle-gaps: progress judged 650 of 984 mutants: 20 gaps so far, 630 not gaps
+oracle-gaps: progress judged 675 of 984 mutants: 20 gaps so far, 655 not gaps
+oracle-gaps: gap unreached L183 js/text-diff.js:M148 ` null ` → ` undefined `
+oracle-gaps: progress judged 700 of 984 mutants: 21 gaps so far, 679 not gaps
+oracle-gaps: progress judged 725 of 984 mutants: 21 gaps so far, 704 not gaps
+oracle-gaps: gap unreached L266 js/text-diff.js:M207 ` text.match(FALLBACK_TOKEN) ?? [] ` → ` undefined `
+oracle-gaps: gap unreached L266 js/text-diff.js:M208 ` ?? ` → ` && `
+oracle-gaps: gap unreached L266 js/text-diff.js:M209 ` text.match(FALLBACK_TOKEN) ` → ` undefined `
+oracle-gaps: progress judged 750 of 984 mutants: 24 gaps so far, 726 not gaps
+oracle-gaps: gap branch-never-taken L265 js/text-diff.js:M202 ` segmenter ` → ` true `
+oracle-gaps: gap branch-never-taken L293 js/text-diff.js:M229 ` !exact ` → ` false `
+oracle-gaps: gap unreached L293 js/text-diff.js:M231 ` null ` → ` undefined `
+oracle-gaps: progress judged 775 of 984 mutants: 27 gaps so far, 748 not gaps
+oracle-gaps: progress judged 800 of 984 mutants: 27 gaps so far, 773 not gaps
+oracle-gaps: progress judged 825 of 984 mutants: 27 gaps so far, 798 not gaps
+oracle-gaps: progress judged 850 of 984 mutants: 27 gaps so far, 823 not gaps
+oracle-gaps: progress judged 875 of 984 mutants: 27 gaps so far, 848 not gaps
+oracle-gaps: progress judged 900 of 984 mutants: 27 gaps so far, 873 not gaps
+oracle-gaps: progress judged 925 of 984 mutants: 27 gaps so far, 898 not gaps
+oracle-gaps: progress judged 950 of 984 mutants: 27 gaps so far, 923 not gaps
+oracle-gaps: progress judged 975 of 984 mutants: 27 gaps so far, 948 not gaps
+oracle-gaps: progress mutant phase: 984 mutants in 174.4s
+oracle-gaps: note test output in /tmp/oracle-gaps-df88c071d537/out/2026-12-14T15-59-17-150Z-0693cfe6/test-output.log
+oracle-gaps: baseline pass tests/contrast-ratio.oracle.test.ts: 107 tests
+oracle-gaps: baseline pass tests/json-format.oracle.test.ts: 167 tests
+oracle-gaps: baseline pass tests/password-gen.oracle.test.ts: 118 tests
+oracle-gaps: baseline pass tests/ratio-calc.oracle.test.ts: 81 tests
+oracle-gaps: baseline pass tests/svg-data-url.oracle.test.ts: 85 tests
+oracle-gaps: baseline pass tests/text-diff.oracle.test.ts: 70 tests
+oracle-gaps: baseline pass tests/url-codec.oracle.test.ts: 126 tests
+oracle-gaps: baseline all 7 oracle files pass
+oracle-gaps: summary 3d1bf0ad13a7: 984 mutants, 955 killed, 27 gaps, 2 unowned (warnings). 7 source files, 7 oracle files, 0 ordinary test files, 0 authored mutants, seed 1, pool threads.
+oracle-gaps: legend not-judged: Make a law in `<test>` reject the changed value.
+oracle-gaps: legend not-infected: Add a history whose operands are equal, where `<operator>` and `<operator>` disagree. Operands seen: <a> and <b>.
+oracle-gaps: legend not-observed: Observe the value this code changes in `<test>`, and assert on it. Where the mutated code computes the same result as the original, add a history where it computes something different.
+oracle-gaps: legend unreached: Add an owner test that runs line N and asserts on its result.
+oracle-gaps: legend branch-never-taken: Add an owner history where the condition on line N is <outcome>, so the branch it guards runs.
+oracle-gaps: function fn Parser.parseValue (js/json-format.js) (owners: tests/json-format.oracle.test.ts)
+oracle-gaps: gap not-judged L102 js/json-format.js:M70 ` char === "'" ` → ` false `
+oracle-gaps: gap not-judged L102 js/json-format.js:M72 ` this.fail('文字列はダブルクォート（"）で囲んでください。'); ` → ` ; `
+oracle-gaps: function fn Parser.parseObject (js/json-format.js) (owners: tests/json-format.oracle.test.ts)
+oracle-gaps: gap not-judged L129 js/json-format.js:M110 ` this.peek() === "'" ` → ` false `
+oracle-gaps: gap not-judged L129 js/json-format.js:M112 ` this.peek() ` → ` undefined `
+oracle-gaps: gap not-judged L129 js/json-format.js:M113 ` this.fail('キーはダブルクォート（"）で囲んでください。'); ` → ` ; `
+oracle-gaps: gap not-judged L130 js/json-format.js:M114 ` this.pos >= this.text.length ` → ` true `
+oracle-gaps: gap not-judged L131 js/json-format.js:M118 `` this.fail(`キーがありません（キーは "..." の形で書きます）。予期しない${describeCha... `` → ` ; `
+oracle-gaps: gap not-judged L138 js/json-format.js:M131 ` this.pos >= this.text.length ` → ` true `
+oracle-gaps: gap not-judged L153 js/json-format.js:M158 ` next !== undefined ` → ` false `
+oracle-gaps: gap not-judged L154 js/json-format.js:M160 `` this.fail(`カンマ（,）か } が必要です。予期しない${describeChar(this.text,... `` → ` ; `
+oracle-gaps: function fn Parser.parseArray (js/json-format.js) (owners: tests/json-format.oracle.test.ts)
+oracle-gaps: gap not-judged L183 js/json-format.js:M195 ` next !== undefined ` → ` false `
+oracle-gaps: gap not-judged L184 js/json-format.js:M197 `` this.fail(`カンマ（,）か ] が必要です。予期しない${describeChar(this.text,... `` → ` ; `
+oracle-gaps: function fn Parser.parseString (js/json-format.js) (owners: tests/json-format.oracle.test.ts)
+oracle-gaps: gap not-judged L224 js/json-format.js:M246 ` String.fromCodePoint(text.codePointAt(i + 1)) ` → ` undefined `
+oracle-gaps: gap not-judged L224 js/json-format.js:M248 ` + ` → ` - `
+oracle-gaps: function fn Parser.parseNumber (js/json-format.js) (owners: tests/json-format.oracle.test.ts)
+oracle-gaps: gap not-judged L239 js/json-format.js:M254 ` || ` → ` && `
+oracle-gaps: gap not-judged L239 js/json-format.js:M258 ` /[0-9.eE+\-]/.test(next) ` → ` undefined `
+oracle-gaps: function fn entropyBits (js/password-gen.js) (owners: tests/password-gen.oracle.test.ts)
+oracle-gaps: gap not-infected L158 js/password-gen.js:M100 ` > ` → ` >= `
+oracle-gaps: function fn diffSequences (js/text-diff.js) (owners: tests/text-diff.oracle.test.ts)
+oracle-gaps: gap not-observed L87 js/text-diff.js:M33 ` + ` → ` - `
+oracle-gaps: gap not-judged L108 js/text-diff.js:M47 ` aLo < aHi && bLo < bHi && a[aHi - 1] === b[bHi - 1] ` → ` false `
+oracle-gaps: function fn middleSnake (js/text-diff.js) (owners: tests/text-diff.oracle.test.ts)
+oracle-gaps: gap not-judged L149 js/text-diff.js:M84 ` + ` → ` - `
+oracle-gaps: gap unreached L183 js/text-diff.js:M148 ` null ` → ` undefined `
+oracle-gaps: function fn tokenize (js/text-diff.js) (owners: tests/text-diff.oracle.test.ts)
+oracle-gaps: gap branch-never-taken L265 js/text-diff.js:M202 ` segmenter ` → ` true `
+oracle-gaps: gap unreached L266 js/text-diff.js:M207 ` text.match(FALLBACK_TOKEN) ?? [] ` → ` undefined `
+oracle-gaps: gap unreached L266 js/text-diff.js:M208 ` ?? ` → ` && `
+oracle-gaps: gap unreached L266 js/text-diff.js:M209 ` text.match(FALLBACK_TOKEN) ` → ` undefined `
+oracle-gaps: function fn diffInline (js/text-diff.js) (owners: tests/text-diff.oracle.test.ts)
+oracle-gaps: gap branch-never-taken L293 js/text-diff.js:M229 ` !exact ` → ` false `
+oracle-gaps: gap unreached L293 js/text-diff.js:M231 ` null ` → ` undefined `
+oracle-gaps: note unowned fn defaultFill (js/password-gen.js): 2 mutants
+oracle-gaps: note results /tmp/oracle-gaps-df88c071d537/out/2026-12-14T15-59-17-150Z-0693cfe6/results.json
+oracle-gaps: done completed, 27 gaps, report /tmp/oracle-gaps-df88c071d537/out/2026-12-14T15-59-17-150Z-0693cfe6/summary.md
+oracle-gaps: done completed, 27 gaps, report /tmp/oracle-gaps-df88c071d537/out/2026-12-14T15-59-17-150Z-0693cfe6/summary.md
