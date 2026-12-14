@@ -3,9 +3,9 @@ import oracles from '@tanstack/eslint-plugin-oracles';
 import tsParser from '@typescript-eslint/parser';
 
 export default [
-  { ignores: ['node_modules/**', 'js/vendor/**', 'test-results/**', 'playwright-report/**'] },
+  { ignores: ['node_modules/**', 'dist/**', '.wrangler/**', 'test-results/**', 'playwright-report/**'] },
   oracles.configs.recommended,
   { files: ['tests/**/*oracle*.ts'], languageOptions: { parser: tsParser } },
-  // 本番コードは js/ にあるので、probe の書き方の規則をそこにも当てる。
-  { files: ['js/**/*.js'], plugins: { oracle: oracles }, rules: { 'oracle/probe-form': 'error' } },
+  // 本番コードは src/ にあるので、probe の書き方の規則をそこにも当てる。
+  { files: ['src/**/*.js'], plugins: { oracle: oracles }, rules: { 'oracle/probe-form': 'error' } },
 ];

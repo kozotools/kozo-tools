@@ -2,18 +2,16 @@
   "name": "kozo-tools",
   "private": true,
   "type": "module",
-  "description": "開発時のテスト専用。サイト自体はビルド不要の静的ファイルで、このファイルの依存は配信しない。",
+  "description": "開発・ビルド・テスト用。配信するのは astro build の出力（dist）だけ。",
   "engines": {
     "node": ">=22.23.4"
   },
   "scripts": {
-    "start": "node tests/static-server.mjs",
-    "update-sw": "node scripts/sw-version.mjs --write",
     "test": "npm run test:unit && npm run test:build && npm run test:e2e --",
     "test:unit": "vitest run --config vitest.unit.config.mjs",
     "test:e2e": "playwright test",
     "test:oracles": "oracle-gaps --package . --source js/json-format.js,js/contrast-ratio.js,js/password-gen.js,js/text-diff.js,js/url-codec.js,js/svg-data-url.js,js/ratio-calc.js --seed 1",
-    "lint:oracles": "eslint tests/*oracle*.ts js",
+    "lint:oracles": "eslint tests/*oracle*.ts src",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro build && wrangler dev",

@@ -1,0 +1,15 @@
+// e2e テスト専用の配信設定（本番は ../wrangler.jsonc）。
+// 本番と同じ dist・_headers・html_handling で配信し、/sw.js だけを sw-cache-override.mjs に通す
+// （新しい版のデプロイを Cookie で再現するため）。
+{
+  "name": "kozo-test",
+  "main": "./sw-cache-override.mjs",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/sw.js"]
+  }
+}

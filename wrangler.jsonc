@@ -1,6 +1,6 @@
 {
   "name": "kozo",
-  "compatibility_date": "2026-12-15",
+  "compatibility_date": "2026-12-14",
   "assets": {
     "directory": "./dist",
     "html_handling": "drop-trailing-slash",
