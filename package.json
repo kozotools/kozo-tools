@@ -30,5 +30,8 @@
     "jsqr": "1.4.0",
     "vitest": "4.1.12",
     "wrangler": "4.173.1"
+  },
+  "dependencies": {
+    "lean-qr": "2.7.4"
   }
 }

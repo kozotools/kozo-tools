@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const DIST = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -20,4 +20,9 @@ export function readDist(path) {
 /** dist の中のファイルをバイト列で読む。 */
 export function readDistBytes(path) {
   return readFile(DIST + path);
+}
+
+/** dist の中にファイルがあるか。 */
+export async function distExists(path) {
+  return access(DIST + path).then(() => true, () => false);
 }

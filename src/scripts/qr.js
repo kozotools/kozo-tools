@@ -1,6 +1,6 @@
 // QR: 入力に合わせた QR コードの生成（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
-import { generate } from './vendor/lean-qr.js';
+import { generate } from 'lean-qr';
 import './sw-register.js';
 
 const MESSAGES = {

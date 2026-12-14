@@ -1,0 +1,21 @@
+---
+import Shell from '../layouts/Shell.astro';
+import '../styles/tools/qr.css';
+---
+<Shell title="QR">
+    <main class="k-shell__main">
+        <form id="qr-form" class="k-stack">
+            <div class="k-field">
+                <label class="k-label" for="qr-text">URL またはテキスト</label>
+                <input id="qr-text" class="k-input" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" autocomplete="off" aria-describedby="qr-status">
+                <p id="qr-status" class="k-status" role="status"></p>
+            </div>
+            <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+            <div class="qr-output">
+                <canvas id="qr-canvas" role="img" aria-label="入力したテキストの QR コード" hidden></canvas>
+            </div>
+            <p id="qr-announce" class="visually-hidden" role="status"></p>
+        </form>
+    </main>
+    <script>import '../scripts/qr.js';</script>
+</Shell>

@@ -1,7 +1,7 @@
-import { access } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../../src/tools.js';
-import { distFiles, readDist } from './helpers.mjs';
+import { distExists, distFiles, readDist, readDistBytes } from './helpers.mjs';
 
 const files = await distFiles();
 const htmlFiles = files.filter((file) => file.endsWith('.html'));
@@ -39,7 +39,7 @@ describe('build output', () => {
       ];
       for (const ref of refs) {
         expect(ref, file).toMatch(/^\/_astro\/[^/]+\.[A-Za-z0-9_-]{8}\.(js|css)$/);
-        await expect(access(`dist${ref}`), `${file}: ${ref}`).resolves.toBeUndefined();
+        expect(await distExists(ref.slice(1)), `${file}: ${ref}`).toBe(true);
       }
     }
   });
@@ -65,5 +65,14 @@ describe('build output', () => {
     for (const file of htmlFiles) {
       expect(await readDist(file), file).not.toMatch(/http-equiv="Content-Security-Policy"/i);
     }
+  });
+
+  it('ships the lean-qr license', async () => {
+    const license = await readFile(new URL('../../node_modules/lean-qr/LICENSE', import.meta.url));
+    expect(Buffer.compare(await readDistBytes('licenses/lean-qr.txt'), license)).toBe(0);
+  });
+
+  it('qr is registered', () => {
+    expect(TOOLS.map((tool) => tool.slug)).toContain('qr');
   });
 });

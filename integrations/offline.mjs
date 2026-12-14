@@ -3,12 +3,18 @@
 // 生成の中身は純粋な関数として export し、単体テスト（tests/unit/offline-build.test.mjs）と
 // ビルド結果のテスト（tests/build/offline.test.mjs）から使う。
 import { createHash } from 'node:crypto';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMON_HEADERS, CSP_OVERRIDES, IMMUTABLE_CACHE, SW_CSP, pageCSP } from '../src/site-policy.js';
 
 const TEMPLATE = new URL('../src/service-worker.js', import.meta.url);
+
+/**
+ * 配信するライセンス文面（dist/licenses/ に置く。プリキャッシュには入れない）。
+ * `from` はこのリポジトリの node_modules からの相対パス、`to` は dist/licenses/ からの相対パス。
+ */
+export const LICENSE_COPIES = [{ from: 'lean-qr/LICENSE', to: 'lean-qr.txt' }];
 
 /** プリキャッシュしないファイル（dist 相対）。 */
 const EXCLUDED = new Set(['sw.js', '_headers', '_redirects', '404.html']);
@@ -100,6 +106,11 @@ export default function offline() {
     hooks: {
       'astro:build:done': async ({ dir }) => {
         const dist = fileURLToPath(dir);
+        await mkdir(join(dist, 'licenses'), { recursive: true });
+        for (const { from, to } of LICENSE_COPIES) {
+          await copyFile(fileURLToPath(new URL(`../node_modules/${from}`, import.meta.url)), join(dist, 'licenses', to));
+        }
+
         const headers = renderHeaders();
         await writeFile(join(dist, '_headers'), headers);
 

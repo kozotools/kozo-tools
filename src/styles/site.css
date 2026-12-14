@@ -767,23 +767,6 @@
 
 /* ---------- tools（各ツールの画面） ---------- */
 @layer tools {
-    /* ---------- QR ---------- */
-    .qr-output {
-        display: flex;
-        justify-content: center;
-
-        &:has(canvas[hidden]) {
-            display: none;
-        }
-    }
-
-    /* 1 モジュールを端末の整数ピクセルで描いた canvas を、そのままの大きさで表示する（js/qr.js）。 */
-    #qr-canvas {
-        max-inline-size: 100%;
-        block-size: auto;
-        image-rendering: pixelated;
-    }
-
     /* ---------- JSON ---------- */
     @media (width >= 48rem) {
         .json-area {
