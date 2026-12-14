@@ -102,6 +102,7 @@ test('offline navigation to .html, index and trailing-slash URLs reaches the cle
     ['./index', './', 'Kozo Tools'],
     ['./index.html?x=1', './?x=1', 'Kozo Tools'],
     ['./qr.html', './qr', 'QR - Kozo Tools'],
+    ['./qr.html?x=1', './qr?x=1', 'QR - Kozo Tools'],
     ['./qr/', './qr', 'QR - Kozo Tools'],
   ]) {
     await page.goto(path);
@@ -130,6 +131,10 @@ test('pages it does not know, and their hashed files, come from the network', as
   );
   await page.goto('./future-tool');
   await expect(page.locator('p')).toHaveCSS('color', 'rgb(1, 2, 3)');
+  // この版のページは引き続き SW がキャッシュから答え、この版の CSS で表示される。
+  expect((await page.goto('./')).fromServiceWorker()).toBe(true);
+  await expect(page.locator('h1')).not.toHaveCSS('color', 'rgb(1, 2, 3)');
+  await expect(page.locator('.k-shell')).toHaveCSS('display', 'flex');
 });
 
 test('does not hijack navigation to unknown paths', async ({ page }) => {

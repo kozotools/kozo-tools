@@ -63,6 +63,7 @@ test('sw.js is served with its own CSP', async ({ page }) => {
 test('.html, index and trailing-slash URLs redirect to the clean URL', async ({ page, baseURL }) => {
   for (const [path, target] of [
     ['/qr.html', '/qr'],
+    ['/qr.html?x=1', '/qr?x=1'],
     ['/qr/', '/qr'],
     ['/index.html', '/'],
     ['/index', '/'],
@@ -105,6 +106,9 @@ test('the top page shows a tool\'s description while it is pointed at or focused
   await expect(desc).toHaveText('');
   await link(TOOLS[0]).hover();
   await expect(desc).toHaveText(TOOLS[0].description);
+  // ポインターを外して説明を消してから、フォーカスだけで説明が出ることを確かめる。
+  await page.mouse.move(0, 0);
+  await expect(desc).toHaveText('');
   await link(TOOLS.at(-1)).focus();
   await expect(desc).toHaveText(TOOLS.at(-1).description);
   // 説明は支援技術にはリンクの説明として伝える（画面の表示は飾り）。
