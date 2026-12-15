@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
 import { openControlled } from './helpers/service-worker.mjs';
-import { TOOLS } from '../src/tools.js';
 
 const PAGE = './diff';
 
@@ -44,8 +43,7 @@ test('shows the tool with a link to the top page', async ({ page }) => {
 test('the top page links to every tool in order', async ({ page }) => {
   await openApp(page, './');
   const links = page.getByRole('navigation').getByRole('link');
-  // 移行中は TOOLS にあるツールだけが並ぶ。全ツールの移行が済めば、この一覧と完全に一致する。
-  const ALL = [
+  expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]))).toEqual([
     ['QR', '/qr'],
     ['JSON', '/json'],
     ['Contrast', '/contrast'],
@@ -55,11 +53,7 @@ test('the top page links to every tool in order', async ({ page }) => {
     ['SVG', '/svg'],
     ['Ratio', '/ratio'],
     ['Timestamp', '/timestamp'],
-  ];
-  expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]))).toEqual(
-    ALL.slice(0, TOOLS.length),
-  );
-  expect(TOOLS.map((t) => [t.name, `/${t.slug}`])).toEqual(ALL.slice(0, TOOLS.length));
+  ]);
 });
 
 test('shows changes side by side with changed words marked', async ({ page }) => {

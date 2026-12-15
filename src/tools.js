@@ -10,4 +10,5 @@ export const TOOLS = [
   { slug: 'url', name: 'URL', description: 'URL をエンコード・デコードする' },
   { slug: 'svg', name: 'SVG', description: 'SVG を Data URL にする' },
   { slug: 'ratio', name: 'Ratio', description: '黄金比・白銀比で長さを求める' },
+  { slug: 'timestamp', name: 'Timestamp', description: 'Unix 時間と日時を相互に変換する' },
 ];

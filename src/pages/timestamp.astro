@@ -1,0 +1,35 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Segmented from '../components/Segmented.astro';
+---
+<Shell title="Timestamp">
+    <main class="k-shell__main k-shell__main--pair">
+        <form id="timestamp-form" class="k-pair">
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="timestamp-value">タイムスタンプ</label>
+                    <button type="button" id="timestamp-now" class="k-button k-button--text">現在時刻</button>
+                </div>
+                <div class="k-field__control">
+                    <input id="timestamp-value" class="k-input k-input--number k-input--with-suffix" type="text" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-value-error" aria-describedby="timestamp-unit" aria-invalid="false">
+                    <span id="timestamp-unit" class="k-field__suffix"></span>
+                </div>
+                <p id="timestamp-value-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="timestamp-date">日時</label>
+                    <Segmented id="timestamp-zone" label="タイムゾーン" class="k-segmented--quiet" options={[
+                        { value: 'local', label: 'この端末' },
+                        { value: 'utc', label: 'UTC' },
+                    ]} />
+                </div>
+                <input id="timestamp-date" class="k-input k-input--number" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-date-error" aria-invalid="false">
+                <p id="timestamp-date-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
+            <p id="timestamp-status" class="visually-hidden" role="status"></p>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+    </main>
+    <script>import '../scripts/timestamp.js';</script>
+</Shell>

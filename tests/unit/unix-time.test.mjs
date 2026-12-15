@@ -1,4 +1,4 @@
-// js/unix-time.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+// src/lib/unix-time.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import {
   LOCAL,
@@ -10,7 +10,7 @@ import {
   parseDateTime,
   parseTimestamp,
   timestampToDateTime,
-} from '../../js/unix-time.js';
+} from '../../src/lib/unix-time.js';
 
 /** 固定の差のタイムゾーン（ミリ秒）。 */
 const fixed = (offsetMs) => ({ offsetAt: () => offsetMs });
