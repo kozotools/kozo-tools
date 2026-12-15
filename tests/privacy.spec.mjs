@@ -60,6 +60,13 @@ test('sw.js is served with its own CSP', async ({ page }) => {
   expect(response.headers()['content-security-policy']).toBe(SW_CSP);
 });
 
+test('sw.js is revalidated on every check, never cached as immutable', async ({ page }) => {
+  // ブラウザが新しい版の SW を見つけられるよう、sw.js は毎回サーバーに確かめる。
+  const response = await page.request.get('/sw.js');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toBe('public, max-age=0, must-revalidate');
+});
+
 test('.html, index and trailing-slash URLs redirect to the clean URL', async ({ page, baseURL }) => {
   for (const [path, target] of [
     ['/qr.html', '/qr'],
