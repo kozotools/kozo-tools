@@ -1,5 +1,6 @@
 // ツールの登録（唯一の元）。順序はトップページの一覧の順序。
-// ツールを足すときは、ここに 1 件足す（ページ、スクリプト、一覧、SW の一覧はここから決まる）。
+// トップページの一覧と、テストが使うツールの一覧は、ここから作る。
+// ページ、スクリプト、CSS は別のファイルに足す（CLAUDE.md の「Adding a tool」）。
 /** @type {ReadonlyArray<{ slug: string, name: string, description: string }>} */
 export const TOOLS = [
   { slug: 'qr', name: 'QR', description: 'QR コードを作る' },
