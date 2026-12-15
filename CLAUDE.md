@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site. Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. There is no backend.
 
-The site is built with Astro (static output) into `dist/` and served as static assets by Cloudflare Workers (Worker `kozo`, `https://kozo.hiz.workers.dev/`). Only the build output is published; the sources, tests and docs are not. The former GitHub Pages site (`https://kozotools.github.io/kozo-tools/`) is to be retired as §4.9 of `docs/superpowers/specs/2026-12-14-astro-cloudflare-migration-design.md` describes.
+The site is built with Astro (static output) into `dist/` and served as static assets by Cloudflare Workers (Worker `kozo`, `https://kozo.hiz.workers.dev/`). Only the build output is served; the sources, tests and docs are not. The former GitHub Pages site (`https://kozotools.github.io/kozo-tools/`) is to be retired as §4.9 of `docs/superpowers/specs/2026-12-14-astro-cloudflare-migration-design.md` describes.
 
 It has a top page (`/`, a list of the tools) and nine tools, one page each: the QR code generator (QR, `/qr`), the JSON formatter/key sorter (JSON, `/json`), the two-color contrast checker (Contrast, `/contrast`), the password generator (Password, `/password`), the text diff checker (Diff, `/diff`), the URL encoder/decoder (URL, `/url`), the SVG to Data URL converter (SVG, `/svg`), the golden/silver ratio calculator (Ratio, `/ratio`) and the Unix timestamp converter (Timestamp, `/timestamp`). Tool names have no "KOZO": abbreviations in capitals, other words with a capital first letter (decision by hiz8, 2026-12-13).
 
@@ -56,7 +56,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 | `.node-version` | `24` (CI and Workers Builds) |
 | `integrations/offline.mjs` | Astro integration run at `astro:build:done`: writes `dist/_headers` and `dist/sw.js`, copies license texts. Its logic is exported as pure functions (`renderHeaders`, `precacheList`, `cacheName`, `renderServiceWorker`) |
 | `src/site-policy.js` | CSP and response headers (the only definition) |
-| `src/tools.js` | `TOOLS`: the tool registry (`slug`, `name`, one-line `description`), in top-page order. The only list of tools: the top page, the Service Worker lists and the tests' page lists come from it or from the build output |
+| `src/tools.js` | `TOOLS`: the tool registry (`slug`, `name`, one-line `description`), in top-page order. The top page and the tests' page lists (`tests/helpers/tools.mjs`) come from it; the Service Worker's lists come from the built pages in `dist`. Two tests also hold a fixed copy of the list as their expected value (see Adding a tool) |
 | `src/service-worker.js` | Service Worker template (see Offline) |
 | `src/layouts/Shell.astro` | `<head>`, header and footer of every page |
 | `src/components/*.astro` | Markup repeated in two or more tools |
@@ -181,7 +181,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
   - Typing in either field rewrites the other on every `input`. The field typed in last is the source: changing the zone re-reads its text and rewrites the other field. On load and after 現在時刻, both fields show the current time and a zone change keeps that instant (reformatting both).
   - An empty source empties the other field without an error. An invalid source empties the other field. Errors use `setCustomValidity` (no `required`, so an emptied derived field never shows one) and follow `:user-invalid` via `src/scripts/field-feedback.js`.
   - Announcements go through one visually hidden `role="status"` only on `change`, a zone change or 現在時刻, 500 ms later; any `input` cancels a pending one. Two text fields and no submit button block implicit submission.
-- `src/scripts/sw-register.js`: Registers `/sw.js` through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts; a failed registration is silent. Every page script imports it.
+- `src/scripts/sw-register.js`: Registers `./sw.js` (`/sw.js`, since every page is at the root) through the `kozo-sw` Trusted Types policy (with a tinyfill for unsupported browsers). Only runs in secure contexts; a failed registration is silent. Every page script imports it.
 
 ### Styles
 
@@ -218,7 +218,7 @@ The build makes the Service Worker; nothing is maintained by hand (there is no `
 1. `src/pages/<slug>.astro`: the tool's `<main>` inside `<Shell title="<Name>">`, using the components where they fit, and `<script>import '../scripts/<slug>.js';</script>`.
 2. `src/scripts/<slug>.js` (importing `./sw-register.js`), and, if the tool computes something, a DOM-free module in `src/lib/`.
 3. `src/styles/tools/<slug>.css`, only if the tool has rules of its own (starting with the `@layer reset, base, components, tools;` line, rules in `@layer tools`), imported by the page.
-4. One entry in `src/tools.js` (`slug`, `name`, `description`). The top page, the Service Worker's lists and the generic privacy and offline tests follow from it.
+4. One entry in `src/tools.js` (`slug`, `name`, `description`). The top page and the generic privacy and offline tests follow from it; the Service Worker's lists follow from the built page.
 5. Tests: `tests/<slug>.spec.mjs` (ending with `works offline after visiting the top page`), unit tests in `tests/unit/` for the computation module, and the fixed tool lists in `tests/build/output.test.mjs` (`every tool is registered`) and `tests/diff.spec.mjs` (`the top page links to every tool in order`). If you write an oracle for the computation module, add the module to `--source` in `test:oracles`. Describe the tool in this file.
 
 ## Development
