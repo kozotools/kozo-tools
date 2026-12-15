@@ -12,7 +12,7 @@ import {
   summarize,
   toHex,
   toRGB8,
-} from '../../js/contrast-ratio.js';
+} from '../../src/lib/contrast-ratio.js';
 
 /** '#rrggbb' → 8 ビットの色 */
 const rgb = (hex) => ({

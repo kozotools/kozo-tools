@@ -1,5 +1,5 @@
 /*
-この oracle は CONTRAST KOZO の計算（`js/contrast-ratio.js`）が、ブラウザの書き出した 2 色から
+この oracle は CONTRAST KOZO の計算（`src/lib/contrast-ratio.js`）が、ブラウザの書き出した 2 色から
 「画面に描かれる色どうしの WCAG 2.x のコントラスト比」を求め、それを切り捨てて表示し、表示と食い違わない
 判定を出すという約束を、画面と同じ呼び方（parseSRGB → toRGB8 → contrastRatio → formatRatio / evaluate /
 summarize、toHex）の戻り値で確かめる。
@@ -49,7 +49,7 @@ gap check で残る変更はない（2026-12-08、npm run test:oracles）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Observation, Verdict } from '@tanstack/oracles';
-import { contrastRatio, evaluate, formatRatio, isOpaque, isOutOfGamut, parseSRGB, summarize, toHex, toRGB8 } from '../js/contrast-ratio.js';
+import { contrastRatio, evaluate, formatRatio, isOpaque, isOutOfGamut, parseSRGB, summarize, toHex, toRGB8 } from '../src/lib/contrast-ratio.js';
 
 // ---- 生成する履歴 -----------------------------------------------------------
 
@@ -190,7 +190,7 @@ oracleProperty({
     statement:
       'ブラウザが書き出したどの前景と不透明な背景についても、背景は各成分を 0〜1 に収めて 8 ビットに丸めた色、前景は成分ごとに round(前景8 × a8 + 背景8 × (1 − a8))（a8 はアルファを 8 ビットに丸めたもの）で、どちらも toHex で小文字の #rrggbb になる。半透明の注記は a8 < 1 のとき、範囲外の注記はどれかの成分を 8 ビットに丸めた値 round(成分 × 255) が 0〜255 を外れたときに限って出る。',
     authority:
-      'CLAUDE.md「js/contrast-ratio.js」の節（clamps out-of-gamut values and rounds to 8 bits / composited over the background with 8-bit channels and an 8-bit alpha (as painted)）と、js/contrast-ratio.js の isOutOfGamut の JSDoc（8 ビットに丸めると変わらない程度の誤差は範囲内）。Decision by hiz8 (GitHub hiz8), 2026-12-08: 8 ビットに丸めた値が 0〜255 を外れたら範囲外（1 + 0.5/255 は範囲外、−0.5/255 は範囲内）。',
+      'CLAUDE.md「js/contrast-ratio.js」の節（clamps out-of-gamut values and rounds to 8 bits / composited over the background with 8-bit channels and an 8-bit alpha (as painted)）と、src/lib/contrast-ratio.js の isOutOfGamut の JSDoc（8 ビットに丸めると変わらない程度の誤差は範囲内）。Decision by hiz8 (GitHub hiz8), 2026-12-08: 8 ビットに丸めた値が 0〜255 を外れたら範囲外（1 + 0.5/255 は範囲外、−0.5/255 は範囲内）。',
     limits: '背景のアルファは 1 と 0.999（8 ビットで 255）だけ。不透明でない背景は画面が受け付けない。',
   },
   histories: {
@@ -254,7 +254,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'shown' ? { ...o, value: { ...(o.value as Shown), gamutNote: false } } : o)),
     },
   ],
-  owns: ['js/contrast-ratio.js#parseSRGB', 'js/contrast-ratio.js#toRGB8', 'js/contrast-ratio.js#toHex', 'js/contrast-ratio.js#isOpaque', 'js/contrast-ratio.js#isOutOfGamut'],
+  owns: ['src/lib/contrast-ratio.js#parseSRGB', 'src/lib/contrast-ratio.js#toRGB8', 'src/lib/contrast-ratio.js#toHex', 'src/lib/contrast-ratio.js#isOpaque', 'src/lib/contrast-ratio.js#isOutOfGamut'],
 });
 
 // ---- 法則 2：比 ---------------------------------------------------------------
@@ -312,7 +312,7 @@ oracleProperty({
       },
     },
   ],
-  owns: ['js/contrast-ratio.js#contrastRatio'],
+  owns: ['src/lib/contrast-ratio.js#contrastRatio'],
 });
 
 // ---- 法則 3：表示と判定 -------------------------------------------------------
@@ -396,7 +396,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'shown' ? { ...o, value: { ...(o.value as Shown), passes: { ...(o.value as Shown).passes, 'text-aa': true, 'large-aaa': true } } } : o)),
     },
   ],
-  owns: ['js/contrast-ratio.js#formatRatio', 'js/contrast-ratio.js#evaluate'],
+  owns: ['src/lib/contrast-ratio.js#formatRatio', 'src/lib/contrast-ratio.js#evaluate'],
 });
 
 // 同じ法則を、比を直接与えて確かめる（formatRatio と evaluate は公開関数で、8 ビットの色の組からは作れない比も受け取る）。
@@ -463,7 +463,7 @@ oracleProperty({
         }),
     },
   ],
-  owns: ['js/contrast-ratio.js#formatRatio', 'js/contrast-ratio.js#evaluate'],
+  owns: ['src/lib/contrast-ratio.js#formatRatio', 'src/lib/contrast-ratio.js#evaluate'],
 });
 
 // ---- 法則 4：読み取り ---------------------------------------------------------
@@ -543,7 +543,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'parsed' ? { ...o, value: { ...(o.value as object), g: Number.NaN } } : o)),
     },
   ],
-  owns: ['js/contrast-ratio.js#parseSRGB'],
+  owns: ['src/lib/contrast-ratio.js#parseSRGB'],
 });
 
 // ---- 法則 5：まとめの文 -------------------------------------------------------
@@ -552,7 +552,7 @@ oracleProperty({
   id: 'contrast-ratio/summary-follows-verdicts',
   law: {
     statement: 'どの 2 つの比についても、summarize は空でない文を返し、その文が同じになるのは evaluate の判定の組が同じときに限る。',
-    authority: 'Decision by hiz8 (GitHub hiz8), 2026-12-08: まとめの文は判定の組が同じときに限って同じ文になる（判定の違いは文の違いとして読み手に伝わる）。js/contrast-ratio.js の summarize の JSDoc（判定のまとめの一文）と、CLAUDE.md の基準の一覧。',
+    authority: 'Decision by hiz8 (GitHub hiz8), 2026-12-08: まとめの文は判定の組が同じときに限って同じ文になる（判定の違いは文の違いとして読み手に伝わる）。src/lib/contrast-ratio.js の summarize の JSDoc（判定のまとめの一文）と、CLAUDE.md の基準の一覧。',
     limits: '文面そのものは確かめない（レビューで変わりうる）。',
   },
   histories: {
@@ -594,5 +594,5 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'summaries' ? { ...o, value: { first: 'x', second: 'x' } } : o)),
     },
   ],
-  owns: ['js/contrast-ratio.js#summarize'],
+  owns: ['src/lib/contrast-ratio.js#summarize'],
 });

@@ -11,7 +11,7 @@ import {
     summarize,
     toHex,
     toRGB8,
-} from './contrast-ratio.js';
+} from '../lib/contrast-ratio.js';
 import { bindFieldFeedback } from './field-feedback.js';
 import { createAnnouncer } from './announce.js';
 import './sw-register.js';
@@ -90,7 +90,7 @@ const probes = [
  * 1 つの probe で、色を sRGB にする。
  * @param {HTMLElement} probe
  * @param {string} value
- * @returns {import('./contrast-ratio.js').SRGBColor | null}
+ * @returns {import('../lib/contrast-ratio.js').SRGBColor | null}
  */
 function resolveIn(probe, value) {
     // CSSOM で指定する（CSP の style-src の対象外）。解釈できない値は無視され、空のままになる。
@@ -110,7 +110,7 @@ function resolveIn(probe, value) {
 /**
  * CSS の色の文字列を sRGB の色にする。
  * @param {string} text
- * @returns {{ color: import('./contrast-ratio.js').SRGBColor } | { error: 'invalid' | 'contextual' } | null}
+ * @returns {{ color: import('../lib/contrast-ratio.js').SRGBColor } | { error: 'invalid' | 'contextual' } | null}
  *   空（空白だけ）なら null。
  */
 function resolveColor(text) {
@@ -134,7 +134,7 @@ function resolveColor(text) {
  * @property {HTMLElement} errorText
  * @property {() => void} sync
  * @property {boolean} opaqueOnly 不透明な色だけを受け付けるか（背景色）
- * @property {import('./contrast-ratio.js').SRGBColor | null} color 計算に使える色（なければ null）
+ * @property {import('../lib/contrast-ratio.js').SRGBColor | null} color 計算に使える色（なければ null）
  * @property {string} error いまの値のエラー（なければ空）
  */
 
