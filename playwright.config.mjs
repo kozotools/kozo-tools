@@ -20,7 +20,7 @@ export default defineConfig({
         command:
           'npx astro build && npx wrangler dev -c tests/wrangler.test.jsonc --port 4173 --ip 127.0.0.1',
         url: BASE_URL,
-        env: { WRANGLER_SEND_METRICS: 'false' },
+        env: { WRANGLER_SEND_METRICS: 'false', ASTRO_TELEMETRY_DISABLED: '1' },
         reuseExistingServer: !process.env.CI,
       },
 });
