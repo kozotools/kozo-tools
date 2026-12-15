@@ -1,4 +1,4 @@
-// js/contrast-ratio.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+// src/lib/contrast-ratio.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 import { test, expect } from 'vitest';
 import {
   CRITERIA,
