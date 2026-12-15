@@ -75,4 +75,17 @@ describe('build output', () => {
   it('qr is registered', () => {
     expect(TOOLS.map((tool) => tool.slug)).toContain('qr');
   });
+
+  it('every tool is registered', () => {
+    expect(TOOLS.map((tool) => tool.slug)).toEqual([
+      'qr', 'json', 'contrast', 'password', 'diff', 'url', 'svg', 'ratio', 'timestamp',
+    ]);
+  });
+
+  it('site.css keeps only the design system', async () => {
+    const source = await readFile(new URL('../../src/styles/site.css', import.meta.url), 'utf8');
+    const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/@layer\s+reset\s*,\s*base\s*,\s*components\s*,\s*tools\s*;/);
+    expect(css).not.toMatch(/@layer\s+tools\s*\{\s*[^\s}]/);
+  });
 });
