@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
+import { openControlled } from './helpers/service-worker.mjs';
+import { TOOLS } from '../src/tools.js';
 
-const PAGE = './diff.html';
+const PAGE = './diff';
 
 /** 2 つの欄に入力する（入力に合わせて比較される）。 */
 async function compare(page, before, after) {
@@ -42,17 +44,22 @@ test('shows the tool with a link to the top page', async ({ page }) => {
 test('the top page links to every tool in order', async ({ page }) => {
   await openApp(page, './');
   const links = page.getByRole('navigation').getByRole('link');
-  expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]))).toEqual([
-    ['QR', 'qr.html'],
-    ['JSON', 'json.html'],
-    ['Contrast', 'contrast.html'],
-    ['Password', 'password.html'],
-    ['Diff', 'diff.html'],
-    ['URL', 'url.html'],
-    ['SVG', 'svg.html'],
-    ['Ratio', 'ratio.html'],
-    ['Timestamp', 'timestamp.html'],
-  ]);
+  // 移行中は TOOLS にあるツールだけが並ぶ。全ツールの移行が済めば、この一覧と完全に一致する。
+  const ALL = [
+    ['QR', '/qr'],
+    ['JSON', '/json'],
+    ['Contrast', '/contrast'],
+    ['Password', '/password'],
+    ['Diff', '/diff'],
+    ['URL', '/url'],
+    ['SVG', '/svg'],
+    ['Ratio', '/ratio'],
+    ['Timestamp', '/timestamp'],
+  ];
+  expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]))).toEqual(
+    ALL.slice(0, TOOLS.length),
+  );
+  expect(TOOLS.map((t) => [t.name, `/${t.slug}`])).toEqual(ALL.slice(0, TOOLS.length));
 });
 
 test('shows changes side by side with changed words marked', async ({ page }) => {
@@ -70,7 +77,7 @@ test('shows changes side by side with changed words marked', async ({ page }) =>
   await expect(page.locator('.diff-table del')).toHaveText(['brown']);
   await expect(page.locator('.diff-table ins')).toHaveText(['red']);
   await expect(page.getByRole('columnheader')).toHaveText(['変更前の行', '種類', '変更前', '変更後の行', '種類', '変更後']);
-  expect(page.url()).toMatch(/diff\.html$/);
+  expect(page.url()).toMatch(/\/diff$/);
 });
 
 test('marks changed words in Japanese text', async ({ page }) => {
@@ -237,4 +244,23 @@ test('no CSP violations while comparing', async ({ page }) => {
   await compare(page, 'a\nb', 'a\nc');
   await viewButton(page, '1 列').click();
   expect(await getViolations(page)).toEqual([]);
+});
+
+test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの Diff ツールがオフラインで動くこと。
+  // .html の URL は、オンラインでのサーバーと同じく SW が /diff へ転送する（クエリは引き継ぐ）。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['./diff.html', './diff'],
+    ['./diff.html?x=1', './diff?x=1'],
+    ['./diff', './diff'],
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
+    await expect(page, path).toHaveTitle('Diff - Kozo Tools');
+  }
+  await page.locator('#diff-before').fill('a\nb');
+  await page.locator('#diff-after').fill('a\nc');
+  await expect(page.locator('#diff-count')).toHaveText('削除 1 行・追加 1 行');
 });

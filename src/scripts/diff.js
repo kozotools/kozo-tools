@@ -1,6 +1,6 @@
 // Diff: 2 つのテキストの差分（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
-import { diffInline, diffLines } from './text-diff.js';
+import { diffInline, diffLines } from '../lib/text-diff.js';
 import { bindSegmented } from './segmented.js';
 import { createAnnouncer } from './announce.js';
 import { liveUpdate } from './live-update.js';
@@ -133,7 +133,7 @@ function buildRows(layout) {
  * 差分が最小でない（上限を超えた）とき、また 1 回の比較で調べた文字数が上限を超えたら求めない。
  * @param {number} before 変更前の行
  * @param {number} after 変更後の行
- * @returns {{ before: import('./text-diff.js').Part[], after: import('./text-diff.js').Part[] } | null}
+ * @returns {{ before: import('../lib/text-diff.js').Part[], after: import('../lib/text-diff.js').Part[] } | null}
  */
 function inlineFor(before, after) {
     if (!result.exact) return null;
@@ -207,7 +207,7 @@ function sign(type, state) {
 /**
  * 行の内容。行の中の差分があれば、変わった部分を del / ins で示す。
  * @param {string} text
- * @param {import('./text-diff.js').Part[] | null} parts
+ * @param {import('../lib/text-diff.js').Part[] | null} parts
  * @param {'del' | 'ins'} tag
  * @param {string} state
  */

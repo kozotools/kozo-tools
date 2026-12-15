@@ -1,5 +1,5 @@
 /*
-この oracle は DIFF KOZO の差分（`js/text-diff.js`）が、2 つのテキストの違いを最小の手順で、元のテキストを
+この oracle は DIFF KOZO の差分（`src/lib/text-diff.js`）が、2 つのテキストの違いを最小の手順で、元のテキストを
 変えずに示すという約束を、画面と同じ呼び方（diffLines(before, after, { ignoreWhitespace })、変更行の組ごとの
 diffInline(a, b, { ignoreWhitespace })）と、その中で使う splitLines、diffSequences の戻り値で確かめる。
 
@@ -54,7 +54,7 @@ gap check で残る変更（2026-12-08、全 10 件）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Verdict } from '@tanstack/oracles';
-import { INLINE_BUDGET, INLINE_MAX_LENGTH, diffInline, diffLines, diffSequences, splitLines } from '../js/text-diff.js';
+import { INLINE_BUDGET, INLINE_MAX_LENGTH, diffInline, diffLines, diffSequences, splitLines } from '../src/lib/text-diff.js';
 
 // ---- モデル -------------------------------------------------------------------
 
@@ -175,7 +175,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'split' ? { ...o, value: { lines: [...(o.value as Text).lines, ''], finalNewline: false } } : o)),
     },
   ],
-  owns: ['js/text-diff.js#splitLines'],
+  owns: ['src/lib/text-diff.js#splitLines'],
 });
 
 // ---- 法則 2：行の差分 ---------------------------------------------------------
@@ -308,7 +308,7 @@ oracleProperty({
         }),
     },
   ],
-  owns: ['js/text-diff.js#diffLines', 'js/text-diff.js#normalize', 'js/text-diff.js#intern', 'js/text-diff.js#groupChanges'],
+  owns: ['src/lib/text-diff.js#diffLines', 'src/lib/text-diff.js#normalize', 'src/lib/text-diff.js#intern', 'src/lib/text-diff.js#groupChanges'],
 });
 
 // ---- 法則 3：上限つきの差分 ---------------------------------------------------
@@ -417,7 +417,7 @@ oracleProperty({
         }),
     },
   ],
-  owns: ['js/text-diff.js#diffSequences', 'js/text-diff.js#middleSnake'],
+  owns: ['src/lib/text-diff.js#diffSequences', 'src/lib/text-diff.js#middleSnake'],
 });
 
 // ---- 法則 4：行の中の差分 -----------------------------------------------------
@@ -608,5 +608,5 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'parts' ? { ...o, value: { before: [], after: [] } } : o)),
     },
   ],
-  owns: ['js/text-diff.js#diffInline', 'js/text-diff.js#tokenize', 'js/text-diff.js#toParts'],
+  owns: ['src/lib/text-diff.js#diffInline', 'src/lib/text-diff.js#tokenize', 'src/lib/text-diff.js#toParts'],
 });
