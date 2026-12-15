@@ -1,5 +1,5 @@
 /*
-この oracle は RATIO KOZO の計算（`js/ratio-calc.js`）が、入力欄の文字列を書かれたとおりの 10 進の長さとして
+この oracle は RATIO KOZO の計算（`src/lib/ratio-calc.js`）が、入力欄の文字列を書かれたとおりの 10 進の長さとして
 読み、その長さを短辺とした長辺と、長辺とした短辺の真の値を、黄金比と白銀比のそれぞれで、選んだ桁数に
 正しく四捨五入して返すという
 約束を、画面と同じ呼び方（parseLength → calculate）の戻り値で確かめる。
@@ -47,7 +47,7 @@ gap check で残る変更はない（2026-12-09、npm run test:oracles）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Observation, Verdict } from '@tanstack/oracles';
-import { calculate, parseLength } from '../js/ratio-calc.js';
+import { calculate, parseLength } from '../src/lib/ratio-calc.js';
 
 // ---- 有理数と比（モデル。本番コードを使わない） ------------------------------
 
@@ -259,7 +259,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'results' ? { ...o, value: { ...(o.value as Results), golden: { ...(o.value as Results).golden, short: `0${(o.value as Results).golden.short}` } } } : o)),
     },
   ],
-  owns: ['js/ratio-calc.js#calculate'],
+  owns: ['src/lib/ratio-calc.js#calculate'],
 });
 
 // ---- 法則 2：読み取り ------------------------------------------------------------
@@ -406,7 +406,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'parsed' ? { ...o, value: { digits: '1000', scale: 0 } } : o)),
     },
   ],
-  owns: ['js/ratio-calc.js#parseLength'],
+  owns: ['src/lib/ratio-calc.js#parseLength'],
 });
 
 // ---- 法則 3：桁数の範囲 ------------------------------------------------------------
@@ -468,5 +468,5 @@ oracleProperty({
   // 範囲外の桁数は計算を始める前に断る。BigInt の負のべき乗が投げる RangeError に頼って先へ進む変更は、
   // 同じ観測のまま仕事が増えるので、仕事の上限で退ける。
   work: { ratio: 1.5 },
-  owns: ['js/ratio-calc.js#calculate'],
+  owns: ['src/lib/ratio-calc.js#calculate'],
 });

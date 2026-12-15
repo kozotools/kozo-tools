@@ -9,4 +9,5 @@ export const TOOLS = [
   { slug: 'diff', name: 'Diff', description: '2 つのテキストの差分を見る' },
   { slug: 'url', name: 'URL', description: 'URL をエンコード・デコードする' },
   { slug: 'svg', name: 'SVG', description: 'SVG を Data URL にする' },
+  { slug: 'ratio', name: 'Ratio', description: '黄金比・白銀比で長さを求める' },
 ];

@@ -1,6 +1,6 @@
 // Ratio: 黄金比・白銀比で長さを計算する（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
-import { MAX_DIGITS, calculate, parseLength } from './ratio-calc.js';
+import { MAX_DIGITS, calculate, parseLength } from '../lib/ratio-calc.js';
 import { bindFieldFeedback } from './field-feedback.js';
 import { copyText, resetCopyButton } from './copy-button.js';
 import './sw-register.js';
@@ -89,7 +89,7 @@ let active = cells[0];
 
 /**
  * 長さを書き直す（全角や先頭の 0 をそろえる）。
- * @param {import('./ratio-calc.js').Length} length
+ * @param {import('../lib/ratio-calc.js').Length} length
  */
 function formatLength({ digits, scale }) {
     const text = digits.toString().padStart(scale + 1, '0');

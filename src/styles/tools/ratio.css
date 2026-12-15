@@ -1,0 +1,170 @@
+@layer reset, base, components, tools;
+
+@layer tools {
+    /* ---------- Ratio ---------- */
+    .ratio {
+        max-inline-size: 56rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-10);
+    }
+
+    .ratio-form {
+        inline-size: 100%;
+        max-inline-size: 25rem;
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-4);
+
+        & .k-input {
+            font-size: 1.25rem;
+        }
+    }
+
+    .ratio-length {
+        flex: 1;
+    }
+
+    .ratio-decimals {
+        flex: 0 0 8rem;
+
+        & .k-input {
+            padding-inline-end: 3.25rem;
+        }
+
+        /* 数値の増減ボタンの左に置く。 */
+        & .k-field__suffix {
+            inset-inline-end: 2rem;
+        }
+    }
+
+    .ratio-output {
+        inline-size: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: var(--space-8) 48px;
+    }
+
+    .ratio-table {
+        border-collapse: collapse;
+        font-size: 0.875rem;
+
+        & :is(th, td) {
+            padding: 6px var(--space-3);
+            text-align: end;
+            font-weight: 400;
+        }
+
+        & th {
+            color: var(--muted);
+        }
+
+        & td {
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+
+        &[data-state="invalid"] td {
+            color: var(--muted);
+        }
+    }
+
+    /* 押すとコピーする値（点線の下線）。図に示している値は薄い地と実線。 */
+    .ratio-pick {
+        min-block-size: var(--size-control-s);
+        padding: 0 var(--space-1);
+        font: inherit;
+        font-size: 1.25rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        background: transparent;
+        border: 0;
+        text-align: inherit;
+        text-decoration: underline dotted var(--muted);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.25em;
+        cursor: pointer;
+
+        &:hover,
+        &[data-active] {
+            background-color: var(--brand-tint);
+        }
+
+        &[data-active] {
+            text-decoration: underline solid var(--text);
+            text-decoration-thickness: 1px;
+        }
+
+        &:disabled {
+            text-decoration: none;
+            color: var(--muted);
+            cursor: default;
+        }
+    }
+
+    /* 数値を押したときの「コピーしました」。表の幅を変えないよう、数値の左に重ねる。 */
+    .ratio-copy {
+        position: relative;
+        display: inline-block;
+    }
+
+    .ratio-copy .ratio-copy-tip {
+        inset-block-start: 50%;
+        inset-inline-end: 100%;
+        margin-inline-end: var(--space-2);
+        padding: 0.125rem var(--space-2);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius);
+        pointer-events: none;
+        translate: 0 -50%;
+    }
+
+    .ratio-figure {
+        --figure-size: min(18rem, 60vw);
+
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .ratio-figure__caption {
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    .ratio-label {
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+    /* いま選んだ値のラベルを太字にする。 */
+    .ratio-figure[data-kind="long"] .ratio-rect__bottom,
+    .ratio-figure[data-kind="short"] .ratio-rect__side {
+        font-weight: 600;
+    }
+
+    /* 比の長方形：長辺を横、短辺を縦に置き、ラベルは下と右。 */
+    .ratio-rect {
+        display: grid;
+        grid-template-columns: var(--figure-size) minmax(0, 8rem);
+        align-items: center;
+        gap: var(--space-2) 10px;
+    }
+
+    .ratio-rect__shape {
+        aspect-ratio: var(--ratio);
+        box-sizing: border-box;
+        background: var(--surface-result);
+        border: 1px solid var(--text);
+    }
+
+    .ratio-rect__bottom {
+        grid-column: 1;
+        text-align: center;
+    }
+}
