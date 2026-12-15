@@ -1,6 +1,6 @@
-// js/svg-data-url.js の単体テスト（DOM を使わないので Node の Vitest で実行する）。
+// src/lib/svg-data-url.js の単体テスト（DOM を使わないので Node の Vitest で実行する）。
 import { test, expect } from 'vitest';
-import { cssURL, svgToDataURL } from '../../js/svg-data-url.js';
+import { cssURL, svgToDataURL } from '../../src/lib/svg-data-url.js';
 
 /** Data URL を Fetch Standard の data: URL の読み方（Node の fetch）で読む。 */
 async function read(url) {

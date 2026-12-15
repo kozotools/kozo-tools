@@ -1,5 +1,5 @@
 /*
-この oracle は SVG KOZO の変換（`js/svg-data-url.js`）が、入力した SVG のテキストを、前後の空白だけを除いて
+この oracle は SVG KOZO の変換（`src/lib/svg-data-url.js`）が、入力した SVG のテキストを、前後の空白だけを除いて
 そのまま読み戻せる Data URL にし、HTML の属性値や CSS の url("…") にそのまま書ける形で出すという約束を、
 画面と同じ呼び方（svgToDataURL(text, encoding)、cssURL(dataURL)）の戻り値と、その Data URL を Fetch の
 data: URL の読み方で読んだ結果で確かめる。
@@ -47,7 +47,7 @@ MIME タイプに charset を付けない）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Observation, Verdict } from '@tanstack/oracles';
-import { cssURL, svgToDataURL } from '../js/svg-data-url.js';
+import { cssURL, svgToDataURL } from '../src/lib/svg-data-url.js';
 
 // ---- 生成する履歴 -----------------------------------------------------------
 
@@ -234,7 +234,7 @@ oracleProperty({
       },
     },
   ],
-  owns: ['js/svg-data-url.js#svgToDataURL'],
+  owns: ['src/lib/svg-data-url.js#svgToDataURL'],
 });
 
 // ---- 法則 2：URL エンコードの形 ----------------------------------------------
@@ -298,7 +298,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'url' && typeof o.value === 'string' ? { ...o, value: o.value.replaceAll('%3C', '<') } : o)),
     },
   ],
-  owns: ['js/svg-data-url.js#svgToDataURL'],
+  owns: ['src/lib/svg-data-url.js#svgToDataURL'],
 });
 
 // ---- 法則 3：Base64 の形 ------------------------------------------------------
@@ -369,7 +369,7 @@ oracleProperty({
   ],
   // 本文の長さだけで決まる量の処理をする（区切りちょうどで空の断片を足すような余計な処理を拒む）。
   work: { ratio: 1 },
-  owns: ['js/svg-data-url.js#svgToDataURL'],
+  owns: ['src/lib/svg-data-url.js#svgToDataURL'],
 });
 
 // ---- 法則 4：CSS の形 ---------------------------------------------------------
@@ -428,5 +428,5 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'css' && typeof o.value === 'string' ? { ...o, value: `url('${o.value.slice(5, -2)}')` } : o)),
     },
   ],
-  owns: ['js/svg-data-url.js#cssURL'],
+  owns: ['src/lib/svg-data-url.js#cssURL'],
 });

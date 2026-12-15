@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
+import { openControlled } from './helpers/service-worker.mjs';
 
-const PAGE = './svg.html';
+const PAGE = './svg';
 const SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#049dbf"/></svg>';
 const SQUARE_URL =
   'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2220%22%3E%3Crect width=%2240%22 height=%2220%22 fill=%22%23049dbf%22/%3E%3C/svg%3E';
@@ -46,7 +47,7 @@ test('converts to a URL-encoded Data URL and shows the preview', async ({ page }
   await expect(page.locator('#svg-preview')).toBeVisible();
   await expect(page.locator('#svg-preview')).toHaveAttribute('src', SQUARE_URL);
   expect(await previewSize(page)).toEqual({ width: 40, height: 20 });
-  expect(page.url()).toMatch(/svg\.html$/);
+  expect(page.url()).toMatch(/\/svg$/);
 });
 
 test('keeps Japanese text, # and % readable in the preview', async ({ page }) => {
@@ -206,4 +207,23 @@ test('no CSP violations while converting, previewing and copying', async ({ page
   await convert(page, '<svg><bad');
   await expect(page.locator('#svg-status')).toContainText('画像として表示できませんでした');
   expect(await getViolations(page)).toEqual([]);
+});
+
+test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの SVG ツールがオフラインで動くこと。
+  // .html の URL は、オンラインでのサーバーと同じく SW が /svg へ転送する（クエリは引き継ぐ）。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['./svg.html', './svg'],
+    ['./svg.html?x=1', './svg?x=1'],
+    ['./svg', './svg'],
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
+    await expect(page, path).toHaveTitle('SVG - Kozo Tools');
+  }
+  await page.locator('#svg-input').fill('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
+  await expect(page.locator('#svg-result')).toHaveValue('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22/%3E');
+  await expect(page.locator('#svg-preview')).toBeVisible();
 });

@@ -8,4 +8,5 @@ export const TOOLS = [
   { slug: 'password', name: 'Password', description: 'パスワードを作る' },
   { slug: 'diff', name: 'Diff', description: '2 つのテキストの差分を見る' },
   { slug: 'url', name: 'URL', description: 'URL をエンコード・デコードする' },
+  { slug: 'svg', name: 'SVG', description: 'SVG を Data URL にする' },
 ];
