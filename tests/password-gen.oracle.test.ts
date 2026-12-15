@@ -1,5 +1,5 @@
 /*
-この oracle は PASSWORD KOZO の生成（`js/password-gen.js` の `randomIndex`、`buildCharsets`、
+この oracle は PASSWORD KOZO の生成（`src/lib/password-gen.js` の `randomIndex`、`buildCharsets`、
 `generatePassword`、`entropyBits`、`strengthLabel`）が、選んだ文字だけで、どのパスワードも同じ確率で出るように
 作り、その強さを正しく示すという約束を、画面と同じ呼び方（buildCharsets → generatePassword、
 Math.floor(entropyBits) → strengthLabel）の戻り値で確かめる。乱数は fill を差し替えて決まった列にする。
@@ -51,7 +51,7 @@ gap check で残る変更（2026-12-08、全 1 件）：作れるパスワード
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Verdict } from '@tanstack/oracles';
-import { buildCharsets, countPasswords, entropyBits, generatePassword, parseSymbols, randomIndex, strengthLabel } from '../js/password-gen.js';
+import { buildCharsets, countPasswords, entropyBits, generatePassword, parseSymbols, randomIndex, strengthLabel } from '../src/lib/password-gen.js';
 
 // ---- 文字の一覧（CLAUDE.md：A–Z, a–z, 0–9 and the 32 ASCII symbols / "Exclude ambiguous" removes 0Oo1lI from letters and digits only） ----
 
@@ -182,7 +182,7 @@ oracleProperty({
       driver: ({ n, values }, observe) => observe('result', { kind: 'index', index: values[0] % n, draws: 1 }),
     },
   ],
-  owns: ['js/password-gen.js#randomIndex'],
+  owns: ['src/lib/password-gen.js#randomIndex'],
 });
 
 // ---- 法則 2：選んだ文字だけ -------------------------------------------------
@@ -246,7 +246,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'password' ? { ...o, value: `0${String(o.value).slice(1)}` } : o)),
     },
   ],
-  owns: ['js/password-gen.js#buildCharsets', 'js/password-gen.js#generatePassword'],
+  owns: ['src/lib/password-gen.js#buildCharsets', 'src/lib/password-gen.js#generatePassword'],
 });
 
 // ---- 法則 3：どれも同じ確率 -------------------------------------------------
@@ -298,7 +298,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'distinct' ? { ...o, value: 2 ** 5 } : o)),
     },
   ],
-  owns: ['js/password-gen.js#generatePassword', 'js/password-gen.js#randomIndex'],
+  owns: ['src/lib/password-gen.js#generatePassword', 'src/lib/password-gen.js#randomIndex'],
 });
 
 // ---- 法則 4：全体の引き直し -------------------------------------------------
@@ -374,7 +374,7 @@ oracleProperty({
         }),
     },
   ],
-  owns: ['js/password-gen.js#generatePassword'],
+  owns: ['src/lib/password-gen.js#generatePassword'],
 });
 
 // ---- 法則 5：強さ -------------------------------------------------------------
@@ -517,7 +517,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'strength' ? { ...o, value: { ...(o.value as object), label: '普通' } } : o)),
     },
   ],
-  owns: ['js/password-gen.js#entropyBits', 'js/password-gen.js#countPasswords', 'js/password-gen.js#log2BigInt', 'js/password-gen.js#strengthLabel'],
+  owns: ['src/lib/password-gen.js#entropyBits', 'src/lib/password-gen.js#countPasswords', 'src/lib/password-gen.js#log2BigInt', 'src/lib/password-gen.js#strengthLabel'],
 });
 
 // ---- 法則 6：記号の一覧 -----------------------------------------------------
@@ -578,7 +578,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'parsed' ? { ...o, value: { ...(o.value as object), invalid: ['\uD83D', '\uDE00'], invalidCount: 2 } } : o)),
     },
   ],
-  owns: ['js/password-gen.js#parseSymbols'],
+  owns: ['src/lib/password-gen.js#parseSymbols'],
 });
 
 // ---- 法則 7：種類ごとの文字の一覧 -------------------------------------------
@@ -643,7 +643,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'sets' ? { ...o, value: [...(o.value as string[][]), []] } : o)),
     },
   ],
-  owns: ['js/password-gen.js#buildCharsets'],
+  owns: ['src/lib/password-gen.js#buildCharsets'],
 });
 
 // ---- 法則 8：作れない設定 ---------------------------------------------------
@@ -703,5 +703,5 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { length: 2 } } : o)),
     },
   ],
-  owns: ['js/password-gen.js#generatePassword'],
+  owns: ['src/lib/password-gen.js#generatePassword'],
 });

@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { AMBIGUOUS, CHARSETS, MAX_LENGTH, MIN_LENGTH, STRENGTHS } from '../js/password-gen.js';
+import { openControlled } from './helpers/service-worker.mjs';
+import { AMBIGUOUS, CHARSETS, MAX_LENGTH, MIN_LENGTH, STRENGTHS } from '../src/lib/password-gen.js';
 
-const PAGE = './password.html';
+const PAGE = './password';
 
 const result = (page) => page.locator('#pw-result');
 const generateButton = (page) => page.getByRole('button', { name: '作り直す', exact: true });
@@ -31,7 +32,7 @@ test('shows the tool and a password on load', async ({ page }) => {
 
 test('the top page links to the password tool', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('link', { name: 'Password' })).toHaveAttribute('href', 'password.html');
+  await expect(page.getByRole('link', { name: 'Password' })).toHaveAttribute('href', '/password');
 });
 
 test('the form limits match the generator', async ({ page }) => {
@@ -52,7 +53,7 @@ test('generate makes a new password and announces it', async ({ page }) => {
   await expect(result(page)).not.toHaveValue(first);
   const message = '20 文字のパスワードを作りました。強さ: とても強い';
   await expect(page.locator('#pw-status')).toHaveText(message);
-  expect(page.url()).toMatch(/password\.html$/);
+  expect(page.url()).toMatch(/\/password$/);
   // 同じ文面が続くと読み上げないスクリーンリーダーがあるため、2 回目は末尾を変える。
   await generateButton(page).click();
   await expect.poll(() => page.locator('#pw-status').evaluate((el) => el.textContent)).toBe(`${message}\u00A0`);
@@ -318,4 +319,23 @@ test('the password fits without field-sizing support', async ({ browser }) => {
   const size = await result(page).evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
   expect(size.client).toBeGreaterThanOrEqual(size.scroll);
   await context.close();
+});
+
+test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの Password ツールがオフラインで動くこと。
+  // .html の URL は、オンラインでのサーバーと同じく SW が /password へ転送する（クエリは引き継ぐ）。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['./password.html', './password'],
+    ['./password.html?x=1', './password?x=1'],
+    ['./password', './password'],
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
+    await expect(page, path).toHaveTitle('Password - Kozo Tools');
+    await expect(page.locator('#pw-result'), path).toHaveValue(/^.{20}$/);
+  }
+  await page.getByRole('button', { name: '作り直す', exact: true }).click();
+  await expect(page.locator('#pw-status')).toContainText('パスワードを作りました');
 });

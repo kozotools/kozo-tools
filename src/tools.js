@@ -5,4 +5,5 @@ export const TOOLS = [
   { slug: 'qr', name: 'QR', description: 'QR コードを作る' },
   { slug: 'json', name: 'JSON', description: 'JSON を整形する' },
   { slug: 'contrast', name: 'Contrast', description: '2 色のコントラスト比を確かめる' },
+  { slug: 'password', name: 'Password', description: 'パスワードを作る' },
 ];
