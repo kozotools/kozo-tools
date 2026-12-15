@@ -1,0 +1,42 @@
+---
+import Shell from '../layouts/Shell.astro';
+import CopyButton from '../components/CopyButton.astro';
+import Segmented from '../components/Segmented.astro';
+import '../styles/tools/url.css';
+---
+<Shell title="URL">
+    <main class="k-shell__main k-shell__main--wide">
+        <form id="url-form" class="k-columns">
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="url-text">テキスト</label>
+                    <CopyButton for="url-text" variant="k-button--text" label="テキストをコピー" />
+                </div>
+                <textarea id="url-text" class="k-input k-input--code url-area" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
+                <div class="k-status-row">
+                    <p id="url-text-status" class="k-status" data-state="error"></p>
+                    <button class="k-button k-button--text" type="button" data-locate="url-text" hidden>エラーの位置へ</button>
+                </div>
+            </div>
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="url-encoded">エンコード済み</label>
+                    <Segmented id="url-format" label="形式" options={[
+                        { value: 'component', label: 'URL の一部' },
+                        { value: 'uri', label: 'URL 全体' },
+                        { value: 'form', label: 'フォーム' },
+                    ]} />
+                    <CopyButton for="url-encoded" variant="k-button--text" label="エンコード済みの値をコピー" />
+                </div>
+                <textarea id="url-encoded" class="k-input k-input--code url-area" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
+                <div class="k-status-row">
+                    <p id="url-encoded-status" class="k-status" data-state="error"></p>
+                    <button class="k-button k-button--text" type="button" data-locate="url-encoded" hidden>エラーの位置へ</button>
+                </div>
+            </div>
+            <p id="url-announce" class="visually-hidden" role="status"></p>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+    </main>
+    <script>import '../scripts/url.js';</script>
+</Shell>

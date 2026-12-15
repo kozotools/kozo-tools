@@ -1,0 +1,14 @@
+@layer reset, base, components, tools;
+
+@layer tools {
+    /* ---------- URL ---------- */
+    .url-area {
+        overflow-wrap: anywhere;
+    }
+
+    @media (width >= 48rem) {
+        .url-area {
+            min-block-size: 15rem;
+        }
+    }
+}

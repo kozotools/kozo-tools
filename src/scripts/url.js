@@ -1,8 +1,8 @@
 // URL: URL エンコード・デコード（ES モジュール）。
 // テキストとエンコード済みの 2 つの欄のどちらに書いても、もう一方を書き換える。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
-import { PercentEncodingError, decode, encode } from './url-codec.js';
-import { lineColumn } from './json-format.js';
+import { PercentEncodingError, decode, encode } from '../lib/url-codec.js';
+import { lineColumn } from '../lib/json-format.js';
 import { resetCopy } from './copy-button.js';
 import { bindSegmented } from './segmented.js';
 import { createAnnouncer } from './announce.js';

@@ -767,17 +767,6 @@
 
 /* ---------- tools（各ツールの画面） ---------- */
 @layer tools {
-    /* ---------- URL ---------- */
-    .url-area {
-        overflow-wrap: anywhere;
-    }
-
-    @media (width >= 48rem) {
-        .url-area {
-            min-block-size: 15rem;
-        }
-    }
-
     /* ---------- SVG ---------- */
     /* 左に SVG、右にプレビューと結果。プレビューの枠の上端を SVG の欄の上端に、結果の下端を SVG の欄の下端にそろえる。 */
     .svg-form {

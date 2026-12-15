@@ -1,5 +1,5 @@
 /*
-この oracle は URL KOZO の計算（`js/url-codec.js`）が、テキストを形式ごとの規則でパーセントエンコードし、
+この oracle は URL KOZO の計算（`src/lib/url-codec.js`）が、テキストを形式ごとの規則でパーセントエンコードし、
 %XX を正しい UTF-8 としてだけ戻し、戻せない入力は最初の不正箇所の範囲つきのエラーにするという約束を、
 `encode(text, format)` と `decode(text, format)` の戻り値と投げたエラーで確かめる。
 
@@ -54,7 +54,7 @@ gap check で残る変更はない（2026-12-09、npm run test:oracles）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Observation, Verdict } from '@tanstack/oracles';
-import { decode, encode } from '../js/url-codec.js';
+import { decode, encode } from '../src/lib/url-codec.js';
 
 // ---- 生成する履歴 -----------------------------------------------------------
 
@@ -310,7 +310,7 @@ oracleProperty({
       corrupt: corruptOutcome((v) => ('ok' in v ? { ok: v.ok.toLowerCase() } : v)),
     },
   ],
-  owns: ['js/url-codec.js#encode'],
+  owns: ['src/lib/url-codec.js#encode'],
 });
 
 oracleProperty({
@@ -351,7 +351,7 @@ oracleProperty({
       corrupt: corruptOutcome((v) => ('ok' in v ? { ok: v.ok.replaceAll('%25', '%') } : v)),
     },
   ],
-  owns: ['js/url-codec.js#encode'],
+  owns: ['src/lib/url-codec.js#encode'],
 });
 
 oracleProperty({
@@ -388,7 +388,7 @@ oracleProperty({
       corrupt: corruptOutcome((v) => ('ok' in v ? { ok: v.ok.replaceAll('%7E', '~') } : v)),
     },
   ],
-  owns: ['js/url-codec.js#encode'],
+  owns: ['src/lib/url-codec.js#encode'],
 });
 
 // ---- 法則 4：デコード -------------------------------------------------------
@@ -456,7 +456,7 @@ oracleProperty({
       corrupt: corruptOutcome(() => ({ ok: '߿' })),
     },
   ],
-  owns: ['js/url-codec.js#decode'],
+  owns: ['src/lib/url-codec.js#decode'],
 });
 
 // ---- 法則 5：エラーの範囲 ---------------------------------------------------
@@ -540,7 +540,7 @@ oracleProperty({
       driver: ({ text, format }, observe) => observe('outcome', run(() => encode(text.replace(/[\uD800-\uDFFF](?![\uDC00-\uDFFF])/g, '�'), format))),
     },
   ],
-  owns: ['js/url-codec.js#encode', 'js/url-codec.js#decode'],
+  owns: ['src/lib/url-codec.js#encode', 'src/lib/url-codec.js#decode'],
 });
 
 // ---- 法則 6：往復 -----------------------------------------------------------
@@ -578,7 +578,7 @@ oracleProperty({
       driver: ({ text, format }, observe) => observe('outcome', run(() => decode(encode(text, format).replaceAll('%2B', '+'), 'form'))),
     },
   ],
-  owns: ['js/url-codec.js#encode', 'js/url-codec.js#decode'],
+  owns: ['src/lib/url-codec.js#encode', 'src/lib/url-codec.js#decode'],
 });
 
 // ---- 法則 7：形式 -----------------------------------------------------------
@@ -639,5 +639,5 @@ oracleProperty({
       },
     },
   ],
-  owns: ['js/url-codec.js#encode', 'js/url-codec.js#decode'],
+  owns: ['src/lib/url-codec.js#encode', 'src/lib/url-codec.js#decode'],
 });
