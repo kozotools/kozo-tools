@@ -49,7 +49,7 @@ const status = document.getElementById('diff-status');
 const resultBox = document.getElementById('diff-result');
 const announcer = createAnnouncer(document.getElementById('diff-announce'));
 const view = bindSegmented(document.getElementById('diff-view'), rerender);
-// 狭い画面では左右に並べず、いつも 1 列で表示する（src/styles/site.css の切り替えボタンを隠す条件と同じ）。
+// 狭い画面では左右に並べず、いつも 1 列で表示する（src/styles/tools/diff.css の切り替えボタンを隠す条件と同じ）。
 const NARROW = matchMedia('(width < 48rem)');
 
 /** @type {{ before: string, after: string } | null} 表示中の結果の入力（オプションの変更で比較し直す）。 */

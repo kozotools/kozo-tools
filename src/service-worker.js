@@ -1,7 +1,8 @@
-// Kozo Tools の Service Worker（オフライン対応）の雛形。
+// Kozo Tools の Service Worker（オフライン対応）。/sw.js として配信する。
 //
-// ビルドの最後に integrations/offline.mjs が 3 つの置き場所（CACHE_NAME、PRECACHE_URLS、PAGES）を
-// 埋めて dist/sw.js に書き出す。classic script として登録されるので、import / export は使わない。
+// CACHE_NAME、PRECACHE_URLS、PAGES の値は、ビルドの最後に integrations/offline.mjs が dist の中身から
+// 埋める（src/service-worker.js では空の置き場所、dist/sw.js では埋めた値）。
+// classic script として登録されるので、import / export は使わない。
 //
 // - インストール時に、dist の配信するファイル一式をまとめてプリキャッシュする（1 つでも失敗すれば入れ替えない）。
 // - 以降はキャッシュだけから返す（キャッシュ優先）。1 回の表示で古い版と新しい版のファイルが混ざらない。
