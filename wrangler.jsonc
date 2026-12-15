@@ -1,6 +1,8 @@
 {
   "name": "kozo",
   "compatibility_date": "2026-12-15",
+  // wrangler の利用状況の計測を送らない（環境変数 WRANGLER_SEND_METRICS がなくても）
+  "send_metrics": false,
   "assets": {
     "directory": "./dist",
     "html_handling": "drop-trailing-slash",
