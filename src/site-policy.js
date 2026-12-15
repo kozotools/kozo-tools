@@ -1,6 +1,6 @@
 // 配信するヘッダー（CSP など）の定義。dist/_headers はここから作る（integrations/offline.mjs）。
 //
-// GitHub Pages の頃は CSP をページの <meta> に書いていたが、今は HTTP ヘッダーで送る。
+// CSP はページの <meta> ではなく HTTP ヘッダーで送る。
 // そのため frame-ancestors も効く。
 
 /**

@@ -1,5 +1,5 @@
 // Password: パスワードの生成（ES モジュール）。
-// 乱数は crypto.getRandomValues だけを使い、偏りなく文字を選ぶ（js/password-gen.js）。
+// 乱数は crypto.getRandomValues だけを使い、偏りなく文字を選ぶ（src/lib/password-gen.js）。
 // 作ったパスワードはこのページの中だけにあり、送信も保存もしない。
 import { STRENGTHS, buildCharsets, entropyBits, generatePassword, parseSymbols, strengthLabel } from '../lib/password-gen.js';
 import { bindFieldFeedback } from './field-feedback.js';

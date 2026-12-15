@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { id, label, options, class: extra } = Astro.props;
-// map の結果は改行なしで連なるので、ボタンの前に改行を出し、移行前のページと同じく 1 行に 1 つ置く。
+// map の結果は改行なしで連なるので、ボタンの前に改行を出し、1 行に 1 つ置く。
 ---
 <div id={id} class={extra ? `k-segmented ${extra}` : 'k-segmented'} role="group" aria-label={label}>
     {options.map((option, i) => (

@@ -11,7 +11,7 @@
         }
     }
 
-    /* 1 モジュールを端末の整数ピクセルで描いた canvas を、そのままの大きさで表示する（js/qr.js）。 */
+    /* 1 モジュールを端末の整数ピクセルで描いた canvas を、そのままの大きさで表示する（src/scripts/qr.js）。 */
     #qr-canvas {
         max-inline-size: 100%;
         block-size: auto;

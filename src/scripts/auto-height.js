@@ -1,8 +1,8 @@
 // 狭い画面の複数行の欄を、内容に合わせて伸ばす（上限は CSS の max-block-size）。
-// CSS の field-sizing: content が使えるブラウザでは何もしない（css/site.css が同じことをする）。
+// CSS の field-sizing: content が使えるブラウザでは何もしない（src/styles/site.css が同じことをする）。
 
 const SUPPORTED = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
-// css/site.css の「狭い画面の複数行の欄」と同じ条件。
+// src/styles/site.css の「狭い画面の複数行の欄」と同じ条件。
 const NARROW = matchMedia('(width < 48rem)');
 const fields = new Set();
 

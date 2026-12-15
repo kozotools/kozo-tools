@@ -14,7 +14,7 @@
         gap: var(--space-2);
     }
 
-    /* 狭い画面ではいつも 1 列で表示するので、切り替えを出さない（js/diff.js と同じ条件）。 */
+    /* 狭い画面ではいつも 1 列で表示するので、切り替えを出さない（src/scripts/diff.js と同じ条件）。 */
     @media (width < 48rem) {
         .diff-view {
             display: none;
@@ -48,7 +48,7 @@
         }
     }
 
-    /* 行番号の列の幅は、js/diff.js が付ける data-digits（最大の行番号の桁数）で決める。 */
+    /* 行番号の列の幅は、src/scripts/diff.js が付ける data-digits（最大の行番号の桁数）で決める。 */
     .diff-table[data-digits="4"] { --diff-digits: 4; }
     .diff-table[data-digits="5"] { --diff-digits: 5; }
     .diff-table[data-digits="6"] { --diff-digits: 6; }
