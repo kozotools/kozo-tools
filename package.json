@@ -14,7 +14,7 @@
     "lint:oracles": "eslint tests/*oracle*.ts src",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
-    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro build && wrangler dev",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro build && WRANGLER_SEND_METRICS=false wrangler dev",
     "test:build": "ASTRO_TELEMETRY_DISABLED=1 astro build && vitest run --config vitest.build.config.mjs"
   },
   "devDependencies": {

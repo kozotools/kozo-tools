@@ -230,7 +230,7 @@ npm run preview   # build, then wrangler dev with wrangler.jsonc (the production
 ```
 
 - With `npm run preview` the Service Worker runs. After a rebuild, reload twice, or enable "Update on reload" or "Bypass for network" in DevTools (Application > Service workers).
-- Telemetry: the npm scripts set `ASTRO_TELEMETRY_DISABLED=1`, and Playwright's web server sets `ASTRO_TELEMETRY_DISABLED=1` and `WRANGLER_SEND_METRICS=false`. When running `astro` or `wrangler` directly, set them by hand (`npm run preview` runs `wrangler dev` without `WRANGLER_SEND_METRICS=false`, so prefix it: `WRANGLER_SEND_METRICS=false npm run preview`).
+- Telemetry: the npm scripts that run `astro` (`dev`, `build`, `preview`, `test:build`) set `ASTRO_TELEMETRY_DISABLED=1`, and `preview` also starts `wrangler dev` with `WRANGLER_SEND_METRICS=false`; Playwright's web server sets both. When running `astro` or `wrangler` directly (including `npx wrangler deploy` and `npx wrangler preview`), set them by hand.
 - Node `>=22.23.4` (`engines` in `package.json`, required by Astro 7.5.1); CI and Workers Builds use Node 24 (`.node-version`).
 - Dependencies are pinned to exact versions (`-E`). `@tanstack/oracles` and its lint plugin are 0.0.x previews: upgrade them deliberately, together, and rerun `npm run test:oracles`. `npm ci` / `npm install` from the lockfile work with npm 10.9, but adding or upgrading Vitest with npm 10.9 crashes (`Cannot read properties of null (reading 'edgesOut')`); use `npx npm@11 install -D -E <pkg>` for that.
 - npm 11 and install scripts (decision by hiz8, 2026-12-15): npm 11 blocks dependency install scripts (it warns about `esbuild` and `workerd`). No `allowScripts` is configured, on purpose: the build, `wrangler dev` and the tests work without them.
