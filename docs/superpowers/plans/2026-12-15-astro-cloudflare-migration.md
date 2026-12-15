@@ -56,7 +56,12 @@
   - 順序: `qr, json, contrast, password, diff, url, svg, ratio, timestamp`
   - 表示名と一行説明は、今の `index.html` の文言どおりにする。
 - **oracle の規則:** oracle のファイル、または oracle が対象にする計算モジュールに触れる前に、`node_modules/@tanstack/oracles/skills/oracles-design/SKILL.md` を全部読み、それに従う。対象は Task 6 の `import` のパスと `--source` の変更、Task 7 の gap check。
-- **コミット:** タスクごとに `commit` スキルの規約で行う。作業は 1 本のブランチ `refactor/astro-cloudflare` で進め、`master` には push しない。
+- **実行環境:** 実装は claude.ai のクラウドのセッション（Claude Code on the web）で行う。
+  - `commit` スキルと superpowers のスキルは、クラウドのセッションでも使える。
+  - Cloudflare へのログインとデプロイ（`wrangler login`、`wrangler deploy`）と、ダッシュボードの操作は、hiz8 がローカルで行う。
+  - 外部への通信（Playwright のブラウザの取得、`*.workers.dev`、`github.io`）が環境のネットワーク設定で止められたら、回避せずに hiz8 に報告する。その確認は hiz8 がローカルで行う。
+- **コミット:** タスクごとに `commit` スキルで行う（`Co-Authored-By:` のトレーラーは付けない）。
+- **ブランチ:** 作業は 1 本のブランチ `refactor/astro-cloudflare` で進める。`master` には push しない。このブランチへの push は、そのつど hiz8 の承認を得てから行う。
 
 ## Review Focus
 
@@ -118,9 +123,9 @@
 
   1. Run: `npm run test:oracles`
      - 変更前のコードで、バックグラウンドで実行する。
-     - ログは、セッションをまたいでも残る `~/.cache/kozo-tools/oracle-baseline.log` に出し、PID を記録しておく（Task 7 は別のセッションで行うことがあるため）。
+     - ログは `docs/superpowers/plans/2026-12-15-oracle-baseline.log` に出し、PID を記録しておく。
   2. Expected: 最後の行が `oracle-gaps: done`。
-  3. ログは、Task 7 で比べるために残しておく。
+  3. ログをコミットする。クラウドのセッションの環境はセッションが終わると消えるので、Task 7 で比べるためにリポジトリに残す。このログは Task 7 で削除する。
 
 ---
 
@@ -579,7 +584,8 @@
 
 - [ ] **Step 1: hiz8 に本番へのデプロイを依頼する**
 
-  hiz8 が `npx wrangler login` を実行してから、移行のブランチで次のコマンドを実行する。
+  1. hiz8 の承認を得てから、移行のブランチを push する。
+  2. hiz8 がローカルでそのブランチを取得し、`npm ci` と `npx wrangler login` を実行してから、次のコマンドを実行する。
 
   ```bash
   npm run build && npx wrangler deploy
@@ -596,6 +602,8 @@
   ```
 
   Expected: PASS（他のオリジンへのリクエストなし、CSP のヘッダーが期待どおり、転送が期待どおり）
+
+  クラウドのセッションから `*.workers.dev` に接続できなければ、hiz8 にローカルで同じコマンドを実行してもらい、結果を受け取る。
 
 - [ ] **Step 3: hiz8 に Workers Builds の連携を依頼する**
 
@@ -760,8 +768,9 @@
   2. Run: `npm run test:oracles`
 
      - バックグラウンドで実行し、ログはこの作業専用のパスに出す。
-     - 終わったら、ログの各テストファイルの結果と gap の一覧を、Task 0 の Step 3 で取ったベースラインと比べる。
+     - 終わったら、ログの各テストファイルの結果と gap の一覧を、Task 0 の Step 3 でコミットしたベースライン（`docs/superpowers/plans/2026-12-15-oracle-baseline.log`）と比べる。
      - Expected: 結果と gap が同じ（違うのはパスだけ）。
+     - 比べ終えたら、ベースラインのログを削除する。
 
 - [ ] **Step 7: コミットし、PR を「レビュー可能」にする**
 
@@ -800,6 +809,7 @@
 
   1. 旧 URL を一度開いてから、もう一度読み込み直す。
   2. Expected: `navigator.serviceWorker.getRegistrations()` が空になり、`caches.keys()` に `kozo-tools-app-` で始まるものが残らない。
+  3. クラウドのセッションから `github.io` に接続できなければ、hiz8 に自分のブラウザ（旧サイトを開いたことのあるもの）で確かめてもらう。
 
 - [ ] **Step 5: 停止の時期を hiz8 に伝える**
 
