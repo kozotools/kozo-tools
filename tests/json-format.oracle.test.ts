@@ -429,7 +429,7 @@ oracleProperty({
     statement:
       'どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、その index は 0 以上 入力の長さ以下の整数である。',
     authority:
-      'CLAUDE.md「js/json-format.js」の節（Syntax errors are JSONSyntaxError with an index / Nesting is capped at MAX_DEPTH (1000) and reported as a JSONSyntaxError）と、src/lib/json-format.js の parseDocument の注記（先頭の BOM は読み飛ばす）。',
+      'CLAUDE.md「src/lib/json-format.js」の節（Syntax errors are JSONSyntaxError with an index / Nesting is capped at MAX_DEPTH (1000) and reported as a JSONSyntaxError）と、src/lib/json-format.js の parseDocument の注記（先頭の BOM は読み飛ばす）。',
     limits: 'エラーメッセージの文面は確かめない（名指しする文字は法則「error names character」が受け持つ）。index がどこを指すかは法則「error position」が受け持つ。編集は 1 文字か、途中で切るものだけ。',
   },
   histories: {
@@ -528,7 +528,7 @@ oracleProperty({
     statement:
       'JSON.parse が受理しない（先頭の BOM 1 個を除いて）どの文字列についても、parseJSON が投げる JSONSyntaxError の index は、JSON として読めなくなる最初の文字の位置以下である。入力が途中で終わる（最後の数値やリテラルが書きかけではない）ときは、いちばん内側の開いたままの { [ " の位置（何も開いていなければ入力の終わり）を指す。読めなくなる文字が、開いたままの構造を閉じる } か ] で、その直前の記号がカンマなら、そのカンマを指す。',
     authority:
-      'Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。Decision by hiz8 (GitHub hiz8), 2026-12-08: 閉じていない構造はその開き位置を、末尾のカンマはそのカンマを指す。CLAUDE.md「js/json-format.js」の節（the UI shows line/column, selects the spot and scrolls to it）と、tests/unit/json-format.test.mjs の ERRORS（{"a":1 → 0、"abc → 0、{"a":1,} → 6）。',
+      'Decision by hiz8 (GitHub hiz8), 2026-12-08: エラー位置は壊れた位置より後ろを指さない。Decision by hiz8 (GitHub hiz8), 2026-12-08: 閉じていない構造はその開き位置を、末尾のカンマはそのカンマを指す。CLAUDE.md「src/lib/json-format.js」の節（the UI shows line/column, selects the spot and scrolls to it）と、tests/unit/json-format.test.mjs の ERRORS（{"a":1 → 0、"abc → 0、{"a":1,} → 6）。',
     limits:
       '入れ子の上限だけで拒まれる入力（JSON.parse は受理する）は対象外で、範囲内であることは法則「accepts exactly JSON」が確かめる。ほかの壊れ方（書きかけの数値やリテラル、使えないエスケープ、予期しない文字）は、読めなくなる文字以下であることだけを確かめる。「読めなくなる位置」は V8 のエラーメッセージから求めるので、その書き方が変わると誤って失敗する。',
   },
@@ -789,7 +789,7 @@ oracleProperty({
     statement:
       'どの JSON 文書についても、stringifyNode(parseJSON(text).root, { indent, sortKeys }) は、文書の木から次の規則で書いた文字列と一致する：数値と true/false/null は書かれたとおり、文字列とキーは値を JSON.stringify で書いたもの、オブジェクトのエントリは重複を含めて書かれた順（sortKeys のときはキーの UTF-16 コード単位順で安定に、再帰的に）、配列は書かれた順、レイアウトは JSON.stringify(value, null, indent) と同じ。',
     authority:
-      'CLAUDE.md「js/json-format.js」の節（number literals are kept exactly as written / duplicate keys are all kept / __proto__ is plain data / Key sorting is recursive, stable, and by UTF-16 code unit / Arrays keep their order）と、tests/json-format.spec.mjs の「formats with two-space indent like JSON.stringify」。',
+      'CLAUDE.md「src/lib/json-format.js」の節（number literals are kept exactly as written / duplicate keys are all kept / __proto__ is plain data / Key sorting is recursive, stable, and by UTF-16 code unit / Arrays keep their order）と、tests/json-format.spec.mjs の「formats with two-space indent like JSON.stringify」。',
     limits:
       'indent は画面で選べる 4 種（なし、2 空白、4 空白、タブ）だけを試す。',
   },
@@ -892,7 +892,7 @@ oracleProperty({
   id: 'json-format/reports-duplicate-keys',
   law: {
     statement: 'どの JSON 文書についても、parseJSON(text).duplicateKeys は、どこかのオブジェクトの中で 2 回以上出たキーの集合と一致する（別々のオブジェクトに 1 回ずつ出たキーは含まない）。',
-    authority: 'CLAUDE.md「js/json-format.js」の節（duplicate keys are all kept, and reported）と、tests/json-format.spec.mjs の「keeps duplicate keys and reports them」。',
+    authority: 'CLAUDE.md「src/lib/json-format.js」の節（duplicate keys are all kept, and reported）と、tests/json-format.spec.mjs の「keeps duplicate keys and reports them」。',
     limits: '並び順は約束されていないので、集合として比べる。',
   },
   histories: {
@@ -965,7 +965,7 @@ oracleProperty({
   law: {
     statement:
       'どの文字列 text と位置 index（0 以上 text.length 以下）についても、lineColumn(text, index) の line は text.slice(0, index) の中の \\n の数 + 1、column はその最後の行の先頭から index までのコードポイントの数 + 1（index がサロゲートペアの間なら前半を 1 文字と数える）。',
-    authority: 'CLAUDE.md「js/json-format.js」の節（the UI shows line/column (in code points)）と、src/lib/json-format.js の lineColumn の JSDoc（どちらも 1 始まり。列はコードポイント単位）。',
+    authority: 'CLAUDE.md「src/lib/json-format.js」の節（the UI shows line/column (in code points)）と、src/lib/json-format.js の lineColumn の JSDoc（どちらも 1 始まり。列はコードポイント単位）。',
     limits: '\\r だけの改行は行として数えない（textarea の値は改行が \\n にそろう）。',
   },
   histories: {

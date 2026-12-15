@@ -33,7 +33,7 @@ strengthLabel(Math.floor(entropyBits(sets, L, each))) // → log2(作りうる�
 - 強さ：Math.floor(entropyBits) は、作りうるパスワードの数（requireEach のときは全種類を含むものだけ）の
   log2 の切り捨てで、strengthLabel はその値に CLAUDE.md の目安を当てたもの。
 - 記号の一覧：parseSymbols は欄の ASCII の記号を symbols に、それ以外の文字を invalid に、重複なしで返す。
-根拠は CLAUDE.md の `js/password-gen.js` の節と、password-gen.js の JSDoc と冒頭の注記。
+根拠は CLAUDE.md の `src/lib/password-gen.js` の節と、password-gen.js の JSDoc と冒頭の注記。
 
 oracle は種類の組み合わせ、使う記号の一覧、紛らわしい文字の除外、長さ、requireEach、乱数の値の列、記号の欄の
 内容を生成する。モデルは CLAUDE.md の文字の一覧と、1 文字ずつ伸ばして数える数え方（包除原理は使わない）から
@@ -130,7 +130,7 @@ oracleProperty({
     statement:
       '1 以上 2^32 以下のどの整数 n と、どの 32 ビットの値の列についても、randomIndex(n, fill) は、2^32 以下で最大の n の倍数より小さい最初の値 v について v mod n を返し、fill をその値までしか呼ばない。n がそれ以外の値なら RangeError を投げる。',
     authority:
-      'CLAUDE.md「js/password-gen.js」の節（Characters are picked by rejection sampling (randomIndex): 32-bit values at or above the largest multiple of n are redrawn, so there is no modulo bias）と、randomIndex の JSDoc（n は 1 以上 2^32 以下）。',
+      'CLAUDE.md「src/lib/password-gen.js」の節（Characters are picked by rejection sampling (randomIndex): 32-bit values at or above the largest multiple of n are redrawn, so there is no modulo bias）と、randomIndex の JSDoc（n は 1 以上 2^32 以下）。',
     limits: '値の列が尽きたら、それ以上引かないように fill が例外を投げる（無限に引き直すことはない列だけを試す）。',
   },
   histories: {
@@ -195,7 +195,7 @@ oracleProperty({
     statement:
       '選んだ種類（1 つ以上）、使う記号の一覧、紛らわしい文字の除外、4〜128 の長さ、requireEach のどの組み合わせと、どの乱数についても、generatePassword(buildCharsets(…), length, { requireEach }) は指定した長さで、どの文字も選んだ種類の文字（除外のときは英数字から 0Oo1lI を除く、記号は一覧にあるものだけ）で、requireEach のときは選んだ種類をすべて 1 文字以上含む。',
     authority:
-      'CLAUDE.md「js/password-gen.js」の節（Kinds: A–Z, a–z, 0–9 and the 32 ASCII symbols. The symbol list is editable / "Exclude ambiguous" removes 0Oo1lI from letters and digits only / "Each selected kind at least once"）と、js/password.js の長さの範囲（4–128）。',
+      'CLAUDE.md「src/lib/password-gen.js」の節（Kinds: A–Z, a–z, 0–9 and the 32 ASCII symbols. The symbol list is editable / "Exclude ambiguous" removes 0Oo1lI from letters and digits only / "Each selected kind at least once"）と、js/password.js の長さの範囲（4–128）。',
     limits: '記号の一覧に ASCII の記号以外が入った設定は画面が受け付けないので試さない。',
   },
   histories: {
@@ -262,7 +262,7 @@ oracleProperty({
   law: {
     statement:
       '一覧の大きさが k のどの文字の選び方と長さ L についても、受理される L 個の値の列（各値が 0〜k-1 の k^L 通り）を requireEach なしで generatePassword に与えると、すべて違うパスワードになる。値の列はどれも同じ確率なので、一覧の文字でできる長さ L のパスワードはどれも同じ確率で出る。',
-    authority: 'CLAUDE.md「js/password-gen.js」の節（every valid password is equally likely）と、password-gen.js の冒頭の注記（条件を満たすパスワードのどれもが同じ確率で出る）。',
+    authority: 'CLAUDE.md「src/lib/password-gen.js」の節（every valid password is equally likely）と、password-gen.js の冒頭の注記（条件を満たすパスワードのどれもが同じ確率で出る）。',
     limits: '全部を数えるので、記号だけの 1〜4 文字の一覧と長さ 4〜5 に限る。大きな一覧では法則「selected characters」が文字の範囲を確かめる。',
   },
   histories: {
@@ -310,7 +310,7 @@ oracleProperty({
   law: {
     statement:
       'requireEach のどの設定と、最初の候補になる L 個の受理される値の列 S、その続きの乱数 T についても、S·T から作るパスワードは、S から requireEach なしで作る候補が選んだ種類をすべて含むならその候補、含まないなら T だけから作るパスワードと同じである。requireEach を省いたときは false と同じである。',
-    authority: 'CLAUDE.md「js/password-gen.js」の節（"Each selected kind at least once" redraws the whole password until it holds every kind）と、generatePassword の JSDoc（requireEach?）。',
+    authority: 'CLAUDE.md「src/lib/password-gen.js」の節（"Each selected kind at least once" redraws the whole password until it holds every kind）と、generatePassword の JSDoc（requireEach?）。',
     limits: 'S の値は一覧の大きさ未満（どれも受理される）に限る。',
   },
   histories: {
@@ -417,7 +417,7 @@ oracleProperty({
     statement:
       '選んだ種類、使う記号、紛らわしい文字の除外、4〜128 の長さ、requireEach のどの組み合わせについても、Math.floor(entropyBits(sets, length, requireEach)) は、作りうるパスワード（requireEach のときは選んだ種類をすべて含むものだけ）の数の log2 を切り捨てた値で、strengthLabel はその値が 128 以上なら「とても強い」、80 以上なら「強い」、50 以上なら「普通」、それ以外は「弱い」を返す。',
     authority:
-      'CLAUDE.md「js/password-gen.js」の節（Strength is the exact entropy log2(number of possible passwords) (inclusion-exclusion with BigInt for "each kind"), floored. Labels: <50 弱い, 50 普通, 80 強い, 128 とても強い）。',
+      'CLAUDE.md「src/lib/password-gen.js」の節（Strength is the exact entropy log2(number of possible passwords) (inclusion-exclusion with BigInt for "each kind"), floored. Labels: <50 弱い, 50 普通, 80 強い, 128 とても強い）。',
     limits:
       '作れるパスワードが 0 個の設定（requireEach で長さが種類の数より短い）での entropyBits の値は決めていない（画面はその前に止め、長さ 4 以上・種類 4 つ以下では起きない）。数は BigInt で正確に数え、切り捨ては 2 進数の桁数で求める。',
   },
@@ -530,7 +530,7 @@ oracleProperty({
   law: {
     statement:
       '記号の欄のどの内容についても、parseSymbols は、欄にある ASCII の記号（英数字以外の ! から ~ の 32 文字）を重複なしで symbols に、それ以外の文字（コードポイント単位）を重複なしで invalid に返す。',
-    authority: 'CLAUDE.md「js/password-gen.js」の節（The symbol list is editable (ASCII symbols only)）と、parseSymbols の JSDoc（重複は 1 つにまとめる、ASCII の記号以外の文字があれば invalid にその文字を入れて返す）。',
+    authority: 'CLAUDE.md「src/lib/password-gen.js」の節（The symbol list is editable (ASCII symbols only)）と、parseSymbols の JSDoc（重複は 1 つにまとめる、ASCII の記号以外の文字があれば invalid にその文字を入れて返す）。',
     limits: '並び順は決めていないので、symbols と invalid は集合として比べる。',
   },
   histories: {
@@ -590,7 +590,7 @@ oracleProperty({
   law: {
     statement:
       '種類の選び方（0 個以上）、記号の欄の内容（ASCII の記号以外が混ざっていても）、紛らわしい文字の除外のどの組み合わせについても、buildCharsets は、選んだ種類ごとに使う文字（英数字は除外のとき 0Oo1lI を除く、記号は欄にある ASCII の記号を重複なしで）を、大文字・小文字・数字・記号の順に返し、文字が 1 つもない種類は含めない。',
-    authority: 'buildCharsets の JSDoc（種類ごとの文字の配列、空になった種類は含めない、symbols が null や空文字列なら記号を使わない）と、CLAUDE.md「js/password-gen.js」の節（Kinds / "Exclude ambiguous" removes 0Oo1lI from letters and digits only）。',
+    authority: 'buildCharsets の JSDoc（種類ごとの文字の配列、空になった種類は含めない、symbols が null や空文字列なら記号を使わない）と、CLAUDE.md「src/lib/password-gen.js」の節（Kinds / "Exclude ambiguous" removes 0Oo1lI from letters and digits only）。',
     limits: '種類の中の文字の並び順は決めていないので、種類ごとに集合として比べる。',
   },
   histories: {
