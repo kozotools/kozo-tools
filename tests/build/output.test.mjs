@@ -1,14 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../../src/tools.js';
-import { distExists, distFiles, readDist, readDistBytes } from './helpers.mjs';
+import { distExists, distFiles, pageReferences, readDist, readDistBytes, urlAttributeCount } from './helpers.mjs';
 
 const files = await distFiles();
 const htmlFiles = files.filter((file) => file.endsWith('.html'));
-
-function attributes(html, pattern) {
-  return [...html.matchAll(pattern)].map((match) => match[1]);
-}
 
 describe('build output', () => {
   it('has pages to check', () => {
@@ -29,19 +25,54 @@ describe('build output', () => {
     }
   });
 
-  it('every referenced script, stylesheet and image is a hashed file under /_astro/', async () => {
+  it('every file a page loads is a hashed file under /_astro/', async () => {
     for (const file of htmlFiles) {
       const html = await readDist(file);
-      const refs = [
-        ...attributes(html, /<script\b[^>]*\ssrc="([^"]*)"/gi),
-        ...attributes(html, /<link\b[^>]*\shref="([^"]*)"/gi),
-        ...attributes(html, /<img\b[^>]*\ssrc="([^"]*)"/gi),
-      ];
-      for (const ref of refs) {
-        expect(ref, file).toMatch(/^\/_astro\/[^/]+\.[A-Za-z0-9_-]{8}\.(js|css)$/);
-        expect(await distExists(ref.slice(1)), `${file}: ${ref}`).toBe(true);
+      const references = pageReferences(html);
+      // どの書き方の属性も読めている（引用符の違いなどで取りこぼすと、照合なしに通ってしまう）。
+      expect(references.length, file).toBe(urlAttributeCount(html));
+      // ページ内のリンク（<a href>）は読み込みではない。行き先は offline.test.mjs が確かめる。
+      const loads = references.filter(({ tag, attribute }) => !(tag === 'a' && attribute === 'href'));
+      for (const { url } of loads) {
+        expect(url, file).toMatch(/^\/_astro\/[^/]+\.[A-Za-z0-9_-]{8}\.(js|css)$/);
+        expect(await distExists(url.slice(1)), `${file}: ${url}`).toBe(true);
+      }
+      // 確かめる対象が実際にある: どのページもスタイルシートを、404 以外のページはモジュールのスクリプトを読み込む。
+      const stylesheets = loads.filter(({ tag, rel }) => tag === 'link' && rel === 'stylesheet');
+      expect(stylesheets.length, file).toBeGreaterThan(0);
+      if (file !== '404.html') {
+        const scripts = loads.filter(({ tag, attribute }) => tag === 'script' && attribute === 'src');
+        expect(scripts.length, file).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('dist holds only the pages, sw.js, _headers and the licenses besides /_astro/', () => {
+    const expected = [
+      ...TOOLS.map((tool) => `${tool.slug}.html`),
+      'index.html',
+      '404.html',
+      'sw.js',
+      '_headers',
+      'licenses/lean-qr.txt',
+    ];
+    expect(files.filter((file) => !file.startsWith('_astro/'))).toEqual(expected.sort());
+  });
+
+  it('shipped scripts and styles hold no absolute or protocol-relative URL', async () => {
+    const shipped = files.filter((file) => file.startsWith('_astro/') || file === 'sw.js');
+    expect(shipped.some((file) => file.endsWith('.js') && file.startsWith('_astro/'))).toBe(true);
+    expect(shipped.some((file) => file.endsWith('.css'))).toBe(true);
+    expect(shipped).toContain('sw.js');
+    const found = [];
+    for (const file of shipped) {
+      const text = await readDist(file);
+      // スキーム付きの URL（https://… など）と、文字列や url( の中の //host。
+      for (const match of text.matchAll(/[a-z][a-z0-9+.-]*:\/\/|["'`(]\s*\/\/(?=[^\s/])/gi)) {
+        found.push(`${file}: ${text.slice(Math.max(0, match.index - 20), match.index + 40)}`);
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   it('registered tools and pages match', () => {
