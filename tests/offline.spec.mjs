@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { openApp, getViolations } from './helpers/page.mjs';
 import { decodeQR, generateVia } from './helpers/qr.mjs';
+import { openControlled } from './helpers/service-worker.mjs';
 import { TOOLS } from './helpers/tools.mjs';
 
 /** ビルドで dist/sw.js に書かれた、この版のキャッシュ名。 */
@@ -12,15 +13,6 @@ async function builtCacheName() {
   const match = source.match(/^const CACHE_NAME = '(kozo-tools-app-[0-9a-f]{12})';$/m);
   if (!match) throw new Error('dist/sw.js に CACHE_NAME の行がありません');
   return match[1];
-}
-
-/** アプリを開き、Service Worker の制御下で読み込み直す。 */
-async function openControlled(page) {
-  const opened = await openApp(page);
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  return opened;
 }
 
 /** 制御中の Service Worker の登録状態とキャッシュ名の一覧。 */

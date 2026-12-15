@@ -1,0 +1,20 @@
+---
+// Segmented コントロール（src/scripts/segmented.js）。最初の選択肢が選ばれた状態で始まる。
+interface Props {
+  id: string;
+  /** グループの aria-label。 */
+  label: string;
+  /** 選択肢（data-value と表示する文字列）。 */
+  options: ReadonlyArray<{ value: string; label: string }>;
+  /** k-segmented に続けるクラス（例: 'k-segmented--quiet'）。 */
+  class?: string;
+}
+
+const { id, label, options, class: extra } = Astro.props;
+// map の結果は改行なしで連なるので、ボタンの前に改行を出し、移行前のページと同じく 1 行に 1 つ置く。
+---
+<div id={id} class={extra ? `k-segmented ${extra}` : 'k-segmented'} role="group" aria-label={label}>
+    {options.map((option, i) => (
+        <Fragment>{'\n'}<button type="button" data-value={option.value} aria-pressed={String(i === 0)}>{option.label}</button></Fragment>
+    ))}
+</div>

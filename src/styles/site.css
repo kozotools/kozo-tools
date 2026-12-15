@@ -767,13 +767,6 @@
 
 /* ---------- tools（各ツールの画面） ---------- */
 @layer tools {
-    /* ---------- JSON ---------- */
-    @media (width >= 48rem) {
-        .json-area {
-            min-block-size: 27.5rem;
-        }
-    }
-
     /* ---------- Contrast ---------- */
     .contrast {
         display: flex;

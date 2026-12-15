@@ -3,4 +3,5 @@
 /** @type {ReadonlyArray<{ slug: string, name: string, description: string }>} */
 export const TOOLS = [
   { slug: 'qr', name: 'QR', description: 'QR コードを作る' },
+  { slug: 'json', name: 'JSON', description: 'JSON を整形する' },
 ];

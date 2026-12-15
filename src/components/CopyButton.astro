@@ -1,0 +1,17 @@
+---
+// コピーボタンと、その確認を出す .copy-tip（src/scripts/copy-button.js）。
+interface Props {
+  /** コピーする欄の id（commandfor）。 */
+  for: string;
+  /** k-button に続けるクラス（例: 'k-button--secondary k-button--s'）。 */
+  variant: string;
+  /** 「コピー」だけでは何をコピーするかわからないときの aria-label。 */
+  label?: string;
+}
+
+const { for: target, variant, label } = Astro.props;
+---
+<span class="k-copy">
+    <button type="button" class={`k-button ${variant}`} command="--copy" commandfor={target} aria-label={label}>コピー</button>
+    <span class="copy-tip" role="status"></span>
+</span>

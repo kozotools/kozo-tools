@@ -1,6 +1,6 @@
 // JSON: JSON の整形とキーの並べ替え（ES モジュール）。
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
-import { JSONSyntaxError, lineColumn, parseJSON, stringifyNode } from './json-format.js';
+import { JSONSyntaxError, lineColumn, parseJSON, stringifyNode } from '../lib/json-format.js';
 import { resetCopy } from './copy-button.js';
 import { bindSegmented } from './segmented.js';
 import { createAnnouncer } from './announce.js';

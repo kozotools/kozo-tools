@@ -1,5 +1,5 @@
 /*
-この oracle は JSON KOZO の解析と書き出し（`js/json-format.js` の `parseJSON`、
+この oracle は JSON KOZO の解析と書き出し（`src/lib/json-format.js` の `parseJSON`、
 `stringifyNode`、`lineColumn`）が、入力の JSON を「中身を変えずに」整形するという約束を、
 画面と同じ呼び方（`parseJSON` → `stringifyNode`）の戻り値で確かめる。
 
@@ -76,7 +76,7 @@ gap check で残る変更（2026-12-08、npm run test:oracles、全 16 件）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Observation, Verdict } from '@tanstack/oracles';
-import { lineColumn, parseJSON, stringifyNode } from '../js/json-format.js';
+import { lineColumn, parseJSON, stringifyNode } from '../src/lib/json-format.js';
 
 // ---- 文書の木（生成する履歴） --------------------------------------------
 
@@ -429,7 +429,7 @@ oracleProperty({
     statement:
       'どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、その index は 0 以上 入力の長さ以下の整数である。',
     authority:
-      'CLAUDE.md「js/json-format.js」の節（Syntax errors are JSONSyntaxError with an index / Nesting is capped at MAX_DEPTH (1000) and reported as a JSONSyntaxError）と、js/json-format.js の parseDocument の注記（先頭の BOM は読み飛ばす）。',
+      'CLAUDE.md「js/json-format.js」の節（Syntax errors are JSONSyntaxError with an index / Nesting is capped at MAX_DEPTH (1000) and reported as a JSONSyntaxError）と、src/lib/json-format.js の parseDocument の注記（先頭の BOM は読み飛ばす）。',
     limits: 'エラーメッセージの文面は確かめない（名指しする文字は法則「error names character」が受け持つ）。index がどこを指すかは法則「error position」が受け持つ。編集は 1 文字か、途中で切るものだけ。',
   },
   histories: {
@@ -487,7 +487,7 @@ oracleProperty({
       corrupt: (trace, plan) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: plan.input.length + 1 } } : o)),
     },
   ],
-  owns: ['js/json-format.js#parseJSON'],
+  owns: ['src/lib/json-format.js#parseJSON'],
 });
 
 // ---- 法則 5：エラー位置 ------------------------------------------------------
@@ -668,7 +668,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), index: 0 } } : o)),
     },
   ],
-  owns: ['js/json-format.js#parseJSON'],
+  owns: ['src/lib/json-format.js#parseJSON'],
 });
 
 // ---- 法則 6：エラーメッセージが名指しする文字 ----------------------------------
@@ -766,7 +766,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), message: '予期しない文字があります。' } } : o)),
     },
   ],
-  owns: ['js/json-format.js#parseJSON'],
+  owns: ['src/lib/json-format.js#parseJSON'],
 });
 
 // ---- 法則 2：書き出しの保存 -------------------------------------------------
@@ -883,7 +883,7 @@ oracleProperty({
         }),
     },
   ],
-  owns: ['js/json-format.js#parseJSON', 'js/json-format.js#stringifyNode'],
+  owns: ['src/lib/json-format.js#parseJSON', 'src/lib/json-format.js#stringifyNode'],
 });
 
 // ---- 法則 3：重複キーの報告 -------------------------------------------------
@@ -949,7 +949,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'result' ? { ...o, value: { ...(o.value as object), duplicateKeys: ['a'] } } : o)),
     },
   ],
-  owns: ['js/json-format.js#parseJSON'],
+  owns: ['src/lib/json-format.js#parseJSON'],
 });
 
 // ---- 法則 4：行と列 ----------------------------------------------------------
@@ -965,7 +965,7 @@ oracleProperty({
   law: {
     statement:
       'どの文字列 text と位置 index（0 以上 text.length 以下）についても、lineColumn(text, index) の line は text.slice(0, index) の中の \\n の数 + 1、column はその最後の行の先頭から index までのコードポイントの数 + 1（index がサロゲートペアの間なら前半を 1 文字と数える）。',
-    authority: 'CLAUDE.md「js/json-format.js」の節（the UI shows line/column (in code points)）と、js/json-format.js の lineColumn の JSDoc（どちらも 1 始まり。列はコードポイント単位）。',
+    authority: 'CLAUDE.md「js/json-format.js」の節（the UI shows line/column (in code points)）と、src/lib/json-format.js の lineColumn の JSDoc（どちらも 1 始まり。列はコードポイント単位）。',
     limits: '\\r だけの改行は行として数えない（textarea の値は改行が \\n にそろう）。',
   },
   histories: {
@@ -1017,5 +1017,5 @@ oracleProperty({
   ],
   // lineColumn の JSDoc「巨大な 1 行の入力でも、コピーや配列を作らずに数える」：余計な走査を増やす変更を拒む。
   work: { ratio: 1.3 },
-  owns: ['js/json-format.js#lineColumn'],
+  owns: ['src/lib/json-format.js#lineColumn'],
 });
