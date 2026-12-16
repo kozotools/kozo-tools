@@ -8,54 +8,13 @@
     <meta name="referrer" content="no-referrer">
     <title>URL - Kozo Tools</title>
     <link rel="stylesheet" href="css/site.css">
-    <script type="module" src="js/url.js"></script>
 </head>
 <body class="k-shell">
     <header class="k-shell__header">
-        <a class="k-shell__home" href="./">Kozo Tools</a>
-        <h1 class="k-shell__title">URL</h1>
+        <h1 class="k-shell__site">Kozo Tools</h1>
     </header>
-    <main class="k-shell__main k-shell__main--wide">
-        <form id="url-form" class="k-columns">
-            <div class="k-field">
-                <div class="k-field__head">
-                    <label class="k-label" for="url-text">テキスト</label>
-                    <span class="k-copy">
-                        <button type="button" class="k-button k-button--text" command="--copy" commandfor="url-text" aria-label="テキストをコピー">コピー</button>
-                        <span class="copy-tip" role="status"></span>
-                    </span>
-                </div>
-                <textarea id="url-text" class="k-input k-input--code url-area" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
-                <div class="k-status-row">
-                    <p id="url-text-status" class="k-status" data-state="error"></p>
-                    <button class="k-button k-button--text" type="button" data-locate="url-text" hidden>エラーの位置へ</button>
-                </div>
-            </div>
-            <div class="k-field">
-                <div class="k-field__head">
-                    <label class="k-label" for="url-encoded">エンコード済み</label>
-                    <div id="url-format" class="k-segmented" role="group" aria-label="形式">
-                        <button type="button" data-value="component" aria-pressed="true">URL の一部</button>
-                        <button type="button" data-value="uri" aria-pressed="false">URL 全体</button>
-                        <button type="button" data-value="form" aria-pressed="false">フォーム</button>
-                    </div>
-                    <span class="k-copy">
-                        <button type="button" class="k-button k-button--text" command="--copy" commandfor="url-encoded" aria-label="エンコード済みの値をコピー">コピー</button>
-                        <span class="copy-tip" role="status"></span>
-                    </span>
-                </div>
-                <textarea id="url-encoded" class="k-input k-input--code url-area" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
-                <div class="k-status-row">
-                    <p id="url-encoded-status" class="k-status" data-state="error"></p>
-                    <button class="k-button k-button--text" type="button" data-locate="url-encoded" hidden>エラーの位置へ</button>
-                </div>
-            </div>
-            <p id="url-announce" class="visually-hidden" role="status"></p>
-        </form>
-        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+    <main class="k-shell__main">
+        <p>移転しました: <a href="https://kozo.hiz.workers.dev/url">https://kozo.hiz.workers.dev/url</a></p>
     </main>
-    <footer class="k-shell__footer">
-        <small>©2014 Kozo Tools / hiz.</small>
-    </footer>
 </body>
 </html>

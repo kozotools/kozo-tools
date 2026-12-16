@@ -8,67 +8,13 @@
     <meta name="referrer" content="no-referrer">
     <title>Ratio - Kozo Tools</title>
     <link rel="stylesheet" href="css/site.css">
-    <script type="module" src="js/ratio.js"></script>
 </head>
 <body class="k-shell">
     <header class="k-shell__header">
-        <a class="k-shell__home" href="./">Kozo Tools</a>
-        <h1 class="k-shell__title">Ratio</h1>
+        <h1 class="k-shell__site">Kozo Tools</h1>
     </header>
-    <main class="k-shell__main ratio">
-        <form id="ratio-form" class="ratio-form">
-            <div class="k-field ratio-length">
-                <label class="k-label" for="ratio-length">長さ</label>
-                <input id="ratio-length" class="k-input k-input--number" type="text" value="100" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="ratio-length-error" aria-invalid="false">
-                <p id="ratio-length-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
-            </div>
-            <div class="k-field ratio-decimals">
-                <label class="k-label" for="ratio-decimals">小数点以下</label>
-                <div class="k-field__control">
-                    <input id="ratio-decimals" class="k-input k-input--number" type="number" min="0" max="10" step="1" value="2" inputmode="numeric" enterkeyhint="done" autocomplete="off" required data-error="ratio-decimals-error" aria-describedby="ratio-decimals-unit" aria-invalid="false">
-                    <span id="ratio-decimals-unit" class="k-field__suffix">桁</span>
-                </div>
-                <p id="ratio-decimals-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> 0〜10 の整数を入力してください。</p>
-            </div>
-        </form>
-        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
-        <div class="ratio-output">
-            <table id="ratio-table" class="ratio-table">
-                <caption class="visually-hidden">計算結果</caption>
-                <thead>
-                    <tr>
-                        <td></td>
-                        <th scope="col">黄金比 1 : 1.618</th>
-                        <th scope="col">白銀比 1 : √2</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <th scope="row">長辺</th>
-                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="golden long" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
-                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="silver long" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
-                    </tr>
-                    <tr>
-                        <th scope="row">短辺</th>
-                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="golden short" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
-                        <td><span class="ratio-copy"><button type="button" class="ratio-pick" data-result="silver short" aria-controls="ratio-figure" aria-describedby="ratio-copy-note" disabled>—</button><span class="copy-tip ratio-copy-tip" role="status"></span></span></td>
-                    </tr>
-                </tbody>
-            </table>
-            <figure id="ratio-figure" class="ratio-figure" hidden>
-                <figcaption class="ratio-figure__caption"></figcaption>
-                <div class="ratio-rect">
-                    <div class="ratio-rect__shape"></div>
-                    <span class="ratio-label ratio-rect__side"></span>
-                    <span class="ratio-label ratio-rect__bottom"></span>
-                </div>
-            </figure>
-        </div>
-        <p id="ratio-copy-note" class="visually-hidden">押すとコピーします。</p>
-        <p id="ratio-status" class="visually-hidden" role="status"></p>
+    <main class="k-shell__main">
+        <p>移転しました: <a href="https://kozo.hiz.workers.dev/ratio">https://kozo.hiz.workers.dev/ratio</a></p>
     </main>
-    <footer class="k-shell__footer">
-        <small>©2014 Kozo Tools / hiz.</small>
-    </footer>
 </body>
 </html>

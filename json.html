@@ -8,48 +8,13 @@
     <meta name="referrer" content="no-referrer">
     <title>JSON - Kozo Tools</title>
     <link rel="stylesheet" href="css/site.css">
-    <script type="module" src="js/json.js"></script>
 </head>
 <body class="k-shell">
     <header class="k-shell__header">
-        <a class="k-shell__home" href="./">Kozo Tools</a>
-        <h1 class="k-shell__title">JSON</h1>
+        <h1 class="k-shell__site">Kozo Tools</h1>
     </header>
-    <main class="k-shell__main k-shell__main--wide">
-        <form id="json-form" class="k-columns">
-            <div class="k-field">
-                <div class="k-field__head">
-                    <label class="k-label" for="json-input">JSON</label>
-                </div>
-                <textarea id="json-input" class="k-input k-input--code json-area" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
-                <div class="k-status-row">
-                    <p id="json-status" class="k-status"></p>
-                    <button id="json-locate" class="k-button k-button--text" type="button" hidden>エラーの位置へ</button>
-                </div>
-            </div>
-            <div class="k-field">
-                <div class="k-result-head">
-                    <label class="k-label" for="json-result">結果</label>
-                    <div id="json-indent" class="k-segmented" role="group" aria-label="インデント">
-                        <button type="button" data-value="2" aria-pressed="true">2</button>
-                        <button type="button" data-value="4" aria-pressed="false">4</button>
-                        <button type="button" data-value="tab" aria-pressed="false">タブ</button>
-                        <button type="button" data-value="none" aria-pressed="false">1 行</button>
-                    </div>
-                    <label class="k-check"><input id="json-sort" type="checkbox" checked autocomplete="off">キーを並べ替え</label>
-                    <span class="k-copy">
-                        <button type="button" class="k-button k-button--secondary k-button--s" command="--copy" commandfor="json-result">コピー</button>
-                        <span class="copy-tip" role="status"></span>
-                    </span>
-                </div>
-                <textarea id="json-result" class="k-output json-area" wrap="off" readonly autocomplete="off" spellcheck="false"></textarea>
-            </div>
-            <p id="json-announce" class="visually-hidden" role="status"></p>
-        </form>
-        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+    <main class="k-shell__main">
+        <p>移転しました: <a href="https://kozo.hiz.workers.dev/json">https://kozo.hiz.workers.dev/json</a></p>
     </main>
-    <footer class="k-shell__footer">
-        <small>©2014 Kozo Tools / hiz.</small>
-    </footer>
 </body>
 </html>
