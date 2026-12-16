@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMON_HEADERS, CSP_OVERRIDES, IMMUTABLE_CACHE, SW_CSP, pageCSP } from '../src/site-policy.js';
+import { COMMON_HEADERS, CSP_OVERRIDES, SW_CSP, pageCSP } from '../src/site-policy.js';
 
 const TEMPLATE = new URL('../src/service-worker.js', import.meta.url);
 
@@ -31,6 +31,8 @@ const servedURL = (file) =>
 
 /**
  * Cloudflare の _headers の書式で、配信するヘッダーを書く。
+ * Cache-Control は付けない（Cloudflare の既定値で毎回確かめ直す）。規則はパスで当たるため、/_astro/* に長い
+ * キャッシュを付けると、存在しないファイルの 404 も長く残りうる（decision by hiz8, 2026-12-16）。
  * @returns {string}
  */
 export function renderHeaders() {
@@ -44,7 +46,6 @@ export function renderHeaders() {
     ...Object.entries(CSP_OVERRIDES).map(([path, csp]) =>
       block(path, ['! Content-Security-Policy', `Content-Security-Policy: ${csp}`]),
     ),
-    block('/_astro/*', [`Cache-Control: ${IMMUTABLE_CACHE}`]),
   ].join('\n');
 }
 

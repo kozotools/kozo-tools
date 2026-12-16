@@ -28,7 +28,7 @@ describe('renderHeaders', () => {
   const headers = blocks(renderHeaders());
 
   it('lists the paths in order', () => {
-    expect([...headers.keys()]).toEqual(['/*', '/sw.js', '/svg', '/_astro/*']);
+    expect([...headers.keys()]).toEqual(['/*', '/sw.js', '/svg']);
   });
 
   it('gives every path the page CSP and the common headers', () => {
@@ -47,8 +47,9 @@ describe('renderHeaders', () => {
     expect(headers.get('/svg')).toEqual(['! Content-Security-Policy', `Content-Security-Policy: ${SVG_CSP}`]);
   });
 
-  it('marks hashed files immutable', () => {
-    expect(headers.get('/_astro/*')).toEqual(['Cache-Control: public, max-age=31536000, immutable']);
+  it('sets no Cache-Control, so hashed files and their 404s are revalidated (decision by hiz8, 2026-12-16)', () => {
+    expect([...headers.keys()].filter((path) => path.startsWith('/_astro/'))).toEqual([]);
+    expect(renderHeaders()).not.toMatch(/cache-control/i);
   });
 });
 

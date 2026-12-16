@@ -13,6 +13,8 @@ const SVG_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types kozo-sw";
 // SW はプリキャッシュのために同じオリジンから取得する。
 const SW_CSP = "default-src 'none'; connect-src 'self'";
+// 毎回サーバーに確かめさせる Cache-Control（Cloudflare の既定値）。
+const REVALIDATE = 'public, max-age=0, must-revalidate';
 
 /** @param {string} path */
 const cspFor = (path) => (path === '/svg' ? SVG_CSP : CSP);
@@ -64,7 +66,7 @@ test('sw.js is revalidated on every check, never cached as immutable', async ({ 
   // ブラウザが新しい版の SW を見つけられるよう、sw.js は毎回サーバーに確かめる。
   const response = await page.request.get('/sw.js');
   expect(response.status()).toBe(200);
-  expect(response.headers()['cache-control']).toBe('public, max-age=0, must-revalidate');
+  expect(response.headers()['cache-control']).toBe(REVALIDATE);
 });
 
 test('.html, index and trailing-slash URLs redirect to the clean URL', async ({ page, baseURL }) => {
@@ -86,6 +88,34 @@ test('an unknown URL gets the 404 page with the page CSP', async ({ page }) => {
   expect(response.status()).toBe(404);
   expect(response.headers()['content-security-policy']).toBe(CSP);
   expect(await response.text()).toContain('ページが見つかりません。');
+});
+
+test('a missing file under /_astro/ gets the 404 page, revalidated, never immutable', async ({ page }) => {
+  // _headers の規則はパスで当たるので、/_astro/* に長いキャッシュを付けると、ない版のファイルの 404 まで
+  // 1 年残りうる（そのため付けない。Decision by hiz8, 2026-12-16）。
+  const response = await page.request.get('/_astro/nope.ABCDEFGH.js');
+  expect(response.status()).toBe(404);
+  expect(response.headers()['content-security-policy']).toBe(CSP);
+  expect(response.headers()['referrer-policy']).toBe('no-referrer');
+  expect(response.headers()['x-content-type-options']).toBe('nosniff');
+  expect(response.headers()['cache-control']).toBe(REVALIDATE);
+  expect(await response.text()).toContain('ページが見つかりません。');
+});
+
+test('hashed files under /_astro/ are revalidated, never immutable', async ({ page }) => {
+  await page.goto('/');
+  const files = await page.evaluate(() =>
+    [...document.querySelectorAll('link[rel="stylesheet"], script[src]')].map(
+      (element) => new URL(element.getAttribute('href') ?? element.getAttribute('src'), location.href).pathname,
+    ),
+  );
+  const hashed = files.filter((path) => path.startsWith('/_astro/'));
+  expect(hashed.length).toBeGreaterThan(1);
+  for (const path of hashed) {
+    const response = await page.request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['cache-control'], path).toBe(REVALIDATE);
+  }
 });
 
 test('legacy tools and loader are gone', async ({ page }) => {

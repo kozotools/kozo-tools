@@ -78,5 +78,8 @@ describe('offline build output', () => {
       "/sw.js\n  ! Content-Security-Policy\n  Content-Security-Policy: default-src 'none'; connect-src 'self'",
     ]);
     expect(headerBlocks('/svg')).toEqual([`/svg\n  ! Content-Security-Policy\n  Content-Security-Policy: ${SVG_CSP}`]);
+    // /_astro/* に長いキャッシュを付けない（ない版のファイルの 404 にも当たるため。Decision by hiz8, 2026-12-16）。
+    expect(headers).not.toMatch(/cache-control/i);
+    expect(headers).not.toMatch(/immutable/i);
   });
 });

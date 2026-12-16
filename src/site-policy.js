@@ -39,6 +39,3 @@ export const COMMON_HEADERS = Object.freeze({
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
 });
-
-/** ハッシュ付きのファイル（/_astro/*）の Cache-Control。 */
-export const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
