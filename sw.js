@@ -14,17 +14,21 @@ self.addEventListener('install', () => {
     self.skipWaiting();
 });
 
+// どの手順も、失敗したら飛ばして次へ進む（1 つの失敗で残りを止めず、有効化も失敗させない）。
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         (async () => {
-            const keys = await caches.keys();
-            await Promise.all(
-                keys.filter((key) => OWN_CACHE.test(key) || key === FIRST_CACHE).map((key) => caches.delete(key)),
-            );
-            await self.registration.unregister();
-            const clients = await self.clients.matchAll({ type: 'window' });
-            // 読み込み直せないページがあっても、有効化を失敗させず、ほかのページは読み込み直す。
-            await Promise.allSettled(clients.map(async (client) => client.navigate(client.url)));
+            // 開いているページは、登録を解除する前に調べる
+            // （登録を解除したあとのページの扱いがブラウザによって違っても、一覧が変わらない）。
+            const clients = await self.clients.matchAll({ type: 'window' }).catch(() => []);
+            const keys = await caches.keys().catch(() => []);
+            const own = keys.filter((key) => OWN_CACHE.test(key) || key === FIRST_CACHE);
+            await Promise.allSettled(own.map(async (key) => caches.delete(key)));
+            // 読み込み直したページがこの Service Worker に制御されないよう、登録の解除を先に行う。
+            await self.registration.unregister().catch(() => {});
+            // 読み込み直しは始めるだけで、終わるのを待たない。登録が残っていると、読み込み直しは
+            // この有効化が終わるのを待つため、ここで待つと互いに待ち合って止まる。
+            Promise.allSettled(clients.map(async (client) => client.navigate(client.url)));
         })(),
     );
 });
