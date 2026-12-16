@@ -3,6 +3,8 @@
   "compatibility_date": "2026-12-15",
   // wrangler の利用状況の計測を送らない（環境変数 WRANGLER_SEND_METRICS がなくても）
   "send_metrics": false,
+  // デプロイ・版のアップロードで npm の依存の情報を送らない（send_metrics では止まらない）
+  "dependencies_instrumentation": { "enabled": false },
   "assets": {
     "directory": "./dist",
     "html_handling": "drop-trailing-slash",
