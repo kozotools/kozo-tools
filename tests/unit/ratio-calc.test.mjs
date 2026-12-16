@@ -1,7 +1,7 @@
-// js/ratio-calc.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+// src/lib/ratio-calc.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 // 期待値は Python の decimal（80 桁）で求めた真の値を四捨五入したもの。
 import { test, expect } from 'vitest';
-import { MAX_DECIMALS, MAX_DIGITS, calculate, parseLength } from '../../js/ratio-calc.js';
+import { MAX_DECIMALS, MAX_DIGITS, calculate, parseLength } from '../../src/lib/ratio-calc.js';
 
 const at = (text, decimals) => calculate(parseLength(text), decimals);
 

@@ -1,0 +1,32 @@
+---
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  home?: boolean;
+}
+
+const { title, home = false } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <title>{home ? 'Kozo Tools' : `${title} - Kozo Tools`}</title>
+</head>
+<body class="k-shell">
+    <header class="k-shell__header">
+        {home
+            ? <h1 class="k-shell__site">Kozo Tools<span>(仮)</span></h1>
+            : <Fragment><a class="k-shell__home" href="/">Kozo Tools</a><h1 class="k-shell__title">{title}</h1></Fragment>}
+    </header>
+    <slot />
+    <footer class="k-shell__footer">
+        {home && <p>入力はすべてこの端末のブラウザ内で処理され、送信も保存もされません。</p>}
+        <small>©2014 Kozo Tools / hiz.</small>
+    </footer>
+</body>
+</html>

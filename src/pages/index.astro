@@ -1,0 +1,17 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { TOOLS } from '../tools.js';
+---
+<Shell title="Kozo Tools" home>
+    <main class="k-shell__main k-shell__main--home">
+        <nav aria-label="ツール">
+            <ul class="k-words">
+                {TOOLS.map((tool) => (
+                    <li><a class="k-words__link" href={`/${tool.slug}`} aria-describedby={`desc-${tool.slug}`}>{tool.name}</a><span id={`desc-${tool.slug}`} class="visually-hidden">{tool.description}</span></li>
+                ))}
+            </ul>
+        </nav>
+        <p id="tool-desc" class="k-words__desc" aria-hidden="true"></p>
+    </main>
+    <script>import '../scripts/home.js';</script>
+</Shell>

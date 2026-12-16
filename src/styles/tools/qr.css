@@ -1,0 +1,20 @@
+@layer reset, base, components, tools;
+
+@layer tools {
+    /* ---------- QR ---------- */
+    .qr-output {
+        display: flex;
+        justify-content: center;
+
+        &:has(canvas[hidden]) {
+            display: none;
+        }
+    }
+
+    /* 1 モジュールを端末の整数ピクセルで描いた canvas を、そのままの大きさで表示する（src/scripts/qr.js）。 */
+    #qr-canvas {
+        max-inline-size: 100%;
+        block-size: auto;
+        image-rendering: pixelated;
+    }
+}

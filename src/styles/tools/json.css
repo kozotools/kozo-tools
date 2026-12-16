@@ -1,0 +1,10 @@
+@layer reset, base, components, tools;
+
+@layer tools {
+    /* ---------- JSON ---------- */
+    @media (width >= 48rem) {
+        .json-area {
+            min-block-size: 27.5rem;
+        }
+    }
+}

@@ -1,6 +1,6 @@
-// js/json-format.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+// src/lib/json-format.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 import { test, expect } from 'vitest';
-import { JSONSyntaxError, MAX_DEPTH, lineColumn, parseJSON, stringifyNode } from '../../js/json-format.js';
+import { JSONSyntaxError, MAX_DEPTH, lineColumn, parseJSON, stringifyNode } from '../../src/lib/json-format.js';
 
 /** 画面と同じ順に解析して書き出す（既定は 2 空白のインデント、並べ替えなし）。 */
 function formatJSON(text, { indent = '  ', sortKeys = false } = {}) {

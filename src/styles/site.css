@@ -1,0 +1,766 @@
+@charset "UTF-8";
+
+/*
+ * Kozo Tools の共通スタイル。値と部品はデザインシステム（Kozo Tools）に合わせる。
+ * CSP で style 属性を禁じているので、見た目はすべてクラスで付ける。
+ * ライトテーマだけ（ダークモードは廃止）。
+ */
+
+@layer reset, base, components, tools;
+
+/* ---------- reset ---------- */
+@layer reset {
+    :where(body, h1, h2, h3, p, form, ul, ol, dl, dd, figure, fieldset) {
+        margin: 0;
+    }
+
+    :where(fieldset) {
+        padding: 0;
+        border: 0;
+        min-inline-size: 0;
+    }
+
+    :where(legend) {
+        padding: 0;
+    }
+
+    /* 部品の display より hidden 属性を優先する。 */
+    [hidden] {
+        display: none !important;
+    }
+
+    :where(input, button, select, textarea) {
+        font: inherit;
+        color: inherit;
+    }
+}
+
+/* ---------- base ---------- */
+@layer base {
+    :root {
+        /* 色 */
+        --text: #1a1a1a;
+        --muted: #595959;
+        --bg: #ffffff;
+        --field: #ffffff;
+        --surface-result: #f6f8f8;
+        --border: #8c8c8c;
+        --border-subtle: #d6d6d6;
+        --hairline: #e3e3e3;
+        --brand: #3d92c9;
+        --brand-text: #ffffff;
+        --brand-tint: #eaf2f8;
+        --accent-line: #049dbf;
+        --error: #c6040e;
+        --warning: #915b02;
+        --success: #037e39;
+        --diff-del: #fbe9e7;
+        --diff-del-word: #f4c7c3;
+        --diff-ins: #e6f4ea;
+        --diff-ins-word: #b7dfc2;
+
+        /* 余白・形・大きさ */
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-6: 24px;
+        --space-8: 32px;
+        --space-10: 40px;
+        --radius-s: 2px;
+        --radius: 6px;
+        --size-control: 48px;
+        --size-control-s: 40px;
+        --border-accent: 5px;
+        --measure-compact: 24rem;
+        --measure-narrow: 30rem;
+        --measure-medium: 36rem;
+        --measure-wide: 72rem;
+
+        /* 文字 */
+        --font-sans: system-ui, sans-serif;
+        --font-mono: ui-monospace, monospace;
+
+        color-scheme: light;
+        accent-color: var(--brand);
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 100%;
+        line-height: 1.6;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    a {
+        color: var(--brand);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+    }
+
+    a:is(:hover, :focus-visible) {
+        text-decoration: none;
+    }
+
+    /* 画面には出さず、支援技術には読ませる。 */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .notice {
+        margin-block: var(--space-4);
+        text-align: center;
+        color: var(--muted);
+    }
+}
+
+/* ---------- components（デザインシステムの部品） ---------- */
+@layer components {
+    /* Shell：どのページも上端の線、見出し、main、フッター */
+    .k-shell {
+        box-sizing: border-box;
+        min-block-size: 100dvb;
+        display: flex;
+        flex-direction: column;
+        border-block-start: var(--border-accent) solid var(--accent-line);
+        padding: var(--space-4);
+    }
+
+    .k-shell__header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-1);
+        padding-block-start: var(--space-4);
+        text-align: center;
+    }
+
+    /* 「Kozo Tools」（トップへ戻る）：位置で分かるので、ふだんは下線なしで指すと下線が出る。 */
+    .k-shell__home {
+        color: var(--muted);
+        text-decoration: none;
+    }
+
+    .k-shell__home:is(:hover, :focus-visible) {
+        color: var(--text);
+        text-decoration: underline;
+    }
+
+    .k-shell__site {
+        margin-block-start: var(--space-6);
+        font-size: 2.5rem;
+        font-weight: 300;
+        line-height: 1.2;
+
+        & span {
+            margin-inline-start: 0.3em;
+            font-size: 0.75rem;
+        }
+    }
+
+    .k-shell__title {
+        font-size: 1.875rem;
+        font-weight: 300;
+        line-height: 1.3;
+    }
+
+    .k-shell__main {
+        flex: 1;
+        box-sizing: border-box;
+        inline-size: 100%;
+        max-inline-size: var(--measure-narrow);
+        margin: var(--space-10) auto 0;
+    }
+
+    .k-shell__main--compact {
+        max-inline-size: var(--measure-compact);
+    }
+
+    .k-shell__main--pair {
+        max-inline-size: calc(var(--measure-compact) * 2 + var(--space-6));
+    }
+
+    /* 2 つの欄を左右に並べる（狭い画面では縦に積む）。 */
+    .k-pair {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: var(--space-6);
+
+        & > * {
+            flex: 1 1 22rem;
+            min-inline-size: 0;
+        }
+    }
+
+    .k-shell__main--medium {
+        max-inline-size: var(--measure-medium);
+    }
+
+    .k-shell__main--wide {
+        max-inline-size: var(--measure-wide);
+    }
+
+    .k-shell__footer {
+        margin-block-start: var(--space-8);
+        padding-block: var(--space-8);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        text-align: center;
+        font-size: 0.875rem;
+        color: var(--muted);
+
+        & :is(p, small) {
+            font-size: inherit;
+        }
+    }
+
+    /* ToolWords：トップページのツール一覧。名前だけを左詰めに並べ、説明は指したときだけ下に出す（src/scripts/home.js）。 */
+    .k-shell__main--home {
+        margin-block-start: 64px;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    .k-words {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-6);
+    }
+
+    .k-words__link {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 32px;
+        font-size: 1.25rem;
+        font-weight: 300;
+        line-height: 1.3;
+    }
+
+    .k-words__desc {
+        min-block-size: 1.6em;
+        font-size: 0.875rem;
+        color: var(--muted);
+    }
+
+    /* 縦に積む区画 */
+    .k-stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+    }
+
+    /* 入力と結果を左右に並べる（狭い画面では縦に積む） */
+    .k-columns {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: var(--space-6);
+
+        & > * {
+            flex: 1 1 24rem;
+            min-inline-size: 0;
+        }
+    }
+
+    /* Field：ラベル付きの入力欄と、読み取り専用の結果欄 */
+    .k-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-inline-size: 0;
+    }
+
+    .k-field__head,
+    .k-result-head {
+        min-block-size: var(--size-control-s);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-4);
+
+        & > :first-child {
+            margin-inline-end: auto;
+        }
+    }
+
+    .k-label,
+    .k-result-head__title {
+        font-weight: 600;
+    }
+
+    .k-result-head__title {
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+
+    .k-result-head__count {
+        font-weight: 400;
+        font-size: 0.875rem;
+        color: var(--muted);
+    }
+
+    .k-field__control {
+        position: relative;
+    }
+
+    .k-input {
+        box-sizing: border-box;
+        inline-size: 100%;
+        min-block-size: var(--size-control);
+        padding: 0 var(--space-3);
+        color: var(--text);
+        background: var(--field);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    textarea.k-input {
+        display: block;
+        padding: var(--space-3);
+        min-block-size: 10lh;
+        resize: vertical;
+    }
+
+    .k-input--code {
+        font-family: var(--font-mono);
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+
+    .k-input--with-suffix {
+        padding-inline-end: 5rem;
+    }
+
+    .k-input--number {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .k-input:user-invalid,
+    .k-input[aria-invalid="true"] {
+        border: 2px solid var(--error);
+    }
+
+    .k-field__suffix {
+        position: absolute;
+        inset-inline-end: var(--space-3);
+        inset-block-start: 50%;
+        translate: 0 -50%;
+        font-size: 0.8125rem;
+        color: var(--muted);
+        pointer-events: none;
+    }
+
+    .k-error {
+        display: none;
+        font-size: 0.875rem;
+        color: var(--error);
+    }
+
+    /* エラーは :user-invalid、スクリプトが値を入れた欄は data-show-error、独自のエラーは aria-invalid で出す。 */
+    :is(.k-input:user-invalid, .k-input[data-show-error]:invalid) ~ .k-error,
+    .k-field__control:has(:is(.k-input:user-invalid, .k-input[data-show-error]:invalid)) ~ .k-error {
+        display: block;
+    }
+
+    .k-output {
+        display: block;
+        box-sizing: border-box;
+        inline-size: 100%;
+        padding: var(--space-3);
+        font-family: var(--font-mono);
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: var(--text);
+        background: var(--surface-result);
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        resize: vertical;
+    }
+
+    textarea.k-output {
+        min-block-size: 10lh;
+    }
+
+    .k-output--value {
+        min-block-size: var(--size-control);
+        padding: 0 var(--space-4);
+        font-size: 1.25rem;
+        letter-spacing: 0.04em;
+    }
+
+    /* 狭い画面の複数行の欄：6 行から始め、入力に合わせて 16 行（画面の高さの 60%）まで伸びる。
+       field-sizing が使えないブラウザでは src/scripts/auto-height.js が同じ上限で高さを合わせる。 */
+    @media (width < 48rem) {
+        textarea:is(.k-input, .k-output):not(.k-output--value) {
+            min-block-size: calc(6lh + 2 * var(--space-3) + 2px);
+            max-block-size: min(calc(16lh + 2 * var(--space-3) + 2px), 60dvb);
+            field-sizing: content;
+            resize: none;
+        }
+    }
+
+    /* Buttons */
+    .k-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        box-sizing: border-box;
+        min-block-size: var(--size-control);
+        min-inline-size: var(--size-control);
+        padding: 0 var(--space-4);
+        font-weight: 600;
+        border-radius: var(--radius);
+        cursor: pointer;
+    }
+
+    .k-button--primary {
+        color: var(--brand-text);
+        background: var(--brand);
+        border: 0;
+    }
+
+    .k-button--secondary {
+        color: var(--brand);
+        background: var(--bg);
+        border: 1px solid var(--brand);
+    }
+
+    .k-button--s {
+        min-block-size: var(--size-control-s);
+        min-inline-size: var(--size-control-s);
+        padding: 0 var(--space-3);
+        font-size: 0.875rem;
+    }
+
+    /* 押せる文字：青と 1px の下線。指す・フォーカスすると下線が消える。 */
+    .k-button--text {
+        min-block-size: var(--size-control-s);
+        min-inline-size: var(--size-control-s);
+        padding: 0 var(--space-1);
+        font-weight: 400;
+        font-size: 0.875rem;
+        color: var(--brand);
+        background: transparent;
+        border: 0;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+    }
+
+    .k-button--text:is(:hover, :focus-visible) {
+        text-decoration: none;
+    }
+
+    .k-button--icon {
+        flex: none;
+        padding: 0;
+        inline-size: var(--size-control);
+        block-size: var(--size-control);
+        color: var(--brand);
+        background: var(--bg);
+        border: 1px solid var(--border);
+
+        & svg {
+            inline-size: 20px;
+            block-size: 20px;
+            fill: none;
+            stroke: currentcolor;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    }
+
+    /* Copy：結果は文の 1 つの合図だけで示す（src/scripts/copy-button.js）。
+       合図はボタンの下に重ねて出し、まわりの配置を動かさない。 */
+    .k-copy {
+        position: relative;
+        display: inline-flex;
+    }
+
+    .copy-tip {
+        position: absolute;
+        inset-block-start: calc(100% + var(--space-1));
+        inset-inline-end: 0;
+        z-index: 1;
+        padding: 0 var(--space-1);
+        font-size: 0.875rem;
+        font-weight: 400;
+        white-space: nowrap;
+        background: var(--bg);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    button[data-failed] + .copy-tip {
+        color: var(--error);
+    }
+
+    /* Segmented：2〜4 個から 1 つを選ぶ */
+    .k-segmented {
+        display: inline-flex;
+
+        & > button {
+            box-sizing: border-box;
+            min-block-size: var(--size-control-s);
+            min-inline-size: var(--size-control-s);
+            padding: 0 var(--space-3);
+            font-size: 0.875rem;
+            color: var(--muted);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            cursor: pointer;
+        }
+
+        & > button + button {
+            margin-inline-start: -1px;
+        }
+
+        & > button:first-child {
+            border-start-start-radius: var(--radius);
+            border-end-start-radius: var(--radius);
+        }
+
+        & > button:last-child {
+            border-start-end-radius: var(--radius);
+            border-end-end-radius: var(--radius);
+        }
+
+        & > button:focus-visible {
+            position: relative;
+        }
+
+        & > button[aria-pressed="true"] {
+            color: var(--text);
+            font-weight: 600;
+            background: var(--brand-tint);
+        }
+    }
+
+    /* 欄の見出しに添える控えめな切り替え */
+    .k-segmented--quiet {
+        gap: var(--space-1);
+
+        & > button,
+        & > button + button {
+            margin: 0;
+            padding: 0 var(--space-2);
+            border: 0;
+            background: transparent;
+            color: var(--brand);
+            font-size: 0.8125rem;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.2em;
+        }
+
+        & > button:is(:hover, :focus-visible) {
+            text-decoration: none;
+        }
+
+        & > button[aria-pressed="true"] {
+            background: transparent;
+            color: var(--text);
+            font-weight: 600;
+            text-decoration: none;
+        }
+    }
+
+    /* Checkbox */
+    .k-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-block-size: var(--size-control-s);
+        font-size: 0.875rem;
+        cursor: pointer;
+
+        & input {
+            inline-size: 18px;
+            block-size: 18px;
+            margin: 0;
+        }
+    }
+
+    /* Chip：札全体が 1 つのチェックボックス */
+    .k-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .k-chips--fill {
+        display: grid;
+        grid-template-columns: repeat(var(--chips, 4), minmax(0, 1fr));
+
+        & > .k-chip {
+            min-inline-size: 0;
+            padding-inline: var(--space-2);
+        }
+    }
+
+    .k-chip {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        box-sizing: border-box;
+        min-block-size: var(--size-control-s);
+        min-inline-size: 5.5rem;
+        padding: 0 var(--space-4);
+        font-family: var(--font-mono);
+        font-size: 0.9375rem;
+        color: var(--muted);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        cursor: pointer;
+        user-select: none;
+
+        & input {
+            position: absolute;
+            inset: 0;
+            inline-size: 100%;
+            block-size: 100%;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        &:hover {
+            border-color: var(--brand);
+        }
+
+        &::before {
+            content: "✓";
+            content: "✓" / "";
+            font-family: var(--font-sans);
+            color: transparent;
+        }
+
+        &:has(input:checked) {
+            color: var(--text);
+            background: var(--brand-tint);
+            border-color: var(--brand-tint);
+        }
+
+        &:has(input:checked)::before {
+            color: currentcolor;
+        }
+
+        &:has(input:focus-visible) {
+            outline: 3px solid var(--brand);
+            outline-offset: 2px;
+        }
+    }
+
+    /* Disclosure：ふだん使わない設定や内訳を畳む */
+    .k-disclosure {
+        border-block-start: 1px solid var(--hairline);
+        padding-block-start: var(--space-2);
+
+        & > summary {
+            min-block-size: var(--size-control-s);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            color: var(--brand);
+            cursor: pointer;
+            list-style: none;
+        }
+
+        & > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        & > summary::before {
+            content: "▸";
+            content: "▸" / "";
+            font-size: 0.75rem;
+            transition: rotate 0.15s;
+        }
+
+        &[open] > summary::before {
+            rotate: 90deg;
+        }
+
+        & > summary:is(:hover, :focus-visible) {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    .k-disclosure__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-block: var(--space-2);
+    }
+
+    /* 状態の文（結果の要約・エラー） */
+    .k-status {
+        font-size: 0.875rem;
+        color: var(--muted);
+
+        &:empty {
+            display: none;
+        }
+
+        &[data-state="error"] {
+            color: var(--error);
+        }
+
+        &[data-state="warning"] {
+            color: var(--warning);
+        }
+    }
+
+    /* 状態の文と、それに添える押せる文字（「エラーの位置へ」など）。文が空なら行ごと出さない。 */
+    .k-status-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-2);
+
+        &:has(> .k-status:empty) {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .k-disclosure > summary::before {
+            transition: none;
+        }
+    }
+
+    /* 強制カラーでは薄い面が消えるので、選択中を枠で示す。 */
+    @media (forced-colors: active) {
+        .k-segmented > button[aria-pressed="true"],
+        .k-chip:has(input:checked) {
+            border: 2px solid Highlight;
+        }
+    }
+}

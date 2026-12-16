@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
+import { openControlled } from './helpers/service-worker.mjs';
 
-const PAGE = './timestamp.html';
+const PAGE = './timestamp';
 // 2026-12-11 15:17:01.250（日本時間）。
 const NOW = new Date('2026-12-11T06:17:01.250Z');
 
@@ -299,7 +300,7 @@ test('input never appears in any request, URL or storage, and Enter submits noth
       expect(request.postData() ?? '').not.toContain(marker);
     }
   }
-  expect(page.url()).toMatch(/timestamp\.html$/);
+  expect(page.url()).toMatch(/\/timestamp$/);
   const stored = await page.evaluate(async () => [
     localStorage.length,
     sessionStorage.length,
@@ -308,4 +309,23 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   ]);
   expect(stored).toEqual([0, 0, '', 0]);
   expect(await getViolations(page)).toEqual([]);
+});
+
+test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの Timestamp ツールがオフラインで動くこと。
+  // .html の URL は、オンラインでのサーバーと同じく SW が /timestamp へ転送する（クエリは引き継ぐ）。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['./timestamp.html', './timestamp'],
+    ['./timestamp.html?x=1', './timestamp?x=1'],
+    ['./timestamp', './timestamp'],
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
+    await expect(page, path).toHaveTitle('Timestamp - Kozo Tools');
+  }
+  await page.getByRole('button', { name: 'UTC', exact: true }).click();
+  await page.locator('#timestamp-value').fill('1700000000');
+  await expect(page.locator('#timestamp-date')).toHaveValue('2023-11-14 22:13:20');
 });

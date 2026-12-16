@@ -1,0 +1,44 @@
+---
+import Shell from '../layouts/Shell.astro';
+import CopyButton from '../components/CopyButton.astro';
+import Segmented from '../components/Segmented.astro';
+import '../styles/tools/svg.css';
+---
+<Shell title="SVG">
+    <main class="k-shell__main k-shell__main--wide">
+        <form id="svg-form" class="svg-form">
+            <div class="k-field svg-source">
+                <div class="k-field__head">
+                    <label class="k-label" for="svg-input">SVG</label>
+                    <button id="svg-pick" type="button" class="k-button k-button--text">ファイルを選ぶ</button>
+                    <input id="svg-file" type="file" accept=".svg,image/svg+xml" autocomplete="off" tabindex="-1" aria-hidden="true" hidden>
+                </div>
+                <textarea id="svg-input" class="k-input k-input--code svg-area" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
+            </div>
+            <div class="svg-output">
+                <div class="svg-preview">
+                    <img id="svg-preview" alt="変換した SVG のプレビュー" hidden>
+                </div>
+                <div class="k-field svg-result-field">
+                    <div class="k-result-head">
+                        <label class="k-label" for="svg-result">結果</label>
+                        <Segmented id="svg-encoding" label="エンコード" options={[
+                            { value: 'url', label: 'URL' },
+                            { value: 'base64', label: 'Base64' },
+                        ]} />
+                        <Segmented id="svg-format" label="形式" options={[
+                            { value: 'url', label: 'Data URL' },
+                            { value: 'css', label: 'CSS' },
+                        ]} />
+                        <CopyButton for="svg-result" variant="k-button--secondary k-button--s" />
+                    </div>
+                    <textarea id="svg-result" class="k-output svg-area svg-result" readonly autocomplete="off" spellcheck="false"></textarea>
+                    <p id="svg-status" class="k-status"></p>
+                </div>
+            </div>
+            <p id="svg-announce" class="visually-hidden" role="status"></p>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+    </main>
+    <script>import '../scripts/svg.js';</script>
+</Shell>

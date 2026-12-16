@@ -1,0 +1,84 @@
+---
+import Shell from '../layouts/Shell.astro';
+import '../styles/tools/contrast.css';
+
+// Astro は自己終了タグの <path/> を <path></path> に書き換える。set:html で定数を出せば、書いたとおりのマークアップになる。
+// ビルド時に定数を出力するだけで、実行時の HTML シンクではない（Trusted Types の規則には当たらない）。
+const swapIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>';
+---
+<Shell title="Contrast">
+    <main class="k-shell__main k-shell__main--medium contrast">
+        <form id="contrast-form" class="contrast-fields">
+            <div class="k-field contrast-field">
+                <label class="k-label" for="fg-text">文字色</label>
+                <div class="k-field__control contrast-field__row">
+                    <input id="fg-picker" class="contrast-picker" type="color" value="#767676" autocomplete="off" aria-label="文字色のカラーピッカー">
+                    <input id="fg-text" class="k-input" type="text" value="#767676" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" autocomplete="off" data-error="fg-error" aria-invalid="false">
+                </div>
+                <p id="fg-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
+            <button id="color-swap" type="button" class="k-button k-button--icon contrast-swap" aria-label="文字色と背景色を入れ替える">
+                <Fragment set:html={swapIcon} />
+            </button>
+            <div class="k-field contrast-field">
+                <label class="k-label" for="bg-text">背景色</label>
+                <div class="k-field__control contrast-field__row">
+                    <input id="bg-picker" class="contrast-picker" type="color" value="#ffffff" autocomplete="off" aria-label="背景色のカラーピッカー">
+                    <input id="bg-text" class="k-input" type="text" value="#ffffff" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" autocomplete="off" data-error="bg-error" aria-invalid="false">
+                </div>
+                <p id="bg-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
+            </div>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+        <section class="contrast-output" aria-label="結果">
+            <div class="contrast-score">
+                <div id="contrast-preview" class="contrast-preview">
+                    <p class="contrast-preview__text">通常の文字の見本です。Aa 123</p>
+                    <p class="contrast-preview__large">大きな文字の見本 Aa</p>
+                    <p class="contrast-preview__ui"><span class="contrast-preview__shape"></span><span class="contrast-preview__box">枠線の見本</span></p>
+                </div>
+                <div class="contrast-ratio">
+                    <p class="contrast-ratio__label">コントラスト比</p>
+                    <p id="contrast-ratio" class="contrast-ratio__value">—</p>
+                    <ul id="contrast-summary" class="contrast-ratio__summary"></ul>
+                </div>
+            </div>
+            <ul id="contrast-notes" class="contrast-notes">
+                <li id="note-translucent" hidden></li>
+                <li id="note-gamut" hidden>sRGB の範囲外の色は、範囲内に収めて計算しています。</li>
+            </ul>
+            <details class="k-disclosure">
+                <summary>判定の内訳（WCAG 2.x）</summary>
+                <table class="contrast-table">
+                    <caption class="visually-hidden">WCAG 2.x の判定</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">対象</th>
+                            <th scope="col">AA</th>
+                            <th scope="col">AAA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">通常の文字</th>
+                            <td><span class="verdict" data-criterion="text-aa">—</span><span class="threshold">（4.5:1 以上）</span></td>
+                            <td><span class="verdict" data-criterion="text-aaa">—</span><span class="threshold">（7:1 以上）</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">大きな文字</th>
+                            <td><span class="verdict" data-criterion="large-aa">—</span><span class="threshold">（3:1 以上）</span></td>
+                            <td><span class="verdict" data-criterion="large-aaa">—</span><span class="threshold">（4.5:1 以上）</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">UI 部品・図形</th>
+                            <td><span class="verdict" data-criterion="ui-aa">—</span><span class="threshold">（3:1 以上）</span></td>
+                            <td>基準なし</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </details>
+        </section>
+        <p id="contrast-status" class="visually-hidden" role="status"></p>
+    </main>
+    <script>import '../scripts/contrast.js';</script>
+</Shell>

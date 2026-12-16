@@ -1,6 +1,6 @@
-// js/url-codec.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
+// src/lib/url-codec.js の単体テスト（ブラウザを使わず Node の Vitest で実行する）。
 import { test, expect } from 'vitest';
-import { PercentEncodingError, decode, encode } from '../../js/url-codec.js';
+import { PercentEncodingError, decode, encode } from '../../src/lib/url-codec.js';
 
 const FORMATS = ['component', 'uri', 'form'];
 

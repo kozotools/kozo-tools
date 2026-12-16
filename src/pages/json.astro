@@ -1,0 +1,39 @@
+---
+import Shell from '../layouts/Shell.astro';
+import CopyButton from '../components/CopyButton.astro';
+import Segmented from '../components/Segmented.astro';
+import '../styles/tools/json.css';
+---
+<Shell title="JSON">
+    <main class="k-shell__main k-shell__main--wide">
+        <form id="json-form" class="k-columns">
+            <div class="k-field">
+                <div class="k-field__head">
+                    <label class="k-label" for="json-input">JSON</label>
+                </div>
+                <textarea id="json-input" class="k-input k-input--code json-area" wrap="off" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
+                <div class="k-status-row">
+                    <p id="json-status" class="k-status"></p>
+                    <button id="json-locate" class="k-button k-button--text" type="button" hidden>エラーの位置へ</button>
+                </div>
+            </div>
+            <div class="k-field">
+                <div class="k-result-head">
+                    <label class="k-label" for="json-result">結果</label>
+                    <Segmented id="json-indent" label="インデント" options={[
+                        { value: '2', label: '2' },
+                        { value: '4', label: '4' },
+                        { value: 'tab', label: 'タブ' },
+                        { value: 'none', label: '1 行' },
+                    ]} />
+                    <label class="k-check"><input id="json-sort" type="checkbox" checked autocomplete="off">キーを並べ替え</label>
+                    <CopyButton for="json-result" variant="k-button--secondary k-button--s" />
+                </div>
+                <textarea id="json-result" class="k-output json-area" wrap="off" readonly autocomplete="off" spellcheck="false"></textarea>
+            </div>
+            <p id="json-announce" class="visually-hidden" role="status"></p>
+        </form>
+        <noscript><p class="notice">この機能を使うには JavaScript を有効にしてください。</p></noscript>
+    </main>
+    <script>import '../scripts/json.js';</script>
+</Shell>

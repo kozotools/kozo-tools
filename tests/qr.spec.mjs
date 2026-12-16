@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
 import { decodeQR, decodeDisplayedQR, generateVia } from './helpers/qr.mjs';
 
-const QR = './qr.html';
+const QR = './qr';
 const SUCCESS = 'QR コードを作りました。';
 const TOO_LONG = '⚠ テキストが長すぎるため、QR コードを作れません。';
 

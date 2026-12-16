@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
+import { openControlled } from './helpers/service-worker.mjs';
 
-const PAGE = './url.html';
+const PAGE = './url';
 
 const textField = (page) => page.locator('#url-text');
 const encodedField = (page) => page.locator('#url-encoded');
@@ -22,7 +23,7 @@ test('encodes a URL component by default while typing', async ({ page }) => {
   await openApp(page, PAGE);
   await textField(page).fill("日本 a&b=c!'()*~");
   await expect(encodedField(page)).toHaveValue('%E6%97%A5%E6%9C%AC%20a%26b%3Dc%21%27%28%29%2A~');
-  expect(page.url()).toMatch(/url\.html$/);
+  expect(page.url()).toMatch(/\/url$/);
 });
 
 test('decodes while typing in the encoded field', async ({ page }) => {
@@ -203,4 +204,22 @@ test('no CSP violations while converting and copying', async ({ page, context })
   await page.getByRole('button', { name: 'テキストをコピー' }).click();
   await encodedField(page).fill('%');
   expect(await getViolations(page)).toEqual([]);
+});
+
+test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
+  // トップだけを開いた後でも、プリキャッシュ済みの URL ツールがオフラインで動くこと。
+  // .html の URL は、オンラインでのサーバーと同じく SW が /url へ転送する（クエリは引き継ぐ）。
+  await openControlled(page);
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['./url.html', './url'],
+    ['./url.html?x=1', './url?x=1'],
+    ['./url', './url'],
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
+    await expect(page, path).toHaveTitle('URL - Kozo Tools');
+  }
+  await page.locator('#url-text').fill('a b');
+  await expect(page.locator('#url-encoded')).toHaveValue('a%20b');
 });

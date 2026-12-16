@@ -1,5 +1,5 @@
 /*
-この oracle は SVG KOZO の変換（`js/svg-data-url.js`）が、入力した SVG のテキストを、前後の空白だけを除いて
+この oracle は SVG の変換（`src/lib/svg-data-url.js`）が、入力した SVG のテキストを、前後の空白だけを除いて
 そのまま読み戻せる Data URL にし、HTML の属性値や CSS の url("…") にそのまま書ける形で出すという約束を、
 画面と同じ呼び方（svgToDataURL(text, encoding)、cssURL(dataURL)）の戻り値と、その Data URL を Fetch の
 data: URL の読み方で読んだ結果で確かめる。
@@ -32,7 +32,7 @@ URL の中では # から後がフラグメントになり、改行とタブは 
   バイト列を RFC 4648 の標準の文字（+ /）とパディング（=）で Base64 にしたもの。
 - CSS の形：どの文字列と符号化についても、cssURL は svgToDataURL の Data URL を url("…") で囲んだもの。
   Data URL に " \ 改行は含まれないので、CSS の文字列としてそのまま読める。
-根拠は Fetch Standard の「data: URL processor」と RFC 2397、RFC 4648、CLAUDE.md の `js/svg-data-url.js` の節。
+根拠は Fetch Standard の「data: URL processor」と RFC 2397、RFC 4648、CLAUDE.md の `src/lib/svg-data-url.js` の節。
 
 oracle は、すべての ASCII 文字、XML の空白の連なり、ASCII 以外の文字（NBSP、かな、絵文字、孤立した
 サロゲート）、SVG の断片、任意の文字列を並べて入力を作る。孤立したサロゲートが隣り合って正しいペアになる
@@ -47,7 +47,7 @@ MIME タイプに charset を付けない）。
 import fc from 'fast-check';
 import { differs, oracleProperty, pass, violation } from '@tanstack/oracles';
 import type { Observation, Verdict } from '@tanstack/oracles';
-import { cssURL, svgToDataURL } from '../js/svg-data-url.js';
+import { cssURL, svgToDataURL } from '../src/lib/svg-data-url.js';
 
 // ---- 生成する履歴 -----------------------------------------------------------
 
@@ -107,7 +107,7 @@ function bodyBytes(parts: Parts): Uint8Array | null {
 
 const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
-/** そのまま残す文字（CLAUDE.md の js/svg-data-url.js の節）。 */
+/** そのまま残す文字（CLAUDE.md の src/lib/svg-data-url.js の節）。 */
 const SAFE = new Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -._~!$'()*+,;=:@/?");
 
 /** URL エンコードの結果：文字ごとに、SAFE ならそのまま、そうでなければ UTF-8 の各バイトを %XX（大文字）。 */
@@ -175,7 +175,7 @@ oracleProperty({
     statement:
       'どの文字列と符号化（url / base64）についても、前後の XML の空白を除いて何か残るなら、svgToDataURL の Data URL を Fetch の data: URL の読み方で読むと、MIME タイプは image/svg+xml、本文は前後の空白を除いた文字列の UTF-8 のバイト列（孤立したサロゲートは U+FFFD）になる。何も残らなければ null。',
     authority:
-      'Fetch Standard「data: URL processor」と RFC 2397（data: URL）。CLAUDE.md「js/svg-data-url.js」の節（前後の XML の空白を除く、本文は UTF-8、孤立したサロゲートは U+FFFD）。',
+      'Fetch Standard「data: URL processor」と RFC 2397（data: URL）。CLAUDE.md「src/lib/svg-data-url.js」の節（前後の XML の空白を除く、本文は UTF-8、孤立したサロゲートは U+FFFD）。',
     limits: '読み方は Node の fetch（undici）の data: URL の実装。ブラウザが画像として表示できるかは扱わない。',
   },
   histories: {
@@ -234,7 +234,7 @@ oracleProperty({
       },
     },
   ],
-  owns: ['js/svg-data-url.js#svgToDataURL'],
+  owns: ['src/lib/svg-data-url.js#svgToDataURL'],
 });
 
 // ---- 法則 2：URL エンコードの形 ----------------------------------------------
@@ -245,7 +245,7 @@ oracleProperty({
     statement:
       "どの文字列についても、svgToDataURL(text, 'url') は 'data:image/svg+xml,' のあとに、前後の XML の空白を除いた文字列の各文字を、SAFE（英数字、スペース、-._~!$'()*+,;=:@/?）ならそのまま、そうでなければその UTF-8 の各バイトを %XX（大文字の 16 進）にして並べたもの（孤立したサロゲートは U+FFFD）。何も残らなければ null。",
     authority:
-      'CLAUDE.md「js/svg-data-url.js」の節（HTML の属性値、CSS の url("…")、<style> の中にそのまま書けるよう、SAFE 以外を符号化する）。WHATWG URL Standard（タブと改行は読むときに除かれ、# はフラグメントを始める）。',
+      'CLAUDE.md「src/lib/svg-data-url.js」の節（HTML の属性値、CSS の url("…")、<style> の中にそのまま書けるよう、SAFE 以外を符号化する）。WHATWG URL Standard（タブと改行は読むときに除かれ、# はフラグメントを始める）。',
     limits: 'なし。',
   },
   histories: {
@@ -298,7 +298,7 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'url' && typeof o.value === 'string' ? { ...o, value: o.value.replaceAll('%3C', '<') } : o)),
     },
   ],
-  owns: ['js/svg-data-url.js#svgToDataURL'],
+  owns: ['src/lib/svg-data-url.js#svgToDataURL'],
 });
 
 // ---- 法則 3：Base64 の形 ------------------------------------------------------
@@ -313,7 +313,7 @@ oracleProperty({
   law: {
     statement:
       "どの文字列についても、svgToDataURL(text, 'base64') は 'data:image/svg+xml;base64,' のあとに、前後の XML の空白を除いた文字列の UTF-8 のバイト列（孤立したサロゲートは U+FFFD）を RFC 4648 の標準の文字（+ /）とパディング（=）で Base64 にしたもの。何も残らなければ null。",
-    authority: 'RFC 4648 §4（base64 の文字とパディング）と RFC 2397。CLAUDE.md「js/svg-data-url.js」の節。',
+    authority: 'RFC 4648 §4（base64 の文字とパディング）と RFC 2397。CLAUDE.md「src/lib/svg-data-url.js」の節。',
     limits: 'なし。',
   },
   histories: {
@@ -369,7 +369,7 @@ oracleProperty({
   ],
   // 本文の長さだけで決まる量の処理をする（区切りちょうどで空の断片を足すような余計な処理を拒む）。
   work: { ratio: 1 },
-  owns: ['js/svg-data-url.js#svgToDataURL'],
+  owns: ['src/lib/svg-data-url.js#svgToDataURL'],
 });
 
 // ---- 法則 4：CSS の形 ---------------------------------------------------------
@@ -378,7 +378,7 @@ oracleProperty({
   id: 'svg-data-url/css-form',
   law: {
     statement: 'どの文字列と符号化についても、前後の空白を除いて何か残るなら、cssURL(svgToDataURL(text, encoding)) は url(" と ") でその Data URL を囲んだもので、Data URL には " \\ 改行が含まれない（CSS の文字列としてそのまま読める）。',
-    authority: 'CSS Values and Units Level 4「url()」と CSS Syntax Level 3（文字列の中の " \\ 改行）。CLAUDE.md「js/svg-data-url.js」の節。',
+    authority: 'CSS Values and Units Level 4「url()」と CSS Syntax Level 3（文字列の中の " \\ 改行）。CLAUDE.md「src/lib/svg-data-url.js」の節。',
     limits: '空白だけの入力は Data URL がない（null）ので、cssURL を呼ばない（画面と同じ）。',
   },
   histories: {
@@ -428,5 +428,5 @@ oracleProperty({
       corrupt: (trace) => trace.map((o) => (o.checkpoint === 'css' && typeof o.value === 'string' ? { ...o, value: `url('${o.value.slice(5, -2)}')` } : o)),
     },
   ],
-  owns: ['js/svg-data-url.js#cssURL'],
+  owns: ['src/lib/svg-data-url.js#cssURL'],
 });
