@@ -1,6 +1,6 @@
 // WCAG 2.x のコントラスト比の計算と判定（DOM を使わない。tests/unit/contrast-ratio.test.mjs で Node の Vitest から単体テストする）。
 //
-// 色の書式の解釈はブラウザに任せる（js/contrast.js）。ここでは、ブラウザが sRGB に変換して書き出した
+// 色の書式の解釈はブラウザに任せる（src/scripts/contrast.js）。ここでは、ブラウザが sRGB に変換して書き出した
 // `color(srgb r g b / a)` または `rgb()` / `rgba()` を読み、8 ビットの sRGB にそろえてから計算する。
 
 /**
@@ -11,7 +11,7 @@
 
 /**
  * 判定する達成基準。ratio はその基準に必要な最小のコントラスト比。
- * 対象（通常の文字 / 大きな文字 / UI 部品・図形）、レベル、達成基準の番号は contrast.html の表と注記に書く。
+ * 対象（通常の文字 / 大きな文字 / UI 部品・図形）、レベル、達成基準の番号は src/pages/contrast.astro の表と注記に書く。
  * text: 1.4.3 AA / 1.4.6 AAA、large: 1.4.3 AA / 1.4.6 AAA、ui: 1.4.11 AA。
  */
 export const CRITERIA = [

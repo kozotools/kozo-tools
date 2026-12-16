@@ -1,5 +1,5 @@
 /*
-この oracle は SVG KOZO の変換（`src/lib/svg-data-url.js`）が、入力した SVG のテキストを、前後の空白だけを除いて
+この oracle は SVG の変換（`src/lib/svg-data-url.js`）が、入力した SVG のテキストを、前後の空白だけを除いて
 そのまま読み戻せる Data URL にし、HTML の属性値や CSS の url("…") にそのまま書ける形で出すという約束を、
 画面と同じ呼び方（svgToDataURL(text, encoding)、cssURL(dataURL)）の戻り値と、その Data URL を Fetch の
 data: URL の読み方で読んだ結果で確かめる。

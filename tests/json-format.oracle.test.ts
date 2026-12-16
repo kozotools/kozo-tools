@@ -1,5 +1,5 @@
 /*
-この oracle は JSON KOZO の解析と書き出し（`src/lib/json-format.js` の `parseJSON`、
+この oracle は JSON の解析と書き出し（`src/lib/json-format.js` の `parseJSON`、
 `stringifyNode`、`lineColumn`）が、入力の JSON を「中身を変えずに」整形するという約束を、
 画面と同じ呼び方（`parseJSON` → `stringifyNode`）の戻り値で確かめる。
 
@@ -29,7 +29,7 @@ JSON.parse → JSON.stringify で整形すると、`1.50` は `1.5` に、`12345
 法則は 6 つ。
 - 受理の一致：どの文字列についても、parseJSON が値を返すのは、先頭の BOM を 1 個除いた文字列を
   JSON.parse が受理し、かつ入れ子が 1000 段以下のときに限る。それ以外は JSONSyntaxError を投げ、
-  その index は入力の範囲内にある。根拠は CLAUDE.md（JSON KOZO の節）と json-format.js の BOM の注記。
+  その index は入力の範囲内にある。根拠は CLAUDE.md「src/lib/json-format.js」の節と json-format.js の BOM の注記。
 - 書き出しの保存：どの JSON 文書についても、書き出しは文書の木から次の規則で決まる文字列と一致する。
   数値と true/false/null は書かれたとおり、文字列とキーは値を JSON.stringify で書いたもの、
   オブジェクトのエントリは重複を含めて書かれた順（sortKeys のときはキーの UTF-16 コード単位順で安定に）、
@@ -789,7 +789,7 @@ oracleProperty({
     statement:
       'どの JSON 文書についても、stringifyNode(parseJSON(text).root, { indent, sortKeys }) は、文書の木から次の規則で書いた文字列と一致する：数値と true/false/null は書かれたとおり、文字列とキーは値を JSON.stringify で書いたもの、オブジェクトのエントリは重複を含めて書かれた順（sortKeys のときはキーの UTF-16 コード単位順で安定に、再帰的に）、配列は書かれた順、レイアウトは JSON.stringify(value, null, indent) と同じ。',
     authority:
-      'CLAUDE.md「src/lib/json-format.js」の節（number literals are kept exactly as written / duplicate keys are all kept / __proto__ is plain data / Key sorting is recursive, stable, and by UTF-16 code unit / Arrays keep their order）と、tests/json-format.spec.mjs の「formats with two-space indent like JSON.stringify」。',
+      'CLAUDE.md「src/lib/json-format.js」の節（number literals are kept exactly as written / duplicate keys are all kept / __proto__ is plain data / Key sorting is recursive, stable, and by UTF-16 code unit / Arrays keep their order）と、tests/unit/json-format.test.mjs の「formats with two-space indent like JSON.stringify」。',
     limits:
       'indent は画面で選べる 4 種（なし、2 空白、4 空白、タブ）だけを試す。',
   },
@@ -892,7 +892,7 @@ oracleProperty({
   id: 'json-format/reports-duplicate-keys',
   law: {
     statement: 'どの JSON 文書についても、parseJSON(text).duplicateKeys は、どこかのオブジェクトの中で 2 回以上出たキーの集合と一致する（別々のオブジェクトに 1 回ずつ出たキーは含まない）。',
-    authority: 'CLAUDE.md「src/lib/json-format.js」の節（duplicate keys are all kept, and reported）と、tests/json-format.spec.mjs の「keeps duplicate keys and reports them」。',
+    authority: 'CLAUDE.md「src/lib/json-format.js」の節（duplicate keys are all kept, and reported）と、tests/unit/json-format.test.mjs の「keeps duplicate keys and reports them」。',
     limits: '並び順は約束されていないので、集合として比べる。',
   },
   histories: {

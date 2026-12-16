@@ -1,4 +1,4 @@
-// SVG KOZO の計算部分（DOM を使わない）。SVG のテキストを Data URL にする。
+// SVG の計算部分（DOM を使わない）。SVG のテキストを Data URL にする。
 //
 // - 前後の XML の空白（スペース、タブ、CR、LF）は取り除く。XML 宣言の前に空白があると SVG として読めないため。
 // - 本文は UTF-8。孤立したサロゲートは U+FFFD にする（TextEncoder と同じ）。

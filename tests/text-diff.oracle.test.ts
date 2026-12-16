@@ -1,5 +1,5 @@
 /*
-この oracle は DIFF KOZO の差分（`src/lib/text-diff.js`）が、2 つのテキストの違いを最小の手順で、元のテキストを
+この oracle は Diff の差分（`src/lib/text-diff.js`）が、2 つのテキストの違いを最小の手順で、元のテキストを
 変えずに示すという約束を、画面と同じ呼び方（diffLines(before, after, { ignoreWhitespace })、変更行の組ごとの
 diffInline(a, b, { ignoreWhitespace })）と、その中で使う splitLines、diffSequences の戻り値で確かめる。
 
@@ -33,7 +33,7 @@ diffInline('foo bar baz', 'foo qux baz') // → 「bar」と「qux」だけに�
   単語の数が最長共通部分列の長さ（空白を無視するときはそれ以上で、空白の入り方だけが違う変更には印を付けない）で、
   共通部分は 3 割以上。
   上限で打ち切るのは変更の多い組だけ（√INLINE_BUDGET か所以下の変更は必ず最後まで求める）。
-根拠は CLAUDE.md の `src/lib/text-diff.js` の節、text-diff.js の JSDoc、tests/text-diff.spec.mjs。
+根拠は CLAUDE.md の `src/lib/text-diff.js` の節、text-diff.js の JSDoc、tests/unit/text-diff.test.mjs。
 
 モデルは最長共通部分列を動的計画法で求め（Myers の方法は使わない）、単語は Intl.Segmenter で分ける。
 
@@ -190,7 +190,7 @@ oracleProperty({
     statement:
       'どの 2 つのテキストと ignoreWhitespace についても、diffLines は before / after に splitLines の行を返し、entries は両方の行を先頭から順に 1 度ずつ並べ、equal は比べるキー（空白を無視するときは空白を除いた行）が同じ行どうしを結び、equal の数はキーの列の最長共通部分列の長さで、変更のまとまり（equal にはさまれた部分）の中では削除が追加より先に並ぶ。added / removed は追加 / 削除の数で、exact は true、finalNewlineDiffers は空白を無視せず、両側に 1 行以上あり、末尾の改行の有無が違うときに限り true。',
     authority:
-      'CLAUDE.md「src/lib/text-diff.js」の節（Myers O(ND)、"Ignore whitespace" removes all whitespace from the comparison keys (like diff -w)、finalNewlineDiffers）、Entry の JSDoc（変更のまとまりの中では、削除が追加より先に並ぶ）、tests/text-diff.spec.mjs（minimality against an LCS on random inputs）、DIFF KOZO のスレッドでの説明（finalNewlineDiffers は両側に 1 行以上あるときだけ）。',
+      'CLAUDE.md「src/lib/text-diff.js」の節（Myers O(ND)、"Ignore whitespace" removes all whitespace from the comparison keys (like diff -w)、finalNewlineDiffers）、Entry の JSDoc（変更のまとまりの中では、削除が追加より先に並ぶ）、tests/unit/text-diff.test.mjs（minimality against an LCS on random inputs）、DIFF KOZO のスレッドでの説明（finalNewlineDiffers は両側に 1 行以上あるときだけ）。',
     limits: '同じ長さの最小の並べ方がいくつかあるとき、どれを選ぶかは決めていない。LINE_BUDGET に届く大きさは試さない（上限の働きは法則「budgeted sequences」で確かめる）。',
   },
   histories: {

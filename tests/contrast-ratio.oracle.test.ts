@@ -1,5 +1,5 @@
 /*
-この oracle は CONTRAST KOZO の計算（`src/lib/contrast-ratio.js`）が、ブラウザの書き出した 2 色から
+この oracle は Contrast の計算（`src/lib/contrast-ratio.js`）が、ブラウザの書き出した 2 色から
 「画面に描かれる色どうしの WCAG 2.x のコントラスト比」を求め、それを切り捨てて表示し、表示と食い違わない
 判定を出すという約束を、画面と同じ呼び方（parseSRGB → toRGB8 → contrastRatio → formatRatio / evaluate /
 summarize、toHex）の戻り値で確かめる。
@@ -41,7 +41,7 @@ WCAG の式で、色・比・表示の範囲を本番コードを使わずに求
 いう関係で確かめるので、切り捨ての実装方法には依存しない。
 
 この oracle が確かめないこと：まとめの文の文面そのもの（判定の組と 1 対 1 であることだけ）。CSS の色の書式の
-解釈（js/contrast.js がブラウザに任せている部分）。判定の境界ちょうどの比は、法則「display and verdicts」を
+解釈（src/scripts/contrast.js がブラウザに任せている部分）。判定の境界ちょうどの比は、法則「display and verdicts」を
 比を直接与えて確かめる（contrast-ratio/display-and-verdicts-any-ratio）。
 
 gap check で残る変更はない（2026-12-08、npm run test:oracles）。

@@ -1,5 +1,5 @@
 /*
-この oracle は PASSWORD KOZO の生成（`src/lib/password-gen.js` の `randomIndex`、`buildCharsets`、
+この oracle は Password の生成（`src/lib/password-gen.js` の `randomIndex`、`buildCharsets`、
 `generatePassword`、`entropyBits`、`strengthLabel`）が、選んだ文字だけで、どのパスワードも同じ確率で出るように
 作り、その強さを正しく示すという約束を、画面と同じ呼び方（buildCharsets → generatePassword、
 Math.floor(entropyBits) → strengthLabel）の戻り値で確かめる。乱数は fill を差し替えて決まった列にする。
@@ -195,7 +195,7 @@ oracleProperty({
     statement:
       '選んだ種類（1 つ以上）、使う記号の一覧、紛らわしい文字の除外、4〜128 の長さ、requireEach のどの組み合わせと、どの乱数についても、generatePassword(buildCharsets(…), length, { requireEach }) は指定した長さで、どの文字も選んだ種類の文字（除外のときは英数字から 0Oo1lI を除く、記号は一覧にあるものだけ）で、requireEach のときは選んだ種類をすべて 1 文字以上含む。',
     authority:
-      'CLAUDE.md「src/lib/password-gen.js」の節（Kinds: A–Z, a–z, 0–9 and the 32 ASCII symbols. The symbol list is editable / "Exclude ambiguous" removes 0Oo1lI from letters and digits only / "Each selected kind at least once"）と、js/password.js の長さの範囲（4–128）。',
+      'CLAUDE.md「src/lib/password-gen.js」の節（Kinds: A–Z, a–z, 0–9 and the 32 ASCII symbols. The symbol list is editable / "Exclude ambiguous" removes 0Oo1lI from letters and digits only / "Each selected kind at least once"）と、src/scripts/password.js の長さの範囲（4–128）。',
     limits: '記号の一覧に ASCII の記号以外が入った設定は画面が受け付けないので試さない。',
   },
   histories: {
@@ -655,7 +655,7 @@ oracleProperty({
   law: {
     statement:
       '種類の数（0〜4）、長さ（整数でない値や 0 以下を含む）、requireEach のどの組み合わせについても、generatePassword は、長さが 1 以上の整数でないとき、種類が 1 つもないとき、requireEach で長さが種類の数より短いときに RangeError を投げ、それ以外のときは指定した長さのパスワードを返す。',
-    authority: 'tests/password-gen.spec.mjs（generatePassword([], 8) / generatePassword([[\'a\']], 0) / requireEach で 3 種類・長さ 2 が RangeError）と、generatePassword の JSDoc（length、requireEach）。',
+    authority: 'tests/unit/password-gen.test.mjs（generatePassword([], 8) / generatePassword([[\'a\']], 0) / requireEach で 3 種類・長さ 2 が RangeError）と、generatePassword の JSDoc（length、requireEach）。',
     limits: '画面は長さを 4〜128 に、種類を 1 つ以上に限るので、この法則の多くは画面からは起きない（モジュールとしての約束）。',
   },
   histories: {

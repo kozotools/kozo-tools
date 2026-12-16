@@ -1,5 +1,5 @@
 /*
-この oracle は URL KOZO の計算（`src/lib/url-codec.js`）が、テキストを形式ごとの規則でパーセントエンコードし、
+この oracle は URL の計算（`src/lib/url-codec.js`）が、テキストを形式ごとの規則でパーセントエンコードし、
 %XX を正しい UTF-8 としてだけ戻し、戻せない入力は最初の不正箇所の範囲つきのエラーにするという約束を、
 `encode(text, format)` と `decode(text, format)` の戻り値と投げたエラーで確かめる。
 
