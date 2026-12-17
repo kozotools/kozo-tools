@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kozo Tools is a Japanese-language, **local-first** utility site. Every tool runs entirely in the browser: user input is never sent to any server or stored anywhere. There is no backend.
 
-The site is built with Astro (static output) into `dist/` and served as static assets by Cloudflare Workers (Worker `kozo`, `https://kozo.hiz.workers.dev/`). Only the build output is served; the sources, tests and docs are not. The former GitHub Pages site (`https://kozotools.github.io/kozo-tools/`) is to be retired as §4.9 of `docs/superpowers/specs/2026-12-14-astro-cloudflare-migration-design.md` describes.
+The site is built with Astro (static output) into `dist/` and served as static assets by Cloudflare Workers (Worker `kozo`, `https://kozo.hiz.workers.dev/`). Only the build output is served; the sources, tests and docs are not. The former GitHub Pages site (`https://kozotools.github.io/kozo-tools/`, published from the branch `gh-pages`) was cut over on 2026-12-16 as §4.9 of `docs/superpowers/specs/2026-12-14-astro-cloudflare-migration-design.md` describes: each of its pages is now only a relocation notice with a link to the new URL, and its `sw.js` is a kill switch. Keep `gh-pages` published until at least 2027-03-16; after that GitHub Pages may be stopped. `gh-pages` and `master` are separate sites: never merge one into the other.
 
 It has a top page (`/`, a list of the tools) and nine tools, one page each: the QR code generator (QR, `/qr`), the JSON formatter/key sorter (JSON, `/json`), the two-color contrast checker (Contrast, `/contrast`), the password generator (Password, `/password`), the text diff checker (Diff, `/diff`), the URL encoder/decoder (URL, `/url`), the SVG to Data URL converter (SVG, `/svg`), the golden/silver ratio calculator (Ratio, `/ratio`) and the Unix timestamp converter (Timestamp, `/timestamp`). Tool names have no "KOZO": abbreviations in capitals, other words with a capital first letter (decision by hiz8, 2026-12-13).
 
@@ -207,12 +207,13 @@ The build makes the Service Worker; nothing is maintained by hand (there is no `
 - The 404 page and the license texts are not precached.
 - On `astro dev` there is no `sw.js`, so registration fails silently and no cache is left behind.
 - How an update reaches users: on the first visit after a deploy, the page still comes from the old cache while the browser installs the new Service Worker, which takes over immediately. The new version appears on the next load.
-- Kill switch, if the site ever moves (custom domain, new path) or the SW must be retired: deploy a `sw.js` that calls `skipWaiting()` on install and, on activate:
+- Kill switch, if the site ever moves (custom domain, new path) or the SW must be retired: deploy a `sw.js` without a `fetch` handler that calls `skipWaiting()` on install and, on activate, in this order:
+  - lists the open clients (`clients.matchAll({ type: 'window' })`), before unregistering,
   - deletes its own caches,
   - calls `self.registration.unregister()`,
-  - reloads open clients (`client.navigate(client.url)`).
+  - reloads the listed clients (`client.navigate(client.url)`), started but **not awaited**.
 
-  Deploy it **before** moving the site.
+  A failing step must not stop the later ones. Never await `navigate()` there: when `unregister()` fails, the reloads wait for the activation to finish while the activation waits for the reloads, and the open tabs hang (measured in Chromium, 2026-12-16). The `sw.js` on the branch `gh-pages` is a working example. Deploy it **before** moving the site.
 
 ## Adding a tool
 
