@@ -11,7 +11,7 @@ import Segmented from '../components/Segmented.astro';
                     <button type="button" id="timestamp-now" class="k-button k-button--text">現在時刻</button>
                 </div>
                 <div class="k-field__control">
-                    <input id="timestamp-value" class="k-input k-input--number k-input--with-suffix" type="text" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-value-error" aria-describedby="timestamp-unit" aria-invalid="false">
+                    <input id="timestamp-value" class="k-input k-input--number k-input--with-suffix" type="text" placeholder="1700000000" inputmode="decimal" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-value-error" aria-describedby="timestamp-unit" aria-invalid="false">
                     <span id="timestamp-unit" class="k-field__suffix"></span>
                 </div>
                 <p id="timestamp-value-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
@@ -24,7 +24,7 @@ import Segmented from '../components/Segmented.astro';
                         { value: 'utc', label: 'UTC' },
                     ]} />
                 </div>
-                <input id="timestamp-date" class="k-input k-input--number" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-date-error" aria-invalid="false">
+                <input id="timestamp-date" class="k-input k-input--number" type="text" placeholder="YYYY-MM-DD HH:mm:ss" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" data-error="timestamp-date-error" aria-invalid="false">
                 <p id="timestamp-date-error" class="k-error"><span role="img" aria-label="エラー">⚠</span> <span class="k-error__text"></span></p>
             </div>
             <p id="timestamp-status" class="visually-hidden" role="status"></p>
