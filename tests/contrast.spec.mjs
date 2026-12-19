@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './contrast';
 
@@ -270,21 +270,7 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
   await setColor(page, 'bg', 'rgb(1 2 3)');
   await page.locator('#bg-picker').fill('#0badd0');
   await expect(page.locator('#contrast-ratio')).not.toHaveText('—');
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    for (const value of ['c0ffee', 'rgb(1', '0badd0']) {
-      expect(decodeURIComponent(request.url())).not.toContain(value);
-      expect(request.postData() ?? '').not.toContain(value);
-    }
-  }
-  expect(page.url()).toMatch(/\/contrast$/);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, ['c0ffee', 'rgb(1', '0badd0']);
 });
 
 test('no CSP violations while checking colors', async ({ page }) => {

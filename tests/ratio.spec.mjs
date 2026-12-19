@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './ratio';
 
@@ -271,19 +271,7 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   await length.press('Enter');
   await setDecimals(page, '5');
   expect(await results(page)).toMatchObject({ 'golden long': '15980582.60514' });
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    expect(decodeURIComponent(request.url())).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).toMatch(/\/ratio$/);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, [marker]);
   // Enter による暗黙の送信は取り消すので、form-action 'none' の違反も起きない。
   expect(await getViolations(page)).toEqual([]);
 });

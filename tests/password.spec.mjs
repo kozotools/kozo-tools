@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 import { AMBIGUOUS, CHARSETS, MAX_LENGTH, MIN_LENGTH, STRENGTHS } from '../src/lib/password-gen.js';
 
 const PAGE = './password';
@@ -212,21 +212,7 @@ test('passwords never appear in any request, URL or storage', async ({ page, con
     passwords.push(await result(page).inputValue());
   }
   await page.getByRole('button', { name: 'コピー' }).click();
-  await page.waitForTimeout(300);
-  for (const password of passwords) {
-    for (const request of requests) {
-      expect(request.url()).not.toContain(password);
-      expect(request.postData() ?? '').not.toContain(password);
-    }
-    expect(page.url()).not.toContain(password);
-  }
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, passwords);
 });
 
 test('uses crypto.getRandomValues, never Math.random', async ({ page }) => {

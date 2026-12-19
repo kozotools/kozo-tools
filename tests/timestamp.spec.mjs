@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './timestamp';
 // 2026-12-11 15:17:01.250（日本時間）。
@@ -267,20 +267,6 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   await date.fill('2001-02-03 04:05:06');
   await date.press('Enter');
   await expect(value).toHaveValue('981140706');
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    for (const marker of ['1234567890', '2001-02-03', '981140706']) {
-      expect(decodeURIComponent(request.url())).not.toContain(marker);
-      expect(request.postData() ?? '').not.toContain(marker);
-    }
-  }
-  expect(page.url()).toMatch(/\/timestamp$/);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, ['1234567890', '2001-02-03', '981140706']);
   expect(await getViolations(page)).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './svg';
 const SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#049dbf"/></svg>';
@@ -151,20 +151,7 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
   const marker = 'kozo-secret-svg-5d2a';
   await convert(page, `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><title>${marker}</title></svg>`);
   await expect(page.locator('#svg-preview')).toBeVisible();
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    if (request.url().startsWith('data:')) continue;
-    expect(request.url()).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).not.toContain(marker);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, [marker]);
 });
 
 test('no CSP violations while converting, previewing and copying', async ({ page, context }) => {

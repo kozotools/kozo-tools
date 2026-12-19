@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './url';
 
@@ -160,19 +160,7 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
   await textField(page).fill(`https://example.com/?token=${marker}`);
   await expect(encodedField(page)).toHaveValue(new RegExp(marker));
   await textField(page).blur();
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    expect(request.url()).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).not.toContain(marker);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, [marker]);
 });
 
 test('no CSP violations while converting and copying', async ({ page, context }) => {
