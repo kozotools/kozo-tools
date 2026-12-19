@@ -25,7 +25,7 @@ function getPolicy() {
  * Service Worker を登録する。使えない環境（file:// など）や登録に失敗したときは undefined を返す。
  * @returns {Promise<ServiceWorkerRegistration | undefined>}
  */
-export async function registerServiceWorker() {
+async function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return undefined;
     try {
         return await navigator.serviceWorker.register(getPolicy().createScriptURL(SW_URL));
