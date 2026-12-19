@@ -15,7 +15,7 @@ Design: follow the Kozo Tools design system (redesign adopted by hiz8, 2026-12-1
 - No execute buttons: results follow the input, and empty input shows nothing (no error).
 - Results are announced through a visually hidden `role="status"` only on commit (`change`), 500 ms later; any `input` cancels it (`src/scripts/announce.js`).
 - Each tool page has a header with a "Kozo Tools" link to the top page and the tool name as `h1`; there is no navigation between tools. Only the top page's footer has the privacy line.
-- Main controls are 48px high (`--size-control`), secondary ones 40px (`--size-control-s`). Operable outlines are 1px `#8c8c8c`; read-only results have no border and a `#f6f8f8` fill.
+- Use the design tokens in `src/styles/site.css` (custom properties), never literal values. Main controls are `--size-control` high, secondary ones `--size-control-s`. Operable controls have a 1px `--border` outline; read-only results have no border and the `--surface-result` fill.
 
 This project's Baseline target is Baseline Widely available.
 
@@ -71,7 +71,7 @@ Features newer than that target (e.g. Trusted Types) may only be used as progres
 
 - `src/layouts/Shell.astro` (props `title`, `home`): imports `src/styles/site.css`; writes the `<head>` (charset, viewport, `color-scheme: light`, `referrer` `no-referrer`, and the title `<Name> - Kozo Tools`, or `Kozo Tools` on the top page), the `.k-shell` body, the header (the top page: the site name as `h1`; a tool: a "Kozo Tools" link to `/` and the tool name as `h1`) and the footer (the privacy line only on the top page). The page's `<main>` and its `<script>` go in the slot, so the script is output inside `<body>`.
 - Each tool page `src/pages/<slug>.astro` imports `Shell`, its components and its CSS if it has any (`import '../styles/tools/<slug>.css'`), and loads its UI with `<script>import '../scripts/<slug>.js';</script>`. Use a `<script>` without attributes: Astro then bundles it into a hashed module under `/_astro/` (an attribute such as `is:inline` would leave an inline script).
-- `src/pages/index.astro`: the top page. Lists `TOOLS` as `ul.k-words` (left-aligned, 20px light links); each link's `aria-describedby` points to its visually hidden one-line description. Loads `src/scripts/home.js`.
+- `src/pages/index.astro`: the top page. Lists `TOOLS` as `ul.k-words`; each link's `aria-describedby` points to its visually hidden one-line description. Loads `src/scripts/home.js`.
 - `src/pages/404.astro`: the minimal 404 page (no script, not precached).
 - Inline SVG icons: Astro rewrites a self-closing SVG child (`<path/>` → `<path></path>`), so pages emit such icons from a constant string with `<Fragment set:html={icon} />` (Contrast's swap icon, Password's refresh icon). This is build-time output of a constant, not a runtime HTML sink, so the Trusted Types rule is unaffected.
 - Components: add one only for markup repeated in two or more tools, with props only for what varies; the HTML and attributes it emits (`aria-*`, `autocomplete="off"`, ...) are the same as hand-written markup.
