@@ -131,9 +131,16 @@ test('the top page lists every tool and says input stays on this device', async 
   await expect(page).toHaveTitle('Kozo Tools');
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(TOOLS.length);
   await expect(page.locator('footer')).toContainText('入力はすべてこの端末のブラウザ内で処理され、送信も保存もされません。');
-  // ダークモードは廃止した（システムの設定がダークでも明るい配色のまま）。
+  // ダークモードは廃止した（システムの設定がダークでも明るい配色のまま）。色の値はトークンの調整で変わるので、
+  // 値そのものではなく、ライトのときから変わらないことを確かめる。
+  const scheme = () => page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return { colorScheme: style.colorScheme, background: style.backgroundColor };
+  });
+  const light = await scheme();
+  expect(light.colorScheme).toBe('light');
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(255, 255, 255)');
+  expect(await scheme()).toEqual(light);
 });
 
 test('the top page shows a tool\'s description while it is pointed at or focused', async ({ page }) => {

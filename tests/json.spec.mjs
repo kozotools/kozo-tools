@@ -156,6 +156,21 @@ test('changing options re-renders the shown result without re-parsing or moving 
   await expect(page.getByLabel('キーを並べ替え')).toBeFocused();
 });
 
+test('the indent buttons keep their widths whichever is selected', async ({ page }) => {
+  await openApp(page, PAGE);
+  const group = page.getByRole('group', { name: 'インデント' });
+  // 選ばれたボタンは太字になるが、どのボタンにも通常と太字の両方の幅を先に取っておく。
+  const widths = () => group.locator('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
+  const first = await widths();
+  for (const name of ['4', 'タブ', '1 行', '2']) {
+    await indent(page, name).click();
+    await expect(indent(page, name)).toHaveAttribute('aria-pressed', 'true');
+    expect(await widths()).toEqual(first);
+  }
+  // 幅を取るための文字は読み上げない。
+  await expect(indent(page, 'タブ')).toHaveAccessibleName('タブ');
+});
+
 test('controls do not autofill', async ({ page }) => {
   await openApp(page, PAGE);
   const missing = await page.evaluate(() =>

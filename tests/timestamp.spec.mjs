@@ -137,6 +137,20 @@ test('the time zone rewrites the other field from the one that was typed', async
   await expect(value).toHaveValue('1700000000');
 });
 
+test('the zone buttons keep their widths whichever is selected', async ({ page }) => {
+  await open(page);
+  const group = page.getByRole('group', { name: 'タイムゾーン' });
+  // 端末のタイムゾーンの名前はスクリプトで入れる。その名前でも、通常と太字の両方の幅を先に取っておく。
+  const widths = () => group.locator('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
+  const first = await widths();
+  for (const name of ['UTC', 'この端末']) {
+    await zoneButton(page, name).click();
+    await expect(zoneButton(page, name)).toHaveAttribute('aria-pressed', 'true');
+    expect(await widths()).toEqual(first);
+  }
+  await expect(zoneButton(page, 'この端末')).toHaveAccessibleName('この端末（Asia/Tokyo）');
+});
+
 test('errors are shown after the value is committed, and cleared when fixed', async ({ page }) => {
   await open(page);
   const { value, date } = fields(page);

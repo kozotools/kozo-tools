@@ -113,9 +113,16 @@ test('regenerating replaces the previous QR', async ({ page }) => {
 });
 
 test('stays light with a black-on-white QR when the system prefers dark', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
   await openApp(page, QR);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(255, 255, 255)');
+  // ページの配色は、システムの設定がダークでもライトのときから変わらない（色の値はトークンの調整で変わる）。
+  const scheme = () => page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return { colorScheme: style.colorScheme, background: style.backgroundColor };
+  });
+  const light = await scheme();
+  expect(light.colorScheme).toBe('light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await scheme()).toEqual(light);
   await generateVia(page, 'dark');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('dark');
