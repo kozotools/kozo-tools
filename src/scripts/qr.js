@@ -22,7 +22,7 @@ const MIN_DISPLAY_SIZE = 250;
  * @param {HTMLCanvasElement} canvas
  * @param {string} text
  */
-export function renderQR(canvas, text) {
+function renderQR(canvas, text) {
     const code = generate(text);
     const modules = code.size + QUIET_ZONE * 2;
     const ratio = window.devicePixelRatio || 1;
