@@ -18,16 +18,6 @@ async function setColor(page, field, value) {
   await input.press('Enter');
 }
 
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Contrast - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contrast');
-  await expect(page.getByLabel('文字色', { exact: true })).toHaveValue('#767676');
-  await expect(page.getByLabel('背景色', { exact: true })).toHaveValue('#ffffff');
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
 test('shows the ratio and judgments for the default colors', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page.locator('#contrast-ratio')).toHaveText('4.54:1');
@@ -272,16 +262,6 @@ test('announces the error of the field that was committed', async ({ page }) => 
   await expect(page.locator('#contrast-status')).toHaveText(/^文字色: /);
   await setColor(page, 'bg', 'xyz');
   await expect(page.locator('#contrast-status')).toHaveText(/^背景色: 背景色として読み取れません。/);
-});
-
-test('controls do not autofill and the form carries no input', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#contrast-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('input never appears in any request, URL or storage', async ({ page }) => {

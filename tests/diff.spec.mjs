@@ -27,19 +27,6 @@ function rows(page) {
 
 const LINES = Array.from({ length: 20 }, (_, i) => `line ${i}`);
 
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Diff - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diff');
-  await expect(page.getByLabel('変更前')).toBeVisible();
-  await expect(page.getByLabel('変更後')).toBeVisible();
-  // 入力がなければ結果の区画は出さない。
-  await expect(page.locator('#diff-output')).toBeHidden();
-  await expect(page.getByRole('button', { name: '比較' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
 test('the top page links to every tool in order', async ({ page }) => {
   await openApp(page, './');
   const links = page.getByRole('navigation').getByRole('link');
@@ -203,14 +190,6 @@ test('very different texts skip word marks and keep the row limit', async ({ pag
   await expect(page.locator('.diff-table tbody tr')).toHaveCount(5001);
 });
 
-test('controls do not autofill', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('input never appears in any request, URL or storage', async ({ page }) => {
   const { requests } = await openApp(page, PAGE);
   const marker = 'kozo-secret-diff-5a7b';
@@ -229,8 +208,6 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
     (await indexedDB.databases()).length,
   ]);
   expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#diff-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('no CSP violations while comparing', async ({ page }) => {

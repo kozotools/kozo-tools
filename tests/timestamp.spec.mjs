@@ -23,10 +23,8 @@ const fields = (page) => ({
 /** タイムゾーンの切り替え（「この端末（…）」または「UTC」）。 */
 const zoneButton = (page, name) => page.getByRole('group', { name: 'タイムゾーン' }).getByRole('button', { name, exact: name === 'UTC' });
 
-test('shows the tool with the current time', async ({ page }) => {
+test('shows the current time on load', async ({ page }) => {
   await open(page);
-  await expect(page).toHaveTitle('Timestamp - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Timestamp');
   await expect(page.getByLabel('タイムスタンプ')).toHaveValue('1796969821');
   // 単位は桁数から見分けて、欄の中に示す。
   await expect(page.getByLabel('タイムスタンプ')).toHaveAccessibleDescription('秒');
@@ -37,8 +35,6 @@ test('shows the tool with the current time', async ({ page }) => {
   await expect(zoneButton(page, 'UTC')).toHaveAttribute('aria-pressed', 'false');
   // 説明文は置かない。
   await expect(page.locator('main p:not(.visually-hidden, .notice, .k-error)')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
 });
 
 test('a timestamp becomes a date while typing', async ({ page }) => {
@@ -261,16 +257,6 @@ test.describe('in a time zone with daylight saving time', () => {
     await date.fill('2026-03-08 02:30');
     await expect(value).toHaveValue('1772955000');
   });
-});
-
-test('controls do not autofill and the form carries no input', async ({ page }) => {
-  await open(page);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#timestamp-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('input never appears in any request, URL or storage, and Enter submits nothing', async ({ page }) => {

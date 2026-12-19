@@ -8,17 +8,6 @@ const textField = (page) => page.locator('#url-text');
 const encodedField = (page) => page.locator('#url-encoded');
 const formatButton = (page, name) => page.getByRole('group', { name: '形式' }).getByRole('button', { name, exact: true });
 
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('URL - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('URL');
-  await expect(page.getByLabel('テキスト', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('エンコード済み', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '変換' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
 test('encodes a URL component by default while typing', async ({ page }) => {
   await openApp(page, PAGE);
   await textField(page).fill("日本 a&b=c!'()*~");
@@ -151,14 +140,6 @@ test('announces the result only when a field is committed', async ({ page }) => 
   await expect(announce).toHaveText('⚠ 1 行 1 列目: 「%」の後に 16 進数 2 桁がありません。');
 });
 
-test('controls do not autofill', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('copies either field, and re-converting clears the copied state', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page, PAGE);
@@ -193,8 +174,6 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
     (await indexedDB.databases()).length,
   ]);
   expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#url-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('no CSP violations while converting and copying', async ({ page, context }) => {

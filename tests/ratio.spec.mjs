@@ -26,10 +26,8 @@ async function setDecimals(page, value) {
   await decimals.dispatchEvent('change');
 }
 
-test('shows the tool and the default result', async ({ page }) => {
+test('shows the default result', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Ratio - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ratio');
   await expect(page.getByLabel('長さ', { exact: true })).toHaveValue('100');
   await expect(page.getByLabel('小数点以下')).toHaveValue('2');
   await expect(page.getByLabel('小数点以下')).toHaveAccessibleDescription('桁');
@@ -37,8 +35,6 @@ test('shows the tool and the default result', async ({ page }) => {
   // 表の見出しが結果のセルに結び付いている（行と列）。
   await expect(page.getByRole('columnheader', { name: '白銀比 1 : √2' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: '長辺', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
 });
 
 test('updates while typing, and accepts full-width digits', async ({ page }) => {
@@ -266,16 +262,6 @@ test('a failed copy says so', async ({ page }) => {
   });
   await page.locator('[data-result="golden short"]').click();
   await expect(page.locator('[data-result="golden short"] + .copy-tip')).toHaveText('コピーできませんでした');
-});
-
-test('controls do not autofill and the form carries no input', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#ratio-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('input never appears in any request, URL or storage, and Enter submits nothing', async ({ page }) => {

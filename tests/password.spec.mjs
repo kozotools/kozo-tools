@@ -13,10 +13,8 @@ async function openDetails(page) {
   await page.getByText('詳細設定').click();
 }
 
-test('shows the tool and a password on load', async ({ page }) => {
+test('shows a password on load', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Password - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Password');
   await expect(result(page)).toHaveValue(/^[\x21-\x7e]{20}$/);
   // 強さは言葉だけで示す（ビット数は出さない）。
   await expect(page.locator('#pw-strength-text')).toHaveText('とても強い');
@@ -26,8 +24,6 @@ test('shows the tool and a password on load', async ({ page }) => {
   await expect(page.locator('#pw-status')).toHaveText('');
   // 詳細設定はふだん畳んでおく。
   await expect(page.locator('#pw-symbol-list')).toBeHidden();
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
 });
 
 test('the top page links to the password tool', async ({ page }) => {
@@ -186,14 +182,6 @@ test('at least one kind of character is required', async ({ page }) => {
   await expect(result(page)).toHaveValue(/^[0-9]{20}$/);
 });
 
-test('every control has autocomplete off', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('copies the password to the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page, PAGE);
@@ -257,8 +245,6 @@ test('passwords never appear in any request, URL or storage', async ({ page, con
     (await indexedDB.databases()).length,
   ]);
   expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#pw-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('uses crypto.getRandomValues, never Math.random', async ({ page }) => {

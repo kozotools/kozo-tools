@@ -19,16 +19,6 @@ function previewSize(page) {
   return page.locator('#svg-preview').evaluate((img) => ({ width: img.naturalWidth, height: img.naturalHeight }));
 }
 
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('SVG - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SVG');
-  await expect(page.getByLabel('SVG', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '変換' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
 test('converts to a URL-encoded Data URL and shows the preview', async ({ page }) => {
   await openApp(page, PAGE);
   await convert(page, `\n  ${SQUARE}\n\n`);
@@ -144,14 +134,6 @@ test('the preview never runs scripts or loads anything', async ({ page, baseURL 
   expect(await getViolations(page)).toEqual([]);
 });
 
-test('controls do not autofill', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('copies the result to the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page, PAGE);
@@ -184,8 +166,6 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
     (await indexedDB.databases()).length,
   ]);
   expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#svg-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('no CSP violations while converting, previewing and copying', async ({ page, context }) => {

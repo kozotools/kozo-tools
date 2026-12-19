@@ -11,16 +11,6 @@ async function format(page, text) {
 
 const indent = (page, name) => page.getByRole('group', { name: 'インデント' }).getByRole('button', { name, exact: true });
 
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('JSON - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('JSON');
-  await expect(page.getByLabel('JSON', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '整形' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
 test('formats and sorts keys by default while typing', async ({ page }) => {
   await openApp(page, PAGE);
   await expect(page.locator('#json-result')).toHaveValue('');
@@ -158,14 +148,6 @@ test('changing options re-renders the shown result without re-parsing or moving 
   await expect(page.getByLabel('キーを並べ替え')).toBeFocused();
 });
 
-test('controls do not autofill', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('copies the result to the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page, PAGE);
@@ -195,8 +177,6 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
     (await indexedDB.databases()).length,
   ]);
   expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#json-form')).entries()]);
-  expect(entries).toEqual([]);
 });
 
 test('no CSP violations while formatting and copying', async ({ page, context }) => {

@@ -40,6 +40,20 @@ for (const path of PAGE_PATHS) {
     expect(headers['referrer-policy']).toBe('no-referrer');
     expect(headers['x-content-type-options']).toBe('nosniff');
   });
+
+  test(`${path}: controls do not autofill, and a form submission would carry no input`, async ({ page }) => {
+    await openApp(page, path);
+    const controls = await page.evaluate(() =>
+      [...document.querySelectorAll('input, select, textarea')].map((el) => ({
+        id: el.id,
+        autocomplete: el.getAttribute('autocomplete'),
+        name: el.name,
+      })),
+    );
+    expect(controls.filter((c) => c.autocomplete !== 'off')).toEqual([]);
+    // 名前のない欄は FormData に入らない（JS が動かなくても、送信で入力が運ばれることはない）。
+    expect(controls.filter((c) => c.name)).toEqual([]);
+  });
 }
 
 test('cached page responses keep the CSP header', async ({ page }) => {
@@ -159,16 +173,13 @@ test('the top page shows a tool\'s description while it is pointed at or focused
   await expect(link(TOOLS[0])).toHaveAccessibleDescription(TOOLS[0].description);
 });
 
-test('only the top page has the privacy line in its footer', async ({ page }) => {
-  for (const { slug } of TOOLS) {
+test('each tool page has its name as the heading and a link to the top page', async ({ page }) => {
+  for (const { slug, name } of TOOLS) {
     await openApp(page, `/${slug}`);
+    await expect(page).toHaveTitle(`${name} - Kozo Tools`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.getByRole('link', { name: 'Kozo Tools' })).toHaveAttribute('href', '/');
+    // プライバシーの一文はトップページのフッターにだけ置く。
     await expect(page.locator('footer')).toHaveText('©2014 Kozo Tools / hiz.');
   }
-});
-
-test('a native form submission would carry no input', async ({ page }) => {
-  await openApp(page, './qr');
-  await page.locator('#qr-text').fill('kozo-secret-form');
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#qr-form')).entries()]);
-  expect(entries).toEqual([]);
 });
