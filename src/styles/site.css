@@ -41,6 +41,7 @@
         /* 色 */
         --text: #1a1a1a;
         --muted: #595959;
+        --placeholder: #767676;
         --bg: #ffffff;
         --field: #ffffff;
         --surface-result: #f6f8f8;
@@ -103,6 +104,12 @@
 
     a:is(:hover, :focus-visible) {
         text-decoration: none;
+    }
+
+    /* 入力の形の例。Firefox の既定の半透明では薄すぎるため不透明にする。 */
+    ::placeholder {
+        color: var(--placeholder);
+        opacity: 1;
     }
 
     /* 画面には出さず、支援技術には読ませる。 */

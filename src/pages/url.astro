@@ -12,7 +12,7 @@ import '../styles/tools/url.css';
                     <label class="k-label" for="url-text">テキスト</label>
                     <CopyButton for="url-text" variant="k-button--text" label="テキストをコピー" />
                 </div>
-                <textarea id="url-text" class="k-input k-input--code url-area" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
+                <textarea id="url-text" class="k-input k-input--code url-area" placeholder="日本語" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
                 <div class="k-status-row">
                     <p id="url-text-status" class="k-status" data-state="error"></p>
                     <button class="k-button k-button--text" type="button" data-locate="url-text" hidden>エラーの位置へ</button>
@@ -28,7 +28,7 @@ import '../styles/tools/url.css';
                     ]} />
                     <CopyButton for="url-encoded" variant="k-button--text" label="エンコード済みの値をコピー" />
                 </div>
-                <textarea id="url-encoded" class="k-input k-input--code url-area" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
+                <textarea id="url-encoded" class="k-input k-input--code url-area" placeholder="%E6%97%A5%E6%9C%AC%E8%AA%9E" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-invalid="false"></textarea>
                 <div class="k-status-row">
                     <p id="url-encoded-status" class="k-status" data-state="error"></p>
                     <button class="k-button k-button--text" type="button" data-locate="url-encoded" hidden>エラーの位置へ</button>
