@@ -29,15 +29,32 @@
         }
     }
 
+    /* カラーピッカーは二重の円: 外枠の円の内側に、色の円を置く。
+       色の円は既定では四角いので、ブラウザごとの擬似要素で丸める
+       （擬似要素を知らないブラウザでは規則ごと捨てられるので、分けて書く）。 */
     .contrast-picker {
         flex: 0 0 var(--size-control);
         box-sizing: border-box;
         block-size: var(--size-control);
-        padding: 2px;
+        padding: 4px;
         background: var(--field);
         border: 1px solid var(--border);
-        border-radius: var(--radius);
+        border-radius: 50%;
         cursor: pointer;
+    }
+
+    .contrast-picker::-webkit-color-swatch-wrapper {
+        padding: 0;
+    }
+
+    .contrast-picker::-webkit-color-swatch {
+        border: 1px solid var(--border-subtle);
+        border-radius: 50%;
+    }
+
+    .contrast-picker::-moz-color-swatch {
+        border: 1px solid var(--border-subtle);
+        border-radius: 50%;
     }
 
     /* 入れ替えボタンは入力欄の高さにそろえる（ラベル 1 行と間の分だけ下げる）。 */
