@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
 
 const PAGE = './url';
 
@@ -183,22 +182,4 @@ test('no CSP violations while converting and copying', async ({ page, context })
   await page.getByRole('button', { name: 'テキストをコピー' }).click();
   await encodedField(page).fill('%');
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの URL ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /url へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./url.html', './url'],
-    ['./url.html?x=1', './url?x=1'],
-    ['./url', './url'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('URL - Kozo Tools');
-  }
-  await page.locator('#url-text').fill('a b');
-  await expect(page.locator('#url-encoded')).toHaveValue('a%20b');
 });

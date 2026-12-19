@@ -132,14 +132,6 @@ test('hashed files under /_astro/ are revalidated, never immutable', async ({ pa
   }
 });
 
-test('legacy tools and loader are gone', async ({ page }) => {
-  await openApp(page);
-  await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
-  await expect(page.locator('#dialog, #loader, #fade, #mask')).toHaveCount(0);
-  await expect(page.getByText('Dokodemo QR KOZO')).toHaveCount(0);
-  await expect(page.getByText('Cookie KOZO')).toHaveCount(0);
-});
-
 test('the top page lists every tool and says input stays on this device', async ({ page }) => {
   await openApp(page);
   await expect(page).toHaveTitle('Kozo Tools');

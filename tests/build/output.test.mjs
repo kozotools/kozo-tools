@@ -103,10 +103,6 @@ describe('build output', () => {
     expect(Buffer.compare(await readDistBytes('licenses/lean-qr.txt'), license)).toBe(0);
   });
 
-  it('qr is registered', () => {
-    expect(TOOLS.map((tool) => tool.slug)).toContain('qr');
-  });
-
   it('every tool is registered', () => {
     expect(TOOLS.map((tool) => tool.slug)).toEqual([
       'qr', 'json', 'contrast', 'password', 'diff', 'url', 'svg', 'ratio', 'timestamp',

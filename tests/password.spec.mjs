@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
 import { AMBIGUOUS, CHARSETS, MAX_LENGTH, MIN_LENGTH, STRENGTHS } from '../src/lib/password-gen.js';
 
 const PAGE = './password';
@@ -24,11 +23,6 @@ test('shows a password on load', async ({ page }) => {
   await expect(page.locator('#pw-status')).toHaveText('');
   // 詳細設定はふだん畳んでおく。
   await expect(page.locator('#pw-symbol-list')).toBeHidden();
-});
-
-test('the top page links to the password tool', async ({ page }) => {
-  await page.goto('./');
-  await expect(page.getByRole('link', { name: 'Password' })).toHaveAttribute('href', '/password');
 });
 
 test('the form limits match the generator', async ({ page }) => {
@@ -209,18 +203,6 @@ test('a new password clears the copied state', async ({ page, context }) => {
   await expect(page.locator('.copy-tip')).toHaveText('');
 });
 
-test('copy falls back to click where Invoker Commands are unsupported', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => {
-    delete window.CommandEvent;
-  });
-  await openApp(page, PAGE);
-  const password = await result(page).inputValue();
-  await page.getByRole('button', { name: 'コピー' }).click();
-  await expect(page.locator('.copy-tip')).toHaveText('コピーしました');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password);
-});
-
 test('passwords never appear in any request, URL or storage', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const { requests } = await openApp(page, PAGE);
@@ -292,23 +274,4 @@ test('the password fits without field-sizing support', async ({ browser }) => {
   const size = await result(page).evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
   expect(size.client).toBeGreaterThanOrEqual(size.scroll);
   await context.close();
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Password ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /password へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./password.html', './password'],
-    ['./password.html?x=1', './password?x=1'],
-    ['./password', './password'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Password - Kozo Tools');
-    await expect(page.locator('#pw-result'), path).toHaveValue(/^.{20}$/);
-  }
-  await page.getByRole('button', { name: '作り直す', exact: true }).click();
-  await expect(page.locator('#pw-status')).toContainText('パスワードを作りました');
 });

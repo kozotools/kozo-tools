@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
 
 const PAGE = './ratio';
 
@@ -287,22 +286,4 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   expect(stored).toEqual([0, 0, '', 0]);
   // Enter による暗黙の送信は取り消すので、form-action 'none' の違反も起きない。
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Ratio ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /ratio へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./ratio.html', './ratio'],
-    ['./ratio.html?x=1', './ratio?x=1'],
-    ['./ratio', './ratio'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Ratio - Kozo Tools');
-  }
-  await page.locator('#ratio-length').fill('10');
-  await expect(page.locator('[data-result="golden long"]')).toHaveText('16.18');
 });

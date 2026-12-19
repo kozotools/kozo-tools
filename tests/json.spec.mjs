@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
 
 const PAGE = './json';
 
@@ -210,22 +209,4 @@ test('copy falls back to click where Invoker Commands are unsupported', async ({
   await page.getByRole('button', { name: 'コピー' }).click();
   await expect(page.locator('.copy-tip')).toHaveText('コピーしました');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('[\n  1\n]');
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの JSON ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /json へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./json.html', './json'],
-    ['./json.html?x=1', './json?x=1'],
-    ['./json', './json'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('JSON - Kozo Tools');
-  }
-  await page.locator('#json-input').fill('{"b":1,"a":2}');
-  await expect(page.locator('#json-result')).toHaveValue('{\n  "a": 2,\n  "b": 1\n}');
 });

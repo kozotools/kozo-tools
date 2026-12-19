@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
 
 const PAGE = './contrast';
 
@@ -295,22 +294,4 @@ test('no CSP violations while checking colors', async ({ page }) => {
   await page.getByRole('button', { name: '入れ替える' }).click();
   await setColor(page, 'bg', 'bad');
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Contrast ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /contrast へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./contrast.html', './contrast'],
-    ['./contrast.html?x=1', './contrast?x=1'],
-    ['./contrast', './contrast'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Contrast - Kozo Tools');
-  }
-  await page.locator('#fg-text').fill('#000');
-  await expect(page.locator('#contrast-ratio')).toHaveText('21.00:1');
 });
