@@ -1,5 +1,6 @@
 ---
 // Segmented コントロール（src/scripts/segmented.js）。最初の選択肢が選ばれた状態で始まる。
+// data-label は表示する文字列の写しで、通常と選ばれたときの両方の太さの幅を CSS で先に取っておくのに使う。
 interface Props {
   id: string;
   /** グループの aria-label。 */
@@ -15,6 +16,6 @@ const { id, label, options, class: extra } = Astro.props;
 ---
 <div id={id} class={extra ? `k-segmented ${extra}` : 'k-segmented'} role="group" aria-label={label}>
     {options.map((option, i) => (
-        <Fragment>{'\n'}<button type="button" data-value={option.value} aria-pressed={String(i === 0)}>{option.label}</button></Fragment>
+        <Fragment>{'\n'}<button type="button" data-value={option.value} data-label={option.label} aria-pressed={String(i === 0)}>{option.label}</button></Fragment>
     ))}
 </div>

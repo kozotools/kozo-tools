@@ -517,6 +517,10 @@
 
     /* Segmented：2〜4 個から 1 つを選ぶ */
     .k-segmented {
+        /* ボタンの太さ。選ばれると太くなる。幅を取っておく ::before と ::after も同じ値を使う。 */
+        --segmented-weight: 400;
+        --segmented-weight-pressed: 600;
+
         display: inline-flex;
 
         & > button {
@@ -525,11 +529,32 @@
             min-inline-size: var(--size-control-s);
             padding: 0 var(--space-3);
             font-size: 0.875rem;
+            font-weight: var(--segmented-weight);
             color: var(--muted);
             background: var(--bg);
             border: 1px solid var(--border);
             border-radius: 0;
             cursor: pointer;
+        }
+
+        /* どのボタンにも、通常と選ばれたときの両方の太さの幅を先に取っておき、選択が変わっても幅を変えない。
+           太いほうが広いとは限らない（フォントによっては空白などが通常の太さのほうが広い）ので、両方を置く。
+           data-label（表示する文字列の写し）を高さ 0 の見えない行として置く。見えないので読み上げない。 */
+        & > button::before,
+        & > button::after {
+            content: attr(data-label);
+            display: block;
+            block-size: 0;
+            overflow: hidden;
+            visibility: hidden;
+        }
+
+        & > button::before {
+            font-weight: var(--segmented-weight);
+        }
+
+        & > button::after {
+            font-weight: var(--segmented-weight-pressed);
         }
 
         & > button + button {
@@ -552,7 +577,7 @@
 
         & > button[aria-pressed="true"] {
             color: var(--text);
-            font-weight: 600;
+            font-weight: var(--segmented-weight-pressed);
             background: var(--brand-tint);
         }
     }
@@ -581,7 +606,6 @@
         & > button[aria-pressed="true"] {
             background: transparent;
             color: var(--text);
-            font-weight: 600;
             text-decoration: none;
         }
     }

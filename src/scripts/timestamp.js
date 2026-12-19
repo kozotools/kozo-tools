@@ -3,7 +3,7 @@
 // 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { LOCAL, UTC, dateTimeToTimestamp, detectUnit, nowTimestamp, timestampToDateTime } from '../lib/unix-time.js';
 import { bindFieldFeedback } from './field-feedback.js';
-import { bindSegmented } from './segmented.js';
+import { bindSegmented, setSegmentLabel } from './segmented.js';
 import { createAnnouncer } from './announce.js';
 import './sw-register.js';
 
@@ -74,7 +74,7 @@ const other = (f) => (f === timestamp ? date : timestamp);
 
 // 端末のタイムゾーンの名前を選択肢に示す。
 const localName = Intl.DateTimeFormat().resolvedOptions().timeZone;
-if (localName) document.querySelector('#timestamp-zone [data-value="local"]').textContent = `この端末（${localName}）`;
+if (localName) setSegmentLabel(document.querySelector('#timestamp-zone [data-value="local"]'), `この端末（${localName}）`);
 
 // 入力元: 最後に入力した欄。null は「現在時刻」を入れた直後で、タイムゾーンを変えると、
 // 同じ時刻のまま書き直す（入力した欄があれば、その文字列を新しいタイムゾーンで読み直す）。
