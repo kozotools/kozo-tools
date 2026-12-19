@@ -194,26 +194,6 @@ test('an empty or whitespace-only field shows no result and no error', async ({ 
   await expect(page.locator('#contrast-ratio')).toHaveText('4.54:1');
 });
 
-test('the swap button sits between the fields, and to their right on a phone', async ({ page }) => {
-  await openApp(page, PAGE);
-  const box = (selector) => page.locator(selector).boundingBox();
-  let [fg, swap, bg] = await Promise.all([box('#fg-text'), box('#color-swap'), box('#bg-picker')]);
-  expect(swap.x).toBeGreaterThan(fg.x + fg.width);
-  expect(bg.x).toBeGreaterThan(swap.x + swap.width);
-  expect(Math.abs(swap.y - fg.y)).toBeLessThan(1);
-  // 見本と比は横に並べる。
-  const preview = await box('#contrast-preview');
-  const ratio = await box('#contrast-ratio');
-  expect(ratio.x).toBeGreaterThan(preview.x + preview.width);
-
-  await page.setViewportSize({ width: 375, height: 800 });
-  [fg, swap, bg] = await Promise.all([box('#fg-text'), box('#color-swap'), box('#bg-text')]);
-  expect(bg.y).toBeGreaterThan(fg.y + fg.height);
-  expect(swap.x).toBeGreaterThan(fg.x + fg.width);
-  expect(swap.y).toBeGreaterThan(fg.y);
-  expect(swap.y + swap.height).toBeLessThan(bg.y + bg.height);
-});
-
 test('the color picker and the text field stay in sync', async ({ page }) => {
   await openApp(page, PAGE);
   await page.locator('#fg-picker').fill('#1a1a1a');

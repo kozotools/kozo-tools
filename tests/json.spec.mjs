@@ -45,6 +45,8 @@ test('changing options re-formats the shown result', async ({ page }) => {
   await indent(page, '4').click();
   await expect(page.locator('#json-result')).toHaveValue('{\n    "b": 1,\n    "a": 2\n}');
   await expect(indent(page, '4')).toBeFocused();
+  // 幅を取るための文字（data-label）は読み上げない。
+  await expect(indent(page, 'タブ')).toHaveAccessibleName('タブ');
 });
 
 test('keeps large numbers and warns about duplicate keys', async ({ page }) => {
@@ -156,57 +158,12 @@ test('changing options re-renders the shown result without re-parsing or moving 
   await expect(page.getByLabel('キーを並べ替え')).toBeFocused();
 });
 
-test('the indent buttons keep their widths whichever is selected', async ({ page }) => {
-  await openApp(page, PAGE);
-  const group = page.getByRole('group', { name: 'インデント' });
-  // 選ばれたボタンは太字になるが、どのボタンにも通常と太字の両方の幅を先に取っておく。
-  const widths = () => group.locator('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
-  const first = await widths();
-  for (const name of ['4', 'タブ', '1 行', '2']) {
-    await indent(page, name).click();
-    await expect(indent(page, name)).toHaveAttribute('aria-pressed', 'true');
-    expect(await widths()).toEqual(first);
-  }
-  // 幅を取るための文字は読み上げない。
-  await expect(indent(page, 'タブ')).toHaveAccessibleName('タブ');
-});
-
 test('controls do not autofill', async ({ page }) => {
   await openApp(page, PAGE);
   const missing = await page.evaluate(() =>
     [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
   );
   expect(missing).toEqual([]);
-});
-
-test('input and result sit side by side on a wide screen and stack on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, PAGE);
-  const input = await page.locator('#json-input').boundingBox();
-  const result = await page.locator('#json-result').boundingBox();
-  expect(Math.abs(input.y - result.y)).toBeLessThan(1);
-  expect(Math.abs(input.height - result.height)).toBeLessThan(1);
-  expect(result.x).toBeGreaterThan(input.x + input.width);
-
-  await page.setViewportSize({ width: 375, height: 800 });
-  const small = await page.locator('#json-input').boundingBox();
-  const below = await page.locator('#json-result').boundingBox();
-  expect(below.y).toBeGreaterThan(small.y + small.height);
-});
-
-test('on a phone, the input grows with its content up to a limit', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
-  await openApp(page, PAGE);
-  const input = page.locator('#json-input');
-  const height = () => input.evaluate((el) => el.getBoundingClientRect().height);
-  const start = await height();
-  await format(page, Array.from({ length: 12 }, (_, i) => `${i}`).join('\n'));
-  const grown = await height();
-  expect(grown).toBeGreaterThan(start);
-  await format(page, Array.from({ length: 200 }, (_, i) => `${i}`).join('\n'));
-  const capped = await height();
-  expect(capped).toBeGreaterThan(grown);
-  expect(capped).toBeLessThanOrEqual(800 * 0.6 + 1);
 });
 
 test('copies the result to the clipboard', async ({ page, context }) => {

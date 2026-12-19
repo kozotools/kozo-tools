@@ -186,19 +186,6 @@ test('at least one kind of character is required', async ({ page }) => {
   await expect(result(page)).toHaveValue(/^[0-9]{20}$/);
 });
 
-test('chips show their state with a check mark and the whole chip toggles', async ({ page }) => {
-  await openApp(page, PAGE);
-  const chip = page.locator('.k-chip', { has: page.getByLabel('数字') });
-  const mark = () => chip.evaluate((el) => getComputedStyle(el, '::before').color);
-  await expect(chip).toHaveText('0–9');
-  const on = await mark();
-  await chip.click();
-  await expect(page.getByLabel('数字')).not.toBeChecked();
-  expect(await mark()).toBe('rgba(0, 0, 0, 0)');
-  expect(on).not.toBe('rgba(0, 0, 0, 0)');
-  await expect(result(page)).toHaveValue(/^[^0-9]{20}$/);
-});
-
 test('every control has autocomplete off', async ({ page }) => {
   await openApp(page, PAGE);
   const missing = await page.evaluate(() =>

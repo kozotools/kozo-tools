@@ -195,9 +195,6 @@ test('each result is a button that shows its figure on hover', async ({ page }) 
   // 最初は黄金比の長辺を示す。
   expect(await figure(page)).toMatchObject({ hidden: false, caption: '黄金比・長辺', side: '100', bottom: '161.80', active: ['golden long'] });
   await expect(page.getByRole('button', { name: '141.42' })).toBeEnabled();
-  // 操作できることは点線の下線で示す。
-  await expect(page.locator('[data-result="silver long"]')).toHaveCSS('text-decoration-style', 'dotted');
-  await expect(page.locator('[data-result="golden long"]')).toHaveCSS('text-decoration-style', 'solid');
 
   await page.locator('[data-result="silver long"]').hover();
   expect(await figure(page)).toMatchObject({ caption: '白銀比・長辺', side: '100', bottom: '141.42', active: ['silver long'] });

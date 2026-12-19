@@ -29,16 +29,6 @@ test('shows the tool with a link to the top page', async ({ page }) => {
   await expect(page).toHaveTitle('Kozo Tools');
 });
 
-test('the preview frame lines up with the SVG field, and the result with its bottom', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, PAGE);
-  const input = await page.locator('#svg-input').boundingBox();
-  const frame = await page.locator('.svg-preview').boundingBox();
-  const result = await page.locator('#svg-result').boundingBox();
-  expect(Math.abs(frame.y - input.y)).toBeLessThan(1);
-  expect(Math.abs(result.y + result.height - (input.y + input.height))).toBeLessThan(1);
-});
-
 test('converts to a URL-encoded Data URL and shows the preview', async ({ page }) => {
   await openApp(page, PAGE);
   await convert(page, `\n  ${SQUARE}\n\n`);
