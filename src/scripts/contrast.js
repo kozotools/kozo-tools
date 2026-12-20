@@ -1,5 +1,4 @@
-// Contrast: 2 色のコントラスト比と WCAG 2.x の判定（ES モジュール）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
+// Contrast: 2 色のコントラスト比と WCAG 2.x の判定。
 import {
     CRITERIA,
     contrastRatio,
