@@ -1,6 +1,5 @@
-// Timestamp: Unix タイムスタンプと日時を相互に変換する（ES モジュール）。
+// Timestamp: Unix タイムスタンプと日時を相互に変換する。
 // タイムスタンプの単位（秒・ミリ秒）は、整数部の桁数から見分ける（src/lib/unix-time.js の detectUnit）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
 import { LOCAL, UTC, dateTimeToTimestamp, detectUnit, nowTimestamp, timestampToDateTime } from '../lib/unix-time.js';
 import { bindFieldFeedback } from './field-feedback.js';
 import { bindSegmented, setSegmentLabel } from './segmented.js';
