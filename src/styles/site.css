@@ -189,10 +189,6 @@
         margin: var(--space-10) auto 0;
     }
 
-    .k-shell__main--compact {
-        max-inline-size: var(--measure-compact);
-    }
-
     .k-shell__main--pair {
         max-inline-size: calc(var(--measure-compact) * 2 + var(--space-6));
     }

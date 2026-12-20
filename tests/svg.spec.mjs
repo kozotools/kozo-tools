@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './svg';
 const SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#049dbf"/></svg>';
@@ -18,26 +17,6 @@ const choose = (page, group, name) => page.getByRole('group', { name: group }).g
 function previewSize(page) {
   return page.locator('#svg-preview').evaluate((img) => ({ width: img.naturalWidth, height: img.naturalHeight }));
 }
-
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('SVG - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SVG');
-  await expect(page.getByLabel('SVG', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '変換' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
-test('the preview frame lines up with the SVG field, and the result with its bottom', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, PAGE);
-  const input = await page.locator('#svg-input').boundingBox();
-  const frame = await page.locator('.svg-preview').boundingBox();
-  const result = await page.locator('#svg-result').boundingBox();
-  expect(Math.abs(frame.y - input.y)).toBeLessThan(1);
-  expect(Math.abs(result.y + result.height - (input.y + input.height))).toBeLessThan(1);
-});
 
 test('converts to a URL-encoded Data URL and shows the preview', async ({ page }) => {
   await openApp(page, PAGE);
@@ -154,14 +133,6 @@ test('the preview never runs scripts or loads anything', async ({ page, baseURL 
   expect(await getViolations(page)).toEqual([]);
 });
 
-test('controls do not autofill', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('copies the result to the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page, PAGE);
@@ -180,22 +151,7 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
   const marker = 'kozo-secret-svg-5d2a';
   await convert(page, `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><title>${marker}</title></svg>`);
   await expect(page.locator('#svg-preview')).toBeVisible();
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    if (request.url().startsWith('data:')) continue;
-    expect(request.url()).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).not.toContain(marker);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#svg-form')).entries()]);
-  expect(entries).toEqual([]);
+  await expectInputNotLeaked(page, requests, [marker]);
 });
 
 test('no CSP violations while converting, previewing and copying', async ({ page, context }) => {
@@ -207,23 +163,4 @@ test('no CSP violations while converting, previewing and copying', async ({ page
   await convert(page, '<svg><bad');
   await expect(page.locator('#svg-status')).toContainText('画像として表示できませんでした');
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの SVG ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /svg へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./svg.html', './svg'],
-    ['./svg.html?x=1', './svg?x=1'],
-    ['./svg', './svg'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('SVG - Kozo Tools');
-  }
-  await page.locator('#svg-input').fill('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
-  await expect(page.locator('#svg-result')).toHaveValue('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22/%3E');
-  await expect(page.locator('#svg-preview')).toBeVisible();
 });

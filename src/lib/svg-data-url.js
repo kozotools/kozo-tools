@@ -8,7 +8,7 @@
 //   改行・タブ・制御文字（URL の解析で消える）、ASCII 以外（文書の文字コードによらないよう）はすべて符号化する。
 // - Base64 は RFC 4648 の標準の文字（+ /）とパディング（=）。
 
-export const MIME_TYPE = 'image/svg+xml';
+const MIME_TYPE = 'image/svg+xml';
 
 // SAFE 以外の文字の連なり。encodeURIComponent がそのまま残す文字（英数字と -_.!~*'()）はすべて SAFE なので、
 // 連なりを encodeURIComponent に渡せば全体が %XX になる。サロゲートペアは 2 つとも SAFE 以外なので分かれない。

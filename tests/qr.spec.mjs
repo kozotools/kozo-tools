@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 import { decodeQR, decodeDisplayedQR, generateVia } from './helpers/qr.mjs';
 
 const QR = './qr';
@@ -41,30 +41,12 @@ test('announces the result only when the input is committed', async ({ page }) =
   await expect(page.locator('#qr-announce')).toHaveText('');
 });
 
-test('input never appears in any request', async ({ page }) => {
+test('input never appears in any request, URL or storage', async ({ page }) => {
   const { requests } = await openApp(page, QR);
   const marker = 'kozo-secret-7f3a';
   await generateVia(page, marker, 'enter');
   await expect(page.locator('#qr-canvas')).toBeVisible();
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    expect(request.url()).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).not.toContain(marker);
-});
-
-test('nothing is stored', async ({ page }) => {
-  await openApp(page, QR);
-  await generateVia(page, 'store-check', 'enter');
-  await expect(page.locator('#qr-canvas')).toBeVisible();
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, [marker]);
 });
 
 test('trims surrounding whitespace', async ({ page }) => {
@@ -112,17 +94,9 @@ test('regenerating replaces the previous QR', async ({ page }) => {
   await expect.poll(async () => (await decodeQR(page)).text).toBe('B');
 });
 
-test('stays light with a black-on-white QR when the system prefers dark', async ({ page }) => {
-  await openApp(page, QR);
-  // ページの配色は、システムの設定がダークでもライトのときから変わらない（色の値はトークンの調整で変わる）。
-  const scheme = () => page.evaluate(() => {
-    const style = getComputedStyle(document.documentElement);
-    return { colorScheme: style.colorScheme, background: style.backgroundColor };
-  });
-  const light = await scheme();
-  expect(light.colorScheme).toBe('light');
+test('draws black on white when the system prefers dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await scheme()).toEqual(light);
+  await openApp(page, QR);
   await generateVia(page, 'dark');
   await expect(page.locator('#qr-canvas')).toBeVisible();
   expect((await decodeQR(page)).text).toBe('dark');

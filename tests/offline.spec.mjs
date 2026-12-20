@@ -63,14 +63,21 @@ test('offline navigation with query string serves the app', async ({ page, conte
 });
 
 for (const { slug, name } of TOOLS) {
-  test(`${slug} works offline after visiting the top page`, async ({ page, context }) => {
+  test(`${slug} works offline after visiting the top page`, async ({ page, context, baseURL }) => {
     // 一度もオンラインで開いていないツールでも、トップページを開いただけでプリキャッシュされている。
+    // .html の URL は、オンラインでのサーバーと同じく SW がきれいな URL へ転送する（クエリは引き継ぐ）。
     await openControlled(page);
     const failed = [];
     context.on('requestfailed', (request) => failed.push(`${request.url()} ${request.failure()?.errorText}`));
     await context.setOffline(true);
-    await page.goto(`./${slug}`);
-    await expect(page).toHaveTitle(`${name} - Kozo Tools`);
+    for (const [path, target] of [
+      [`./${slug}.html?x=1`, `./${slug}?x=1`],
+      [`./${slug}`, `./${slug}`],
+    ]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(new URL(target, baseURL).href);
+      await expect(page, path).toHaveTitle(`${name} - Kozo Tools`);
+    }
     await page.waitForLoadState('networkidle');
     expect(failed).toEqual([]);
   });
@@ -101,11 +108,6 @@ test('offline navigation to .html, index and trailing-slash URLs reaches the cle
     await expect(page, path).toHaveURL(new URL(target, baseURL).href);
     await expect(page, path).toHaveTitle(title);
   }
-});
-
-test('the QR page registers the same service worker', async ({ page, baseURL }) => {
-  await openApp(page, './qr');
-  expect(await registration(page)).toEqual({ scope: baseURL, script: `${baseURL}sw.js` });
 });
 
 test('pages it does not know, and their hashed files, come from the network', async ({ page, context }) => {

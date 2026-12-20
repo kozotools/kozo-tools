@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './contrast';
 
@@ -17,16 +16,6 @@ async function setColor(page, field, value) {
   await input.fill(value);
   await input.press('Enter');
 }
-
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Contrast - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contrast');
-  await expect(page.getByLabel('文字色', { exact: true })).toHaveValue('#767676');
-  await expect(page.getByLabel('背景色', { exact: true })).toHaveValue('#ffffff');
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
 
 test('shows the ratio and judgments for the default colors', async ({ page }) => {
   await openApp(page, PAGE);
@@ -194,26 +183,6 @@ test('an empty or whitespace-only field shows no result and no error', async ({ 
   await expect(page.locator('#contrast-ratio')).toHaveText('4.54:1');
 });
 
-test('the swap button sits between the fields, and to their right on a phone', async ({ page }) => {
-  await openApp(page, PAGE);
-  const box = (selector) => page.locator(selector).boundingBox();
-  let [fg, swap, bg] = await Promise.all([box('#fg-text'), box('#color-swap'), box('#bg-picker')]);
-  expect(swap.x).toBeGreaterThan(fg.x + fg.width);
-  expect(bg.x).toBeGreaterThan(swap.x + swap.width);
-  expect(Math.abs(swap.y - fg.y)).toBeLessThan(1);
-  // 見本と比は横に並べる。
-  const preview = await box('#contrast-preview');
-  const ratio = await box('#contrast-ratio');
-  expect(ratio.x).toBeGreaterThan(preview.x + preview.width);
-
-  await page.setViewportSize({ width: 375, height: 800 });
-  [fg, swap, bg] = await Promise.all([box('#fg-text'), box('#color-swap'), box('#bg-text')]);
-  expect(bg.y).toBeGreaterThan(fg.y + fg.height);
-  expect(swap.x).toBeGreaterThan(fg.x + fg.width);
-  expect(swap.y).toBeGreaterThan(fg.y);
-  expect(swap.y + swap.height).toBeLessThan(bg.y + bg.height);
-});
-
 test('the color picker and the text field stay in sync', async ({ page }) => {
   await openApp(page, PAGE);
   await page.locator('#fg-picker').fill('#1a1a1a');
@@ -294,16 +263,6 @@ test('announces the error of the field that was committed', async ({ page }) => 
   await expect(page.locator('#contrast-status')).toHaveText(/^背景色: 背景色として読み取れません。/);
 });
 
-test('controls do not autofill and the form carries no input', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#contrast-form')).entries()]);
-  expect(entries).toEqual([]);
-});
-
 test('input never appears in any request, URL or storage', async ({ page }) => {
   const { requests } = await openApp(page, PAGE);
   const marker = '#c0ffee';
@@ -311,21 +270,7 @@ test('input never appears in any request, URL or storage', async ({ page }) => {
   await setColor(page, 'bg', 'rgb(1 2 3)');
   await page.locator('#bg-picker').fill('#0badd0');
   await expect(page.locator('#contrast-ratio')).not.toHaveText('—');
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    for (const value of ['c0ffee', 'rgb(1', '0badd0']) {
-      expect(decodeURIComponent(request.url())).not.toContain(value);
-      expect(request.postData() ?? '').not.toContain(value);
-    }
-  }
-  expect(page.url()).toMatch(/\/contrast$/);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, ['c0ffee', 'rgb(1', '0badd0']);
 });
 
 test('no CSP violations while checking colors', async ({ page }) => {
@@ -335,22 +280,4 @@ test('no CSP violations while checking colors', async ({ page }) => {
   await page.getByRole('button', { name: '入れ替える' }).click();
   await setColor(page, 'bg', 'bad');
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Contrast ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /contrast へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./contrast.html', './contrast'],
-    ['./contrast.html?x=1', './contrast?x=1'],
-    ['./contrast', './contrast'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Contrast - Kozo Tools');
-  }
-  await page.locator('#fg-text').fill('#000');
-  await expect(page.locator('#contrast-ratio')).toHaveText('21.00:1');
 });

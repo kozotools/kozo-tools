@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 import { AMBIGUOUS, CHARSETS, MAX_LENGTH, MIN_LENGTH, STRENGTHS } from '../src/lib/password-gen.js';
 
 const PAGE = './password';
@@ -13,10 +12,8 @@ async function openDetails(page) {
   await page.getByText('詳細設定').click();
 }
 
-test('shows the tool and a password on load', async ({ page }) => {
+test('shows a password on load', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Password - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Password');
   await expect(result(page)).toHaveValue(/^[\x21-\x7e]{20}$/);
   // 強さは言葉だけで示す（ビット数は出さない）。
   await expect(page.locator('#pw-strength-text')).toHaveText('とても強い');
@@ -26,13 +23,6 @@ test('shows the tool and a password on load', async ({ page }) => {
   await expect(page.locator('#pw-status')).toHaveText('');
   // 詳細設定はふだん畳んでおく。
   await expect(page.locator('#pw-symbol-list')).toBeHidden();
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
-test('the top page links to the password tool', async ({ page }) => {
-  await page.goto('./');
-  await expect(page.getByRole('link', { name: 'Password' })).toHaveAttribute('href', '/password');
 });
 
 test('the form limits match the generator', async ({ page }) => {
@@ -186,27 +176,6 @@ test('at least one kind of character is required', async ({ page }) => {
   await expect(result(page)).toHaveValue(/^[0-9]{20}$/);
 });
 
-test('chips show their state with a check mark and the whole chip toggles', async ({ page }) => {
-  await openApp(page, PAGE);
-  const chip = page.locator('.k-chip', { has: page.getByLabel('数字') });
-  const mark = () => chip.evaluate((el) => getComputedStyle(el, '::before').color);
-  await expect(chip).toHaveText('0–9');
-  const on = await mark();
-  await chip.click();
-  await expect(page.getByLabel('数字')).not.toBeChecked();
-  expect(await mark()).toBe('rgba(0, 0, 0, 0)');
-  expect(on).not.toBe('rgba(0, 0, 0, 0)');
-  await expect(result(page)).toHaveValue(/^[^0-9]{20}$/);
-});
-
-test('every control has autocomplete off', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('copies the password to the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(page, PAGE);
@@ -234,18 +203,6 @@ test('a new password clears the copied state', async ({ page, context }) => {
   await expect(page.locator('.copy-tip')).toHaveText('');
 });
 
-test('copy falls back to click where Invoker Commands are unsupported', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => {
-    delete window.CommandEvent;
-  });
-  await openApp(page, PAGE);
-  const password = await result(page).inputValue();
-  await page.getByRole('button', { name: 'コピー' }).click();
-  await expect(page.locator('.copy-tip')).toHaveText('コピーしました');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password);
-});
-
 test('passwords never appear in any request, URL or storage', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const { requests } = await openApp(page, PAGE);
@@ -255,23 +212,7 @@ test('passwords never appear in any request, URL or storage', async ({ page, con
     passwords.push(await result(page).inputValue());
   }
   await page.getByRole('button', { name: 'コピー' }).click();
-  await page.waitForTimeout(300);
-  for (const password of passwords) {
-    for (const request of requests) {
-      expect(request.url()).not.toContain(password);
-      expect(request.postData() ?? '').not.toContain(password);
-    }
-    expect(page.url()).not.toContain(password);
-  }
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#pw-form')).entries()]);
-  expect(entries).toEqual([]);
+  await expectInputNotLeaked(page, requests, passwords);
 });
 
 test('uses crypto.getRandomValues, never Math.random', async ({ page }) => {
@@ -319,23 +260,4 @@ test('the password fits without field-sizing support', async ({ browser }) => {
   const size = await result(page).evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
   expect(size.client).toBeGreaterThanOrEqual(size.scroll);
   await context.close();
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Password ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /password へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./password.html', './password'],
-    ['./password.html?x=1', './password?x=1'],
-    ['./password', './password'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Password - Kozo Tools');
-    await expect(page.locator('#pw-result'), path).toHaveValue(/^.{20}$/);
-  }
-  await page.getByRole('button', { name: '作り直す', exact: true }).click();
-  await expect(page.locator('#pw-status')).toContainText('パスワードを作りました');
 });

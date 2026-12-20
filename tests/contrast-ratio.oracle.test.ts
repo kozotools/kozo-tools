@@ -33,10 +33,10 @@ summarize(r1) === summarize(r2) // → 判定の組が同じときだけ同じ�
 - 読み取り：color(srgb r g b) と color(srgb r g b / a)、rgb(r, g, b) と rgba(r, g, b, a) は、書かれた数を
   そのまま（rgb() は 255 で割って）読み、none は 0、アルファは 0〜1 に収める。ほかの書き方は null。
 - まとめの文：2 つの比のまとめの文は、判定の組が同じときに限って同じ。
-根拠は CLAUDE.md の `src/lib/contrast-ratio.js` の節と、WCAG 2.x の相対輝度とコントラスト比の定義。
+根拠は docs/tools.md の `src/lib/contrast-ratio.js` の節と、WCAG 2.x の相対輝度とコントラスト比の定義。
 
 oracle は前景・背景の各成分（8 ビットの格子の値、任意の実数、none、半段の境界）とアルファ、書き方
-（color(srgb) か rgb()）を生成し、文字列にしてから画面と同じ順に呼ぶ。モデルは CLAUDE.md の規則と
+（color(srgb) か rgb()）を生成し、文字列にしてから画面と同じ順に呼ぶ。モデルは docs/tools.md の規則と
 WCAG の式で、色・比・表示の範囲を本番コードを使わずに求める。表示は「その値以下で、0.01 未満の差」と
 いう関係で確かめるので、切り捨ての実装方法には依存しない。
 
@@ -104,7 +104,7 @@ function serialize(c: Color) {
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const to8 = (v: number) => Math.round(clamp01(v) * 255);
 
-/** 描かれる色（CLAUDE.md：clamps out-of-gamut values and rounds to 8 bits / composited with 8-bit channels and an 8-bit alpha）。 */
+/** 描かれる色（docs/tools.md：clamps out-of-gamut values and rounds to 8 bits / composited with 8-bit channels and an 8-bit alpha）。 */
 function paint({ fg, bg }: Pair) {
   const a8 = Math.round(clamp01(valueOf(fg.alpha)) * 255) / 255;
   const back = [bg.r, bg.g, bg.b].map((c) => to8(valueOf(c)));
@@ -190,7 +190,7 @@ oracleProperty({
     statement:
       'ブラウザが書き出したどの前景と不透明な背景についても、背景は各成分を 0〜1 に収めて 8 ビットに丸めた色、前景は成分ごとに round(前景8 × a8 + 背景8 × (1 − a8))（a8 はアルファを 8 ビットに丸めたもの）で、どちらも toHex で小文字の #rrggbb になる。半透明の注記は a8 < 1 のとき、範囲外の注記はどれかの成分を 8 ビットに丸めた値 round(成分 × 255) が 0〜255 を外れたときに限って出る。',
     authority:
-      'CLAUDE.md「src/lib/contrast-ratio.js」の節（clamps out-of-gamut values and rounds to 8 bits / composited over the background with 8-bit channels and an 8-bit alpha (as painted)）と、src/lib/contrast-ratio.js の isOutOfGamut の JSDoc（8 ビットに丸めると変わらない程度の誤差は範囲内）。Decision by hiz8 (GitHub hiz8), 2026-12-08: 8 ビットに丸めた値が 0〜255 を外れたら範囲外（1 + 0.5/255 は範囲外、−0.5/255 は範囲内）。',
+      'docs/tools.md「src/lib/contrast-ratio.js」の節（clamps out-of-gamut values and rounds to 8 bits / composited over the background with 8-bit channels and an 8-bit alpha (as painted)）と、src/lib/contrast-ratio.js の isOutOfGamut の JSDoc（8 ビットに丸めると変わらない程度の誤差は範囲内）。Decision by hiz8 (GitHub hiz8), 2026-12-08: 8 ビットに丸めた値が 0〜255 を外れたら範囲外（1 + 0.5/255 は範囲外、−0.5/255 は範囲内）。',
     limits: '背景のアルファは 1 と 0.999（8 ビットで 255）だけ。不透明でない背景は画面が受け付けない。',
   },
   histories: {
@@ -264,7 +264,7 @@ oracleProperty({
   law: {
     statement:
       '描かれる 2 色のどの組についても、contrastRatio は WCAG 2.x の (明るい方の相対輝度 + 0.05) / (暗い方の相対輝度 + 0.05) で（相対輝度は 0.04045 のしきい値で線形化した成分の 0.2126・0.7152・0.0722 の重み付き和）、引数の順序によらない。',
-    authority: 'WCAG 2.x の「relative luminance」と「contrast ratio」の定義。CLAUDE.md「src/lib/contrast-ratio.js」の節（Relative luminance uses the 0.04045 threshold）。',
+    authority: 'WCAG 2.x の「relative luminance」と「contrast ratio」の定義。docs/tools.md「src/lib/contrast-ratio.js」の節（Relative luminance uses the 0.04045 threshold）。',
     limits: '浮動小数点の誤差として、相対誤差 1e-12 までの違いは許す。',
   },
   histories: {
@@ -339,7 +339,7 @@ oracleProperty({
     statement:
       'どの比についても、formatRatio は「比を小数第 2 位で切り捨てた値（小数 2 桁）:1」を返し、evaluate の各基準（text-aa 4.5、text-aaa 7、large-aa 3、large-aaa 4.5、ui-aa 3）は、表示した値がその比以上のときに限って適合（true）になる。',
     authority:
-      'CLAUDE.md「src/lib/contrast-ratio.js」の節（The ratio is shown truncated to two decimals (4.499 → 4.49:1), never rounded up into a pass / Criteria: text AA 4.5 / AAA 7, large text AA 3 / AAA 4.5, UI components and graphics AA 3）。',
+      'docs/tools.md「src/lib/contrast-ratio.js」の節（The ratio is shown truncated to two decimals (4.499 → 4.49:1), never rounded up into a pass / Criteria: text AA 4.5 / AAA 7, large text AA 3 / AAA 4.5, UI components and graphics AA 3）。',
     limits: '切り捨ての境界のすぐ下（1e-9 以内）は、浮動小数点の誤差を吸収するため上の値として扱うことが許される。',
   },
   histories: {
@@ -409,7 +409,7 @@ oracleProperty({
     statement:
       'どの比（1 以上 21 以下と、しきい値のごく近く）についても、formatRatio は「比を小数第 2 位で切り捨てた値（小数 2 桁）:1」を返し、evaluate の各基準（text-aa 4.5、text-aaa 7、large-aa 3、large-aaa 4.5、ui-aa 3）は、表示した値がその比以上のときに限って適合（true）になる。',
     authority:
-      'CLAUDE.md「src/lib/contrast-ratio.js」の節（The ratio is shown truncated to two decimals (4.499 → 4.49:1), never rounded up into a pass / Criteria: text AA 4.5 / AAA 7, large text AA 3 / AAA 4.5, UI components and graphics AA 3）と、tests/unit/contrast-ratio.test.mjs（evaluate(4.5 - 1e-12) のような値）。',
+      'docs/tools.md「src/lib/contrast-ratio.js」の節（The ratio is shown truncated to two decimals (4.499 → 4.49:1), never rounded up into a pass / Criteria: text AA 4.5 / AAA 7, large text AA 3 / AAA 4.5, UI components and graphics AA 3）と、tests/unit/contrast-ratio.test.mjs（evaluate(4.5 - 1e-12) のような値）。',
     limits: '切り捨ての境界のすぐ下（1e-9 以内）は、浮動小数点の誤差を吸収するため上の値として扱うことが許される。',
   },
   histories: {
@@ -476,7 +476,7 @@ oracleProperty({
   law: {
     statement:
       'color(srgb r g b)、color(srgb r g b / a)、rgb(r, g, b)、rgba(r, g, b, a) のどの書き出し（大文字小文字と、区切りの前後の空白は問わない）についても、parseSRGB は書かれた数をそのまま（rgb() と rgba() の r, g, b は 255 で割って）返し、none は 0、アルファは 0〜1 に収め、アルファがなければ 1 とする。それ以外の書き方には null を返す。',
-    authority: 'CLAUDE.md「src/lib/contrast-ratio.js」の節（Reads the browser\'s sRGB serialization (color(srgb r g b / a), or legacy rgb()/rgba(); a missing none component counts as 0)）と、parseSRGB の JSDoc。',
+    authority: 'docs/tools.md「src/lib/contrast-ratio.js」の節（Reads the browser\'s sRGB serialization (color(srgb r g b / a), or legacy rgb()/rgba(); a missing none component counts as 0)）と、parseSRGB の JSDoc。',
     limits: 'ほかの書き方は代表的なものだけを試す（ブラウザは color-mix(in srgb, …) の結果を上の書き方でしか書き出さない）。',
   },
   histories: {
@@ -552,7 +552,7 @@ oracleProperty({
   id: 'contrast-ratio/summary-follows-verdicts',
   law: {
     statement: 'どの 2 つの比についても、summarize は空でない文を返し、その文が同じになるのは evaluate の判定の組が同じときに限る。',
-    authority: 'Decision by hiz8 (GitHub hiz8), 2026-12-08: まとめの文は判定の組が同じときに限って同じ文になる（判定の違いは文の違いとして読み手に伝わる）。src/lib/contrast-ratio.js の summarize の JSDoc（判定のまとめの一文）と、CLAUDE.md の基準の一覧。',
+    authority: 'Decision by hiz8 (GitHub hiz8), 2026-12-08: まとめの文は判定の組が同じときに限って同じ文になる（判定の違いは文の違いとして読み手に伝わる）。src/lib/contrast-ratio.js の summarize の JSDoc（判定のまとめの一文）と、docs/tools.md の基準の一覧。',
     limits: '文面そのものは確かめない（レビューで変わりうる）。',
   },
   histories: {

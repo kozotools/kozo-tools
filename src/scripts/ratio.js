@@ -1,5 +1,4 @@
-// Ratio: 黄金比・白銀比で長さを計算する（ES モジュール）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
+// Ratio: 黄金比・白銀比で長さを計算する。
 import { MAX_DIGITS, calculate, parseLength } from '../lib/ratio-calc.js';
 import { bindFieldFeedback } from './field-feedback.js';
 import { copyText, resetCopyButton } from './copy-button.js';

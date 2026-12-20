@@ -29,7 +29,7 @@ calculate(length, 11) // → RangeError
   書かれた 10 進の値の長さを、31 個以上なら 'too-long' を返す。空になれば 'empty'、それ以外は 'invalid'。
 - 桁数の範囲：calculate は、桁数が 0〜10 の整数でなければ RangeError を投げ、整数なら値を返す。
 根拠は Decision by hiz8 (GitHub hiz8), 2026-12-09（上の 3 つの法則、白銀比を 1 : √2 とすること、結果は
-長辺と短辺だけで、比で分けた大と小は出さないこと）と、CLAUDE.md の `src/lib/ratio-calc.js` の節。
+長辺と短辺だけで、比で分けた大と小は出さないこと）と、docs/tools.md の `src/lib/ratio-calc.js` の節。
 
 oracle は数字の列（0 だけ、0 始まり、30 個まで）と小数点の位置、桁数を生成して画面と同じ順に呼ぶ。
 モデルは本番の係数の表を使わない。比は上の 2 次式の正の解としてだけ扱い、「a × g(r) が有理数 c より
@@ -149,7 +149,7 @@ oracleProperty({
     statement:
       '受け付けたどの長さ a（数字 30 個まで、小数点以下は何桁でも）と、0〜10 のどの桁数 d についても、calculate(parseLength(text), d) は golden（r = φ、x² = x + 1 の正の解）と silver（r = √2）のそれぞれに、long = a × r と short = a ÷ r の真の値を小数点以下 d 桁に四捨五入した文字列を返し、ほかの結果は返さない。小数部はちょうど d 桁（d = 0 なら小数点なし）、整数部は余分な 0 を付けず（1 未満は 0）、指数や桁区切りはない。',
     authority:
-      'Decision by hiz8 (GitHub hiz8), 2026-12-09: 結果は真の値を小数点以下 d 桁に四捨五入したもの、白銀比は 1 : √2（大和比）、結果は長辺と短辺だけ（比で分けた大と小は出さない）。CLAUDE.md「src/lib/ratio-calc.js」の節。',
+      'Decision by hiz8 (GitHub hiz8), 2026-12-09: 結果は真の値を小数点以下 d 桁に四捨五入したもの、白銀比は 1 : √2（大和比）、結果は長辺と短辺だけ（比で分けた大と小は出さない）。docs/tools.md「src/lib/ratio-calc.js」の節。',
     limits: '長さは parseLength が受け付けた文字列からだけ作る。桁数 −0 は 0 と同じに扱う。',
   },
   histories: {
@@ -334,7 +334,7 @@ oracleProperty({
     statement:
       'どの文字列についても、parseLength は、全角の数字と全角の小数点（．）を半角にして前後の空白を除いたものが数字と小数点 1 つまでだけでできていて数字が 1 つ以上あるとき、数字が 30 個以下なら書かれた 10 進の値の長さ（digits × 10^−scale）を、31 個以上なら { error: "too-long" } を返す。空になれば { error: "empty" }、それ以外（符号、指数、桁区切り、2 つ目の小数点、ほかの文字）は { error: "invalid" }。',
     authority:
-      'Decision by hiz8 (GitHub hiz8), 2026-12-09: 読み取りの規則（全角の数字と小数点を半角とみなし、前後の空白を除き、数字 1〜30 個と小数点 1 つまで。空白だけは empty、31 個以上は too-long、ほかは invalid）。CLAUDE.md「src/lib/ratio-calc.js」の節と、parseLength の JSDoc。',
+      'Decision by hiz8 (GitHub hiz8), 2026-12-09: 読み取りの規則（全角の数字と小数点を半角とみなし、前後の空白を除き、数字 1〜30 個と小数点 1 つまで。空白だけは empty、31 個以上は too-long、ほかは invalid）。docs/tools.md「src/lib/ratio-calc.js」の節と、parseLength の JSDoc。',
     limits: '返す長さは値だけを比べ、その表し方（12.50 を 1250 と 2 桁で表すか、125 と 1 桁で表すか）は比べない。',
   },
   histories: {

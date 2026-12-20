@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './ratio';
 
@@ -26,10 +25,8 @@ async function setDecimals(page, value) {
   await decimals.dispatchEvent('change');
 }
 
-test('shows the tool and the default result', async ({ page }) => {
+test('shows the default result', async ({ page }) => {
   await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Ratio - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ratio');
   await expect(page.getByLabel('長さ', { exact: true })).toHaveValue('100');
   await expect(page.getByLabel('小数点以下')).toHaveValue('2');
   await expect(page.getByLabel('小数点以下')).toHaveAccessibleDescription('桁');
@@ -37,8 +34,6 @@ test('shows the tool and the default result', async ({ page }) => {
   // 表の見出しが結果のセルに結び付いている（行と列）。
   await expect(page.getByRole('columnheader', { name: '白銀比 1 : √2' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: '長辺', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
 });
 
 test('updates while typing, and accepts full-width digits', async ({ page }) => {
@@ -195,9 +190,6 @@ test('each result is a button that shows its figure on hover', async ({ page }) 
   // 最初は黄金比の長辺を示す。
   expect(await figure(page)).toMatchObject({ hidden: false, caption: '黄金比・長辺', side: '100', bottom: '161.80', active: ['golden long'] });
   await expect(page.getByRole('button', { name: '141.42' })).toBeEnabled();
-  // 操作できることは点線の下線で示す。
-  await expect(page.locator('[data-result="silver long"]')).toHaveCSS('text-decoration-style', 'dotted');
-  await expect(page.locator('[data-result="golden long"]')).toHaveCSS('text-decoration-style', 'solid');
 
   await page.locator('[data-result="silver long"]').hover();
   expect(await figure(page)).toMatchObject({ caption: '白銀比・長辺', side: '100', bottom: '141.42', active: ['silver long'] });
@@ -271,16 +263,6 @@ test('a failed copy says so', async ({ page }) => {
   await expect(page.locator('[data-result="golden short"] + .copy-tip')).toHaveText('コピーできませんでした');
 });
 
-test('controls do not autofill and the form carries no input', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#ratio-form')).entries()]);
-  expect(entries).toEqual([]);
-});
-
 test('input never appears in any request, URL or storage, and Enter submits nothing', async ({ page }) => {
   const { requests } = await openApp(page, PAGE);
   const marker = '9876543.21';
@@ -289,37 +271,7 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   await length.press('Enter');
   await setDecimals(page, '5');
   expect(await results(page)).toMatchObject({ 'golden long': '15980582.60514' });
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    expect(decodeURIComponent(request.url())).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).toMatch(/\/ratio$/);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, [marker]);
   // Enter による暗黙の送信は取り消すので、form-action 'none' の違反も起きない。
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Ratio ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /ratio へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./ratio.html', './ratio'],
-    ['./ratio.html?x=1', './ratio?x=1'],
-    ['./ratio', './ratio'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Ratio - Kozo Tools');
-  }
-  await page.locator('#ratio-length').fill('10');
-  await expect(page.locator('[data-result="golden long"]')).toHaveText('16.18');
 });

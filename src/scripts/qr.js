@@ -1,5 +1,4 @@
-// QR: 入力に合わせた QR コードの生成（ES モジュール）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
+// QR: 入力に合わせた QR コードの生成。
 import { generate } from 'lean-qr';
 import './sw-register.js';
 
@@ -22,7 +21,7 @@ const MIN_DISPLAY_SIZE = 250;
  * @param {HTMLCanvasElement} canvas
  * @param {string} text
  */
-export function renderQR(canvas, text) {
+function renderQR(canvas, text) {
     const code = generate(text);
     const modules = code.size + QUIET_ZONE * 2;
     const ratio = window.devicePixelRatio || 1;

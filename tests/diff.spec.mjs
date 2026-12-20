@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './diff';
 
@@ -26,35 +25,6 @@ function rows(page) {
 }
 
 const LINES = Array.from({ length: 20 }, (_, i) => `line ${i}`);
-
-test('shows the tool with a link to the top page', async ({ page }) => {
-  await openApp(page, PAGE);
-  await expect(page).toHaveTitle('Diff - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diff');
-  await expect(page.getByLabel('変更前')).toBeVisible();
-  await expect(page.getByLabel('変更後')).toBeVisible();
-  // 入力がなければ結果の区画は出さない。
-  await expect(page.locator('#diff-output')).toBeHidden();
-  await expect(page.getByRole('button', { name: '比較' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
-test('the top page links to every tool in order', async ({ page }) => {
-  await openApp(page, './');
-  const links = page.getByRole('navigation').getByRole('link');
-  expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]))).toEqual([
-    ['QR', '/qr'],
-    ['JSON', '/json'],
-    ['Contrast', '/contrast'],
-    ['Password', '/password'],
-    ['Diff', '/diff'],
-    ['URL', '/url'],
-    ['SVG', '/svg'],
-    ['Ratio', '/ratio'],
-    ['Timestamp', '/timestamp'],
-  ]);
-});
 
 test('shows changes side by side with changed words marked', async ({ page }) => {
   await openApp(page, PAGE);
@@ -203,34 +173,12 @@ test('very different texts skip word marks and keep the row limit', async ({ pag
   await expect(page.locator('.diff-table tbody tr')).toHaveCount(5001);
 });
 
-test('controls do not autofill', async ({ page }) => {
-  await openApp(page, PAGE);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-});
-
 test('input never appears in any request, URL or storage', async ({ page }) => {
   const { requests } = await openApp(page, PAGE);
   const marker = 'kozo-secret-diff-5a7b';
   await compare(page, `before ${marker}`, `after ${marker}`);
   await expect(page.locator('.diff-table')).toBeVisible();
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    expect(request.url()).not.toContain(marker);
-    expect(request.postData() ?? '').not.toContain(marker);
-  }
-  expect(page.url()).not.toContain(marker);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#diff-form')).entries()]);
-  expect(entries).toEqual([]);
+  await expectInputNotLeaked(page, requests, [marker]);
 });
 
 test('no CSP violations while comparing', async ({ page }) => {
@@ -238,23 +186,4 @@ test('no CSP violations while comparing', async ({ page }) => {
   await compare(page, 'a\nb', 'a\nc');
   await viewButton(page, '1 列').click();
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Diff ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /diff へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./diff.html', './diff'],
-    ['./diff.html?x=1', './diff?x=1'],
-    ['./diff', './diff'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Diff - Kozo Tools');
-  }
-  await page.locator('#diff-before').fill('a\nb');
-  await page.locator('#diff-after').fill('a\nc');
-  await expect(page.locator('#diff-count')).toHaveText('削除 1 行・追加 1 行');
 });

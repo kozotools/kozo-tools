@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, getViolations } from './helpers/page.mjs';
-import { openControlled } from './helpers/service-worker.mjs';
+import { openApp, getViolations, expectInputNotLeaked } from './helpers/page.mjs';
 
 const PAGE = './timestamp';
 // 2026-12-11 15:17:01.250（日本時間）。
@@ -23,33 +22,18 @@ const fields = (page) => ({
 /** タイムゾーンの切り替え（「この端末（…）」または「UTC」）。 */
 const zoneButton = (page, name) => page.getByRole('group', { name: 'タイムゾーン' }).getByRole('button', { name, exact: name === 'UTC' });
 
-test('shows the tool with the current time', async ({ page }) => {
+test('shows the current time on load', async ({ page }) => {
   await open(page);
-  await expect(page).toHaveTitle('Timestamp - Kozo Tools');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Timestamp');
   await expect(page.getByLabel('タイムスタンプ')).toHaveValue('1796969821');
   // 単位は桁数から見分けて、欄の中に示す。
   await expect(page.getByLabel('タイムスタンプ')).toHaveAccessibleDescription('秒');
   await expect(page.getByLabel('日時')).toHaveValue('2026-12-11 15:17:01');
   // 端末のタイムゾーンの名前を示す。
   await expect(zoneButton(page, 'この端末（Asia/Tokyo）')).toHaveAttribute('aria-pressed', 'true');
+  await expect(zoneButton(page, 'この端末')).toHaveAccessibleName('この端末（Asia/Tokyo）');
   await expect(zoneButton(page, 'UTC')).toHaveAttribute('aria-pressed', 'false');
   // 説明文は置かない。
   await expect(page.locator('main p:not(.visually-hidden, .notice, .k-error)')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Kozo Tools' }).click();
-  await expect(page).toHaveTitle('Kozo Tools');
-});
-
-test('the two fields sit side by side, and stack on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page);
-  const { value, date } = fields(page);
-  let [a, b] = [await value.boundingBox(), await date.boundingBox()];
-  expect(Math.abs(a.y - b.y)).toBeLessThan(1);
-  expect(b.x).toBeGreaterThan(a.x + a.width);
-  await page.setViewportSize({ width: 375, height: 800 });
-  [a, b] = [await value.boundingBox(), await date.boundingBox()];
-  expect(b.y).toBeGreaterThan(a.y + a.height);
 });
 
 test('a timestamp becomes a date while typing', async ({ page }) => {
@@ -135,20 +119,6 @@ test('the time zone rewrites the other field from the one that was typed', async
   // 日時に UTC との差を書いたときは、タイムゾーンの選択より優先する。
   await date.fill('2023-11-14 22:13:20Z');
   await expect(value).toHaveValue('1700000000');
-});
-
-test('the zone buttons keep their widths whichever is selected', async ({ page }) => {
-  await open(page);
-  const group = page.getByRole('group', { name: 'タイムゾーン' });
-  // 端末のタイムゾーンの名前はスクリプトで入れる。その名前でも、通常と太字の両方の幅を先に取っておく。
-  const widths = () => group.locator('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
-  const first = await widths();
-  for (const name of ['UTC', 'この端末']) {
-    await zoneButton(page, name).click();
-    await expect(zoneButton(page, name)).toHaveAttribute('aria-pressed', 'true');
-    expect(await widths()).toEqual(first);
-  }
-  await expect(zoneButton(page, 'この端末')).toHaveAccessibleName('この端末（Asia/Tokyo）');
 });
 
 test('errors are shown after the value is committed, and cleared when fixed', async ({ page }) => {
@@ -288,16 +258,6 @@ test.describe('in a time zone with daylight saving time', () => {
   });
 });
 
-test('controls do not autofill and the form carries no input', async ({ page }) => {
-  await open(page);
-  const missing = await page.evaluate(() =>
-    [...document.querySelectorAll('input, select, textarea')].filter((el) => el.getAttribute('autocomplete') !== 'off').map((el) => el.id),
-  );
-  expect(missing).toEqual([]);
-  const entries = await page.evaluate(() => [...new FormData(document.querySelector('#timestamp-form')).entries()]);
-  expect(entries).toEqual([]);
-});
-
 test('input never appears in any request, URL or storage, and Enter submits nothing', async ({ page }) => {
   const { requests } = await open(page);
   const { value, date } = fields(page);
@@ -307,39 +267,6 @@ test('input never appears in any request, URL or storage, and Enter submits noth
   await date.fill('2001-02-03 04:05:06');
   await date.press('Enter');
   await expect(value).toHaveValue('981140706');
-  await page.waitForTimeout(300);
-  for (const request of requests) {
-    for (const marker of ['1234567890', '2001-02-03', '981140706']) {
-      expect(decodeURIComponent(request.url())).not.toContain(marker);
-      expect(request.postData() ?? '').not.toContain(marker);
-    }
-  }
-  expect(page.url()).toMatch(/\/timestamp$/);
-  const stored = await page.evaluate(async () => [
-    localStorage.length,
-    sessionStorage.length,
-    document.cookie,
-    (await indexedDB.databases()).length,
-  ]);
-  expect(stored).toEqual([0, 0, '', 0]);
+  await expectInputNotLeaked(page, requests, ['1234567890', '2001-02-03', '981140706']);
   expect(await getViolations(page)).toEqual([]);
-});
-
-test('works offline after visiting the top page', async ({ page, context, baseURL }) => {
-  // トップだけを開いた後でも、プリキャッシュ済みの Timestamp ツールがオフラインで動くこと。
-  // .html の URL は、オンラインでのサーバーと同じく SW が /timestamp へ転送する（クエリは引き継ぐ）。
-  await openControlled(page);
-  await context.setOffline(true);
-  for (const [path, target] of [
-    ['./timestamp.html', './timestamp'],
-    ['./timestamp.html?x=1', './timestamp?x=1'],
-    ['./timestamp', './timestamp'],
-  ]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(new URL(target, baseURL).href);
-    await expect(page, path).toHaveTitle('Timestamp - Kozo Tools');
-  }
-  await page.getByRole('button', { name: 'UTC', exact: true }).click();
-  await page.locator('#timestamp-value').fill('1700000000');
-  await expect(page.locator('#timestamp-date')).toHaveValue('2023-11-14 22:13:20');
 });

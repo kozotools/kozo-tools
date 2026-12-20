@@ -9,13 +9,13 @@
 //   （ECMAScript の Date や Temporal の 'compatible' と同じ）。
 
 /** 扱える年の範囲。 */
-export const MIN_YEAR = 1;
-export const MAX_YEAR = 9999;
+const MIN_YEAR = 1;
+const MAX_YEAR = 9999;
 
 /** 単位ごとの、ナノ秒での小数点以下の桁数。 */
 const UNIT_DIGITS = { s: 9, ms: 6 };
 /** 単位。 */
-export const UNITS = /** @type {const} */ (['s', 'ms']);
+const UNITS = /** @type {const} */ (['s', 'ms']);
 
 const NS_PER_MS = 1_000_000n;
 const MS_PER_DAY = 86_400_000;
@@ -90,8 +90,8 @@ export function parseTimestamp(text, unit) {
 }
 
 /** 単位を見分ける、整数部の桁数の上限（先頭の 0 は数えない）。11 桁までは秒、14 桁まではミリ秒。 */
-export const SECONDS_MAX_DIGITS = 11;
-export const MILLISECONDS_MAX_DIGITS = 14;
+const SECONDS_MAX_DIGITS = 11;
+const MILLISECONDS_MAX_DIGITS = 14;
 
 /**
  * タイムスタンプの単位を、整数部の桁数から見分ける（秒は 5138 年まで 11 桁、ミリ秒は 1973〜5138 年が 12〜14 桁）。
@@ -140,7 +140,7 @@ const pad = (n, width = 2) => String(n).padStart(width, '0');
  * @param {Zone} zone
  * @returns {{ text: string } | { error: 'range' }}
  */
-export function formatDateTime(ns, zone) {
+function formatDateTime(ns, zone) {
     if (ns <= -NS_LIMIT || ns >= NS_LIMIT) return { error: 'range' };
     const epochMs = Number(floorDiv(ns, NS_PER_MS));
     const wallMs = epochMs + zone.offsetAt(epochMs);

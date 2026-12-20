@@ -1,5 +1,4 @@
-// SVG: SVG を Data URL に変換する（ES モジュール）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
+// SVG: SVG を Data URL に変換する。
 // プレビューは結果の Data URL をそのまま <img> に入れる。画像として読み込まれた SVG では、スクリプトも
 // 外部の読み込みも動かない（このページの CSP で img-src に data: を許すのはこのためだけ）。
 import { cssURL, svgToDataURL } from '../lib/svg-data-url.js';
