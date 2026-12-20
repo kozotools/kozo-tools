@@ -1,5 +1,4 @@
-// Diff: 2 つのテキストの差分（ES モジュール）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
+// Diff: 2 つのテキストの差分。
 import { diffInline, diffLines } from '../lib/text-diff.js';
 import { bindSegmented } from './segmented.js';
 import { createAnnouncer } from './announce.js';
