@@ -1,5 +1,4 @@
-// JSON: JSON の整形とキーの並べ替え（ES モジュール）。
-// 入力内容はこのページの中だけで扱い、送信も保存もしない。
+// JSON: JSON の整形とキーの並べ替え。
 import { JSONSyntaxError, lineColumn, parseJSON, stringifyNode } from '../lib/json-format.js';
 import { resetCopy } from './copy-button.js';
 import { bindSegmented } from './segmented.js';
