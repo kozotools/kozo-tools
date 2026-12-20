@@ -33,12 +33,12 @@ diffInline('foo bar baz', 'foo qux baz') // → 「bar」と「qux」だけに�
   単語の数が最長共通部分列の長さ（空白を無視するときはそれ以上で、空白の入り方だけが違う変更には印を付けない）で、
   共通部分は 3 割以上。
   上限で打ち切るのは変更の多い組だけ（√INLINE_BUDGET か所以下の変更は必ず最後まで求める）。
-根拠は CLAUDE.md の `src/lib/text-diff.js` の節、text-diff.js の JSDoc、tests/unit/text-diff.test.mjs。
+根拠は docs/tools.md の `src/lib/text-diff.js` の節、text-diff.js の JSDoc、tests/unit/text-diff.test.mjs。
 
 モデルは最長共通部分列を動的計画法で求め（Myers の方法は使わない）、単語は Intl.Segmenter で分ける。
 
 この oracle が確かめないこと：Intl.Segmenter がない環境の正規表現（Node には Intl.Segmenter がある。
-エンジンによる違いとして CLAUDE.md に記載）。同じ長さの最小の差分がいくつかあるとき、どれを選ぶか（決めて
+エンジンによる違いとして docs/tools.md に記載）。同じ長さの最小の差分がいくつかあるとき、どれを選ぶか（決めて
 いない）。行の差分の上限（LINE_BUDGET）に届く大きさの入力（上限の働きは diffSequences の法則で確かめる）。
 
 gap check で残る変更（2026-12-08、全 10 件）。
@@ -129,7 +129,7 @@ oracleProperty({
   law: {
     statement:
       'どのテキストについても、splitLines の行を \\n でつなぎ、finalNewline なら末尾に \\n を足すと元のテキストに戻り、どの行にも \\n は含まれず、finalNewline はテキストが \\n で終わるときに限り true で、行の数は空のテキストなら 0、それ以外は \\n の数 + 1（\\n で終わるなら \\n の数）である。',
-    authority: 'CLAUDE.md「src/lib/text-diff.js」の節（Lines split on \\n only. A final newline does not add a line）と、splitLines の JSDoc（"a\\n" も "a" も 1 行）。',
+    authority: 'docs/tools.md「src/lib/text-diff.js」の節（Lines split on \\n only. A final newline does not add a line）と、splitLines の JSDoc（"a\\n" も "a" も 1 行）。',
     limits: '\\r は行の区切りにしない（テキストエリアの値は \\n に正規化されている）ので、ふつうの文字として扱う。',
   },
   histories: {
@@ -190,7 +190,7 @@ oracleProperty({
     statement:
       'どの 2 つのテキストと ignoreWhitespace についても、diffLines は before / after に splitLines の行を返し、entries は両方の行を先頭から順に 1 度ずつ並べ、equal は比べるキー（空白を無視するときは空白を除いた行）が同じ行どうしを結び、equal の数はキーの列の最長共通部分列の長さで、変更のまとまり（equal にはさまれた部分）の中では削除が追加より先に並ぶ。added / removed は追加 / 削除の数で、exact は true、finalNewlineDiffers は空白を無視せず、両側に 1 行以上あり、末尾の改行の有無が違うときに限り true。',
     authority:
-      'CLAUDE.md「src/lib/text-diff.js」の節（Myers O(ND)、"Ignore whitespace" removes all whitespace from the comparison keys (like diff -w)、finalNewlineDiffers）、Entry の JSDoc（変更のまとまりの中では、削除が追加より先に並ぶ）、tests/unit/text-diff.test.mjs（minimality against an LCS on random inputs）、DIFF KOZO のスレッドでの説明（finalNewlineDiffers は両側に 1 行以上あるときだけ）。',
+      'docs/tools.md「src/lib/text-diff.js」の節（Myers O(ND)、"Ignore whitespace" removes all whitespace from the comparison keys (like diff -w)、finalNewlineDiffers）、Entry の JSDoc（変更のまとまりの中では、削除が追加より先に並ぶ）、tests/unit/text-diff.test.mjs（minimality against an LCS on random inputs）、DIFF KOZO のスレッドでの説明（finalNewlineDiffers は両側に 1 行以上あるときだけ）。',
     limits: '同じ長さの最小の並べ方がいくつかあるとき、どれを選ぶかは決めていない。LINE_BUDGET に届く大きさは試さない（上限の働きは法則「budgeted sequences」で確かめる）。',
   },
   histories: {
@@ -325,7 +325,7 @@ oracleProperty({
     statement:
       'どの 2 つの整数列 a, b と 0 以上の上限 budget についても、diffSequences(a, b, budget) の ops は、0 で a と b の同じ値を 1 つずつ、1 で a を 1 つ、2 で b を 1 つ読んで両方を読み終える手順で、exact は cost が budget 以下のときに限り true、exact なら 0 の数は最長共通部分列の長さで、ops と cost は上限 (a と b の長さの和 + 2)^2 で求めたとき（このときは必ず exact）と同じ。cost は 0 以上で、budget を a と b の長さの和 + 2 より多く超えない。その cost 以上の budget では exact は true。',
     authority:
-      'CLAUDE.md「src/lib/text-diff.js」の節（Work is capped (LINE_BUDGET); past it, the remaining ranges become "delete all, insert all" (valid but not minimal, exact: false), so huge, very different inputs never hang the page / diffSequences also returns cost (diagonals examined)）と、diffSequences の JSDoc。',
+      'docs/tools.md「src/lib/text-diff.js」の節（Work is capped (LINE_BUDGET); past it, the remaining ranges become "delete all, insert all" (valid but not minimal, exact: false), so huge, very different inputs never hang the page / diffSequences also returns cost (diagonals examined)）と、diffSequences の JSDoc。',
     limits: '「上限を 1 回分より多く超えない」の 1 回分は、中央の snake を探す 1 段（2d + 1 本の対角線、d は両方の長さの和の半分以下）。cost そのものの値（調べた対角線の数）はモデルを持たない。同じ長さの最小の手順がいくつかあるとき、どれを選ぶか（共通の末尾を先に除くかどうかで変わる）は決めていない。作業用の配列の両端の対角線は、d が両方の長さの和の半分に届いたときだけ触れ、そのときはどの経路も同じ長さなので、端の大きさは結果に表れない（20 万件のランダムな組で確認）。middleSnake の最後の return null は、Myers の方法では届かない（d ≤ (n + m) / 2 で必ず重なる）安全のための出口。',
   },
   histories: {
@@ -444,7 +444,7 @@ oracleProperty({
     statement:
       'どの 2 行と ignoreWhitespace についても、diffInline は、2 行の長さの和が INLINE_MAX_LENGTH を超えれば null を返す。そうでなければ、null を返すのは、比べる単語（Intl.Segmenter の単語。空白を無視するときは空白以外）の最長共通部分列のうち共通部分の文字の割合が 3 割未満のものがあるとき、または最小の差分の変更が √INLINE_BUDGET か所を超えるとき（上限で打ち切る）に限る。null でなければ、before / after は元の行を単語の境目で、印の有無が交互になるよう分けた部分で、空白を無視しないときは印のない単語の並びが両側で同じで、その数は最長共通部分列の長さ。空白を無視するときは空白に印を付けず、印のない部分から空白を除いた文字が両側で同じで、印のない単語の数は最長共通部分列の長さ以上で、同じ場所で両側に印のある変更は空白を除くと違う（空白の入り方だけが違う変更には印を付けない）。どちらも、比べた文字のうち印のない部分の割合は 3 割以上。',
     authority:
-      'CLAUDE.md「src/lib/text-diff.js」の節（diffed by word (Intl.Segmenter)、Pairs sharing under 30% are shown as whole-line changes, and so are pairs longer than INLINE_MAX_LENGTH (checked before splitting into words)、In word diffs it skips whitespace tokens, computes the 30% share without them, and does not mark a change run whose words only gained or lost spaces）と、diffInline の JSDoc。',
+      'docs/tools.md「src/lib/text-diff.js」の節（diffed by word (Intl.Segmenter)、Pairs sharing under 30% are shown as whole-line changes, and so are pairs longer than INLINE_MAX_LENGTH (checked before splitting into words)、In word diffs it skips whitespace tokens, computes the 30% share without them, and does not mark a change run whose words only gained or lost spaces）と、diffInline の JSDoc。',
     limits:
       '同じ長さの最小の差分がいくつかあるとき、どれを選ぶか（したがって 3 割の境目近くで null になるか）は決めていない。上限で打ち切る変更の数のちょうどの境目（√INLINE_BUDGET から、その数倍のあいだ）は決めていない。INLINE_BUDGET に届く組（変更が数百か所）は生成しない：その 1 回の呼び出しの作業量で gap check の作業の上限が数百倍になり、止まらない変異の判定に 1 件数十分かかるため（diffInline の上限超えの分岐は gap check で未検出として残る）。Intl.Segmenter がない環境の正規表現は Node では通らない。オプションを省いたときは ignoreWhitespace: false と同じ。',
   },
